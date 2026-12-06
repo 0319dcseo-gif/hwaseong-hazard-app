@@ -1,0 +1,637 @@
+/**
+ * 화성교통안전체험교육센터 위험예측훈련 — 데이터 정규화 · 로컬/클라우드(Google Sheets) 동기화 모듈
+ */
+(function () {
+  'use strict';
+
+  var LS_RECORDS = 'hwaseong_hpt_records_v2';
+  var LS_PENDING = 'hwaseong_hpt_pending_v2';
+  var LS_CUSTOM_BANK = 'hwaseong_hpt_custom_bank_v2';
+  var LS_CUSTOM_SETTINGS = 'hwaseong_hpt_custom_settings_v2';
+  var LS_ADMIN_URL_OVERRIDE = 'hwaseong_hpt_api_url_v2';
+
+  function getConfig() {
+    return window.HAZARD_CONFIG || {};
+  }
+
+  function getApiUrl() {
+    var ov = localStorage.getItem(LS_ADMIN_URL_OVERRIDE);
+    if (ov && ov.indexOf('https://script.google.com/macros/s/') === 0) return ov.trim();
+    var cfgUrl = (getConfig().API_URL || '').trim();
+    return cfgUrl;
+  }
+
+  function setApiUrlOverride(url) {
+    if (!url) localStorage.removeItem(LS_ADMIN_URL_OVERRIDE);
+    else localStorage.setItem(LS_ADMIN_URL_OVERRIDE, url.trim());
+  }
+
+  function isCloudConfigured() {
+    var url = getApiUrl();
+    return (
+      typeof url === 'string' &&
+      url.indexOf('https://script.google.com/macros/s/') === 0 &&
+      url.indexOf('YOUR_GOOGLE_APPS_SCRIPT') === -1
+    );
+  }
+
+  function getTodayIso() {
+    var d = new Date();
+    return (
+      d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0')
+    );
+  }
+
+  /**
+   * "0", "48", "048", "48기" -> 숫자 문자열 ("0", "48") 정규화
+   */
+  function normalizeNumberInput(raw) {
+    var digits = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    return String(parseInt(digits, 10));
+  }
+
+  function getVehicleMeta(vehicleId) {
+    var list = getConfig().VEHICLES || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === vehicleId) return list[i];
+    }
+    return { id: vehicleId || 'bus', name: '버스 과정', shortName: '버스', icon: '🚌' };
+  }
+
+  function buildCohortKey(year, vehicleId, cohortNo) {
+    var y = String(year || new Date().getFullYear());
+    var c = normalizeNumberInput(cohortNo);
+    if (c === '') c = '1';
+    return y + '-' + (vehicleId || 'bus') + '-' + c;
+  }
+
+  function formatCohortLabel(year, vehicleId, cohortNo) {
+    var v = getVehicleMeta(vehicleId);
+    var c = normalizeNumberInput(cohortNo);
+    if (c === '0') {
+      return '🧪 ' + year + ' - 0기 [테스트] (' + v.shortName + ')';
+    }
+    return year + ' - ' + c + '기 (' + v.shortName + ')';
+  }
+
+  function formatStudentCode(year, cohortNo, studentNo) {
+    return String(year || '') + ' - ' + normalizeNumberInput(cohortNo) + ' - ' + normalizeNumberInput(studentNo);
+  }
+
+  /* ------------------------------------------------------------------
+   * 설정 및 문항 DB 로드/저장
+   * ------------------------------------------------------------------ */
+  function getEffectiveSettings() {
+    var base = Object.assign({}, getConfig().DEFAULT_SETTINGS || {});
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_CUSTOM_SETTINGS) || 'null');
+      if (saved && typeof saved === 'object') {
+        Object.assign(base, saved);
+      }
+    } catch (e) {}
+    return base;
+  }
+
+  function getEffectiveQuestionBank() {
+    var def = window.DEFAULT_QUESTION_BANK || { vehicles: {}, examples: {} };
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_CUSTOM_BANK) || 'null');
+      if (saved && saved.vehicles) {
+        // 기본 DB 메이저/실사 버전이 업그레이드되었으면 구버전(3D) 로컬 캐시를 자동 갱신
+        if (def.version && saved.version !== def.version) {
+          localStorage.removeItem(LS_CUSTOM_BANK);
+          return JSON.parse(JSON.stringify(def));
+        }
+        if (!saved.examples && def.examples) {
+          saved.examples = JSON.parse(JSON.stringify(def.examples));
+        }
+        // 기존 커스텀 저장본에도 신규 situation / precursor 해설 필드가 비어 있으면 자동 보완
+        Object.keys(saved.vehicles).forEach(function (vid) {
+          var defList = (def.vehicles && def.vehicles[vid]) || [];
+          (saved.vehicles[vid] || []).forEach(function (q, idx) {
+            var dq = defList[idx];
+            if (dq) {
+              if (!q.situation && dq.situation) q.situation = dq.situation;
+              if (!q.precursor && dq.precursor) q.precursor = dq.precursor;
+            }
+          });
+        });
+        return saved;
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(def));
+  }
+
+  function saveLocalCustomization(bank, settings) {
+    if (bank && bank.vehicles) {
+      localStorage.setItem(LS_CUSTOM_BANK, JSON.stringify(bank));
+    }
+    if (settings && typeof settings === 'object') {
+      localStorage.setItem(LS_CUSTOM_SETTINGS, JSON.stringify(settings));
+    }
+  }
+
+  function resetLocalCustomization() {
+    localStorage.removeItem(LS_CUSTOM_BANK);
+    localStorage.removeItem(LS_CUSTOM_SETTINGS);
+  }
+
+  /**
+   * 원격 설정/문항 동기화 (1순위: Google Apps Script 원격 설정, 2순위: questions.json, 3순위: 로컬/기본값)
+   */
+  function syncRemoteConfigAndQuestions() {
+    var jobs = [];
+
+    if (window.location.protocol.indexOf('http') === 0) {
+      jobs.push(
+        fetch('./questions.json?v=' + Date.now())
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (qjson) {
+            if (qjson && qjson.vehicles && !localStorage.getItem(LS_CUSTOM_BANK)) {
+              window.DEFAULT_QUESTION_BANK = qjson;
+            }
+          })
+          .catch(function () {})
+      );
+    }
+
+    if (isCloudConfigured()) {
+      jobs.push(
+        fetch(getApiUrl() + '?action=getConfig&t=' + Date.now(), { method: 'GET', redirect: 'follow' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (res) {
+            if (res && res.ok) {
+              if (res.questionBank && res.questionBank.vehicles) {
+                localStorage.setItem(LS_CUSTOM_BANK, JSON.stringify(res.questionBank));
+              }
+              if (res.settings && typeof res.settings === 'object') {
+                localStorage.setItem(LS_CUSTOM_SETTINGS, JSON.stringify(res.settings));
+              }
+            }
+          })
+          .catch(function () {})
+      );
+    }
+
+    return Promise.all(jobs);
+  }
+
+  /* ------------------------------------------------------------------
+   * 훈련 결과 레코드 로컬 저장 · 클라우드 전송 · 조회
+   * ------------------------------------------------------------------ */
+  function getLocalRecords() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_RECORDS) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalRecords(list) {
+    localStorage.setItem(LS_RECORDS, JSON.stringify(list || []));
+  }
+
+  function upsertLocalRecord(record) {
+    var list = getLocalRecords();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].submissionId === record.submissionId) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx >= 0) list[idx] = record;
+    else list.push(record);
+    saveLocalRecords(list);
+  }
+
+  function deleteRecordById(submissionId) {
+    var list = getLocalRecords().filter(function (r) {
+      return r.submissionId !== submissionId;
+    });
+    saveLocalRecords(list);
+
+    if (isCloudConfigured()) {
+      return fetch(getApiUrl(), {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteRecord',
+          adminPassword: getConfig().ADMIN_PASSWORD,
+          submissionId: submissionId
+        })
+      }).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
+    }
+    return Promise.resolve({ ok: true, localOnly: true });
+  }
+
+  function addPendingQueue(record) {
+    try {
+      var q = JSON.parse(localStorage.getItem(LS_PENDING) || '[]');
+      q = q.filter(function (x) { return x.submissionId !== record.submissionId; });
+      q.push(record);
+      localStorage.setItem(LS_PENDING, JSON.stringify(q));
+    } catch (e) {}
+  }
+
+  function getPendingQueue() {
+    try {
+      return JSON.parse(localStorage.getItem(LS_PENDING) || '[]') || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function removePendingById(submissionId) {
+    var q = getPendingQueue().filter(function (x) { return x.submissionId !== submissionId; });
+    localStorage.setItem(LS_PENDING, JSON.stringify(q));
+  }
+
+  function submitTrainingRecord(record) {
+    upsertLocalRecord(record);
+
+    // 0번 기수(테스트 모드)는 정규 구글시트 통계 오염 방지를 위해 로컬 테스트 기록으로만 저장
+    if (record.isTestMode || String(record.cohortNo) === '0') {
+      return Promise.resolve({ ok: true, mode: 'test_mode' });
+    }
+
+    if (!isCloudConfigured()) {
+      return Promise.resolve({ ok: true, mode: 'local_demo' });
+    }
+
+    var payloadStr = JSON.stringify(Object.assign({ action: 'submitResult' }, record));
+    function attemptSend(retryLeft) {
+      return fetch(getApiUrl(), {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: payloadStr
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (data && data.ok) {
+            removePendingById(record.submissionId);
+            return { ok: true, mode: 'cloud', sheet: data.sheet, row: data.row };
+          }
+          throw new Error((data && data.error) || '서버 응답 오류');
+        })
+        .catch(function (err) {
+          // 강의실 40명 동시 제출 시 일시적 Lock/네트워크 지연을 지수 백오프 + 지터로 자동 재시도!
+          if (retryLeft > 0) {
+            var delayMs = (3 - retryLeft) * 850 + Math.round(Math.random() * 450);
+            return new Promise(function (resolve) {
+              setTimeout(function () { resolve(attemptSend(retryLeft - 1)); }, delayMs);
+            });
+          }
+          addPendingQueue(record);
+          return { ok: false, queued: true, error: err.message };
+        });
+    }
+    return attemptSend(2);
+  }
+
+  function flushPendingQueue() {
+    var q = getPendingQueue();
+    if (!q.length || !isCloudConfigured()) return Promise.resolve({ sent: 0, remain: q.length });
+    var chain = Promise.resolve(0);
+    q.forEach(function (rec) {
+      chain = chain.then(function (cnt) {
+        return submitTrainingRecord(rec).then(function (res) {
+          return res.ok ? cnt + 1 : cnt;
+        });
+      });
+    });
+    return chain.then(function (sent) {
+      return { sent: sent, remain: getPendingQueue().length };
+    });
+  }
+
+  /**
+   * 관리자용 전체 데이터 수집 (클라우드 데이터 + 로컬 레코드 병합 중복 제거)
+   */
+  function fetchAllRecordsForAdmin() {
+    var local = getLocalRecords();
+    if (!isCloudConfigured()) {
+      return Promise.resolve({ ok: true, source: 'local', records: local });
+    }
+
+    return fetch(getApiUrl() + '?action=listResults&t=' + Date.now(), {
+      method: 'GET',
+      redirect: 'follow'
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.records)) {
+          throw new Error((data && data.error) || '데이터 형식 오류');
+        }
+        var map = {};
+        local.forEach(function (r) { map[r.submissionId] = r; });
+        data.records.forEach(function (r) { map[r.submissionId] = r; });
+        var merged = Object.keys(map).map(function (k) { return map[k]; });
+        saveLocalRecords(merged);
+        return { ok: true, source: 'cloud', records: merged };
+      })
+      .catch(function (err) {
+        return { ok: false, source: 'local_fallback', error: err.message, records: local };
+      });
+  }
+
+  function pushConfigToCloud(bank, settings) {
+    saveLocalCustomization(bank, settings);
+    if (!isCloudConfigured()) {
+      return Promise.resolve({ ok: false, reason: 'not_configured' });
+    }
+    return fetch(getApiUrl(), {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'saveConfig',
+        adminPassword: getConfig().ADMIN_PASSWORD,
+        questionBank: bank,
+        settings: settings
+      })
+    }).then(function (r) { return r.json(); });
+  }
+
+  /* ------------------------------------------------------------------
+   * 교육생 인지 성향 4사분면 판정 유틸
+   * ------------------------------------------------------------------ */
+  function classifyDriverStyle(summary) {
+    var acc = Number(summary.totalScore || 0);
+    var rt = Number(summary.avgReactionMs || 1350);
+    var falseAlarms = Number(summary.totalEarlyClicks || 0) + Number(summary.totalFalseClicks || 0);
+
+    if (acc >= 78 && rt <= 1150 && falseAlarms <= 2) {
+      return { code: 'fast_accurate', label: '신속·정확형 (우수)', cls: 'ok', desc: '위험 징후 포착이 빠르고 사각지대 확인 정확도도 뛰어납니다.' };
+    }
+    if (acc >= 75 && rt > 1150) {
+      return { code: 'careful_accurate', label: '신중·정확형', cls: 'pre', desc: '위험 탐색은 꼼꼼하나 돌발 상황 초기 브레이크 반응이 다소 늦습니다.' };
+    }
+    if (acc < 75 && (rt <= 1050 || falseAlarms >= 3)) {
+      return { code: 'hasty_error', label: '성급·오판형 (주의)', cls: 'warn', desc: '전방 일부만 보고 성급히 판단하거나 사각·미러 확인 누락이 많습니다.' };
+    }
+    return { code: 'delayed_miss', label: '인지지연·누락형 (집중코칭)', cls: 'danger', desc: '잠재 위험 예측과 미러 사각지대 탐색이 모두 늦어 방어감속 코칭이 필요합니다.' };
+  }
+
+  /* ------------------------------------------------------------------
+   * 시연·검증용 현실적 샘플 데이터 생성기 (버스 48기 전/후 + 화물 12기 + 택시 31기)
+   * ------------------------------------------------------------------ */
+  function loadDemoDataset() {
+    var year = new Date().getFullYear();
+    var bank = getEffectiveQuestionBank();
+    var ages = ['30대', '40대', '50대', '60대', '70대 이상'];
+    var demoList = [];
+
+    function makeRecord(vehicleId, cohortNo, studentNo, phase, skillBias, speedBias, seed) {
+      var qs = (bank.vehicles && bank.vehicles[vehicleId]) || [];
+      var isPost = phase === 'post';
+      var boost = isPost ? 0.24 : 0;
+      var qDetails = [];
+      var rTimes = [];
+      var rHits = 0;
+      var earlyTotal = 0;
+      var hsHits = 0;
+      var hsTotal = 0;
+      var falseClicks = 0;
+      var zoneStats = {
+        front: { total: 0, hits: 0, sumMs: 0 },
+        right_blind: { total: 0, hits: 0, sumMs: 0 },
+        left_blind: { total: 0, hits: 0, sumMs: 0 },
+        mirror: { total: 0, hits: 0, sumMs: 0 }
+      };
+      var riskStats = {
+        visible: { total: 0, hits: 0, sumMs: 0 },
+        latent: { total: 0, hits: 0, sumMs: 0 }
+      };
+
+      qs.forEach(function (q, qi) {
+        var pseudo = ((seed * 31 + qi * 17) % 100) / 100;
+        if (q.type === 'reaction') {
+          var zone = q.hazardZone || 'front';
+          var mirrorPenalty = (zone === 'mirror' && !isPost) ? 0.25 : 0;
+          var hitProb = Math.min(0.96, Math.max(0.25, skillBias + boost - mirrorPenalty));
+          var isHit = pseudo < hitProb;
+          var early = (!isHit && pseudo > 0.86) ? 2 : (pseudo > 0.78 && !isPost ? 1 : 0);
+          earlyTotal += early;
+          var rtMs = isHit ? Math.round(680 + (1 - speedBias) * 680 + (isPost ? -190 : 80) + (zone === 'mirror' ? 240 : 0) + (qi * 43)) : null;
+          if (isHit && rtMs) {
+            rHits++;
+            rTimes.push(rtMs);
+          }
+          zoneStats[zone].total++;
+          if (isHit) {
+            zoneStats[zone].hits++;
+            zoneStats[zone].sumMs += rtMs;
+          }
+          qDetails.push({
+            qNo: q.no,
+            type: 'reaction',
+            title: q.title,
+            hit: isHit,
+            reactionMs: rtMs,
+            earlyClicks: early,
+            hazardZone: zone
+          });
+        } else {
+          var hList = q.hazards || [];
+          var found = [];
+          hList.forEach(function (hz, hi) {
+            hsTotal++;
+            var z = hz.zone || 'front';
+            var rt = hz.riskType || 'visible';
+            zoneStats[z].total++;
+            riskStats[rt].total++;
+
+            var zDifficulty = z === 'mirror' ? 0.28 : (z === 'right_blind' ? 0.14 : 0.03);
+            var latentDiff = rt === 'latent' ? 0.12 : 0;
+            var p = ((seed * 19 + qi * 13 + hi * 29) % 100) / 100;
+            var prob = Math.min(0.97, Math.max(0.20, skillBias + boost - zDifficulty - latentDiff));
+            if (p < prob) {
+              var detectMs = Math.round(
+                1900 +
+                (z === 'front' ? 600 : z === 'mirror' ? 5400 : 3100) +
+                (isPost ? -1400 : 600) +
+                (1 - speedBias) * 2200 +
+                hi * 650
+              );
+              hsHits++;
+              zoneStats[z].hits++;
+              zoneStats[z].sumMs += detectMs;
+              riskStats[rt].hits++;
+              riskStats[rt].sumMs += detectMs;
+              found.push({ id: hz.id, zone: z, riskType: rt, detectedMs: detectMs, order: found.length + 1 });
+            }
+          });
+          var fc = (!isPost && ((seed + qi) % 4 === 0)) ? 1 : 0;
+          falseClicks += fc;
+          qDetails.push({
+            qNo: q.no,
+            type: 'hotspot',
+            title: q.title,
+            hitCount: found.length,
+            targetCount: hList.length,
+            falseClicks: fc,
+            foundHazards: found
+          });
+        }
+      });
+
+      var avgRt = rTimes.length
+        ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
+        : 1800;
+
+      var reactionScore = (rHits / 5) * 50 - Math.min(10, earlyTotal * 3);
+      var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(10, falseClicks * 2.5) : 0;
+      var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
+
+      var summary = {
+        totalScore: totalScore,
+        reactionHitCount: rHits,
+        avgReactionMs: avgRt,
+        totalEarlyClicks: earlyTotal,
+        hotspotHitCount: hsHits,
+        hotspotTotalCount: hsTotal,
+        totalFalseClicks: falseClicks,
+        zoneStats: zoneStats,
+        riskStats: riskStats
+      };
+      summary.style = classifyDriverStyle(summary);
+
+      return {
+        submissionId: 'DEMO-' + vehicleId + '-' + cohortNo + '-' + studentNo + '-' + phase,
+        isDemoData: true,
+        submittedAt: new Date(Date.now() - (40 - studentNo) * 120000 + (isPost ? 7200000 : 0)).toISOString(),
+        eduDate: getTodayIso(),
+        year: year,
+        vehicleId: vehicleId,
+        cohortNo: String(cohortNo),
+        cohortKey: buildCohortKey(year, vehicleId, cohortNo),
+        cohortLabel: formatCohortLabel(year, vehicleId, cohortNo),
+        studentNo: String(studentNo),
+        ageGroup: ages[seed % ages.length],
+        phase: phase,
+        summary: summary,
+        details: qDetails
+      };
+    }
+
+    // 버스 48기: 1~18번 교육생 (일부 번호 결번 예: 7번은 교육후 미제출로 미제출 감지 시연!)
+    for (var s = 1; s <= 18; s++) {
+      var skill = 0.55 + ((s * 7) % 35) / 100;
+      var spd = 0.40 + ((s * 11) % 50) / 100;
+      demoList.push(makeRecord('bus', 48, s, 'pre', skill, spd, s));
+      if (s !== 7 && s !== 14) {
+        demoList.push(makeRecord('bus', 48, s, 'post', skill, spd, s + 3));
+      }
+    }
+    // 화물 12기: 1~10번
+    for (var t = 1; t <= 10; t++) {
+      var tSkill = 0.52 + ((t * 9) % 36) / 100;
+      var tSpd = 0.38 + ((t * 13) % 48) / 100;
+      demoList.push(makeRecord('truck', 12, t, 'pre', tSkill, tSpd, t + 20));
+      demoList.push(makeRecord('truck', 12, t, 'post', tSkill, tSpd, t + 25));
+    }
+    // 택시 31기: 1~10번
+    for (var x = 1; x <= 10; x++) {
+      var xSkill = 0.50 + ((x * 11) % 38) / 100;
+      var xSpd = 0.45 + ((x * 7) % 45) / 100;
+      demoList.push(makeRecord('taxi', 31, x, 'pre', xSkill, xSpd, x + 40));
+      demoList.push(makeRecord('taxi', 31, x, 'post', xSkill, xSpd, x + 44));
+    }
+
+    var existing = getLocalRecords().filter(function (r) { return !r.isDemoData; });
+    saveLocalRecords(existing.concat(demoList));
+    return demoList.length;
+  }
+
+  function clearDemoDataset() {
+    var clean = getLocalRecords().filter(function (r) { return !r.isDemoData; });
+    saveLocalRecords(clean);
+  }
+
+  function fetchStudentPreRecord(cohortKey, studentNo) {
+    var local = getLocalRecords();
+    for (var i = local.length - 1; i >= 0; i--) {
+      var r = local[i];
+      if (r.cohortKey === cohortKey && String(r.studentNo) === String(studentNo) && r.phase === 'pre' && !r.isDemoData) {
+        return Promise.resolve(r);
+      }
+    }
+    if (!isCloudConfigured()) return Promise.resolve(null);
+    var url = getApiUrl() + '?action=getStudentPre&cohortKey=' + encodeURIComponent(cohortKey) + '&studentNo=' + encodeURIComponent(studentNo) + '&t=' + Date.now();
+    return fetch(url, { method: 'GET', redirect: 'follow' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) { return (data && data.ok && data.preRecord) ? data.preRecord : null; })
+      .catch(function () { return null; });
+  }
+
+  /**
+   * 사전진단(Form A) vs 사후진단(Form B 동형 변형: postVariant) 문항 해소
+   * - 동일한 위험 원리·평가 구역은 유지하되, 사후에는 날씨·시점·배치를 바꿔 단순 암기를 방지합니다.
+   */
+  function resolveQuestionForPhase(q, phase) {
+    if (!q) return q;
+    var base = JSON.parse(JSON.stringify(q));
+    if (phase === 'post' && base.postVariant && typeof base.postVariant === 'object') {
+      var pv = base.postVariant;
+      // 사후 전용 실사 미디어(_post)가 별도 존재하거나 기본 문항 자체가 3D일 때만 postVariant 시각/좌표 덮어쓰기.
+      // 실사 운전석 미디어(40종)가 연결된 상태에서는 사후에도 실사 영상/사진과 일치하는 정밀 좌표·해설을 유지!
+      var hasBaseRealMedia = !!(base.media && (base.media.videoUrl || base.media.imageUrl));
+      var hasPostRealMedia = !!(pv.media && (pv.media.videoUrl || pv.media.imageUrl));
+      if (!hasBaseRealMedia || hasPostRealMedia) {
+        ['title', 'env', 'onsetSec', 'durationSec', 'situation', 'precursor', 'explanation', 'cueActor', 'ambient', 'hazards', 'pptRef', 'factorTags'].forEach(function (k) {
+          if (pv[k] !== undefined) base[k] = JSON.parse(JSON.stringify(pv[k]));
+        });
+        if (hasPostRealMedia) {
+          base.media = JSON.parse(JSON.stringify(pv.media));
+        }
+      }
+      base._formType = 'B';
+    } else {
+      base._formType = 'A';
+    }
+    return base;
+  }
+
+  window.HazardSync = {
+    getConfig: getConfig,
+    getApiUrl: getApiUrl,
+    setApiUrlOverride: setApiUrlOverride,
+    isCloudConfigured: isCloudConfigured,
+    getTodayIso: getTodayIso,
+    normalizeNumberInput: normalizeNumberInput,
+    getVehicleMeta: getVehicleMeta,
+    buildCohortKey: buildCohortKey,
+    formatCohortLabel: formatCohortLabel,
+    formatStudentCode: formatStudentCode,
+    getEffectiveSettings: getEffectiveSettings,
+    getEffectiveQuestionBank: getEffectiveQuestionBank,
+    resolveQuestionForPhase: resolveQuestionForPhase,
+    saveLocalCustomization: saveLocalCustomization,
+    resetLocalCustomization: resetLocalCustomization,
+    syncRemoteConfigAndQuestions: syncRemoteConfigAndQuestions,
+    getLocalRecords: getLocalRecords,
+    submitTrainingRecord: submitTrainingRecord,
+    flushPendingQueue: flushPendingQueue,
+    getPendingQueue: getPendingQueue,
+    fetchAllRecordsForAdmin: fetchAllRecordsForAdmin,
+    fetchStudentPreRecord: fetchStudentPreRecord,
+    pushConfigToCloud: pushConfigToCloud,
+    deleteRecordById: deleteRecordById,
+    classifyDriverStyle: classifyDriverStyle,
+    loadDemoDataset: loadDemoDataset,
+    clearDemoDataset: clearDemoDataset
+  };
+})();

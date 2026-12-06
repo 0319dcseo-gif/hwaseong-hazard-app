@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TS 화성교통안전체험교육센터 — 차종별 실전 위험예측훈련</title>
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <header class="topbar topbar-compact">
+    <div class="brand">
+      <span class="brand-badge">TS 화성센터</span>
+      <div class="brand-title" id="appHeaderTitle">위험예측훈련</div>
+    </div>
+    <div class="topbar-actions">
+      <a href="./admin.html" class="ghost-link" id="adminLinkBtn">🔒 관리자</a>
+    </div>
+  </header>
+
+  <main class="app-shell entry-shell">
+    <!-- 1. 입실 화면 (스마트폰 전 기종 한눈에 들어오는 미니멀 모바일 UI) -->
+    <section id="screenEntry" class="card entry-card">
+      <div id="presetBanner" class="banner ok" style="display:none;"></div>
+      <div id="duplicateBanner" class="banner warn" style="display:none;"></div>
+
+      <h1 class="entry-title">위험예측훈련 입실</h1>
+
+      <div id="vehicleSelectBlock" class="entry-section">
+        <label class="field-label">교육 차종</label>
+        <div class="vehicle-grid vehicle-grid-4" id="vehicleGrid"></div>
+      </div>
+
+      <div id="phaseSelectBlock" class="entry-section">
+        <label class="field-label">훈련 단계</label>
+        <div class="phase-toggle phase-toggle-compact">
+          <button type="button" class="phase-btn active" data-phase="pre">🟦 교육 전</button>
+          <button type="button" class="phase-btn" data-phase="post">🟩 교육 후</button>
+        </div>
+      </div>
+
+      <div class="entry-fields-grid">
+        <div class="field-box field-compact" id="dateFieldBox">
+          <label class="field-label" for="eduDateInput">교육일자</label>
+          <input type="date" id="eduDateInput" class="compact-input compact-date" />
+        </div>
+        <div class="field-box field-compact" id="cohortFieldBox">
+          <label class="field-label" for="cohortInput">교육기수</label>
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="cohortInput" class="compact-input" placeholder="예: 48" maxlength="5" />
+        </div>
+        <div class="field-box field-compact" id="studentNoFieldBox">
+          <label class="field-label" for="studentNoInput">교육생 번호</label>
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="studentNoInput" class="compact-input" placeholder="예: 15" maxlength="4" />
+        </div>
+        <div class="field-box field-compact" id="ageFieldBox">
+          <label class="field-label" for="ageInput">나이 <span id="autoAgeGroupBadge" class="age-auto-pill"></span></label>
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="ageInput" class="compact-input" placeholder="예: 54" maxlength="3" />
+        </div>
+      </div>
+
+      <div id="entryErrorBox" class="banner danger" style="display:none;"></div>
+
+      <button type="button" id="startTrainingBtn" class="btn-primary entry-start-btn">
+        훈련 시작하기 →
+      </button>
+    </section>
+
+    <!-- 2. 파트 전환 안내 화면 -->
+    <section id="screenGuide" class="card" style="display:none; text-align:center; padding:22px 16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <button type="button" id="guideBackBtn" class="btn-secondary" style="padding:8px 13px; font-size:14px;">← 뒤로</button>
+        <div id="guideBadge" class="q-badge reaction" style="font-size:14px; padding:6px 12px;">PART 1 안내</div>
+      </div>
+      <h2 class="card-title" id="guideTitle" style="font-size:21px; margin-bottom:10px;"></h2>
+      <p id="guideDesc" style="font-size:15.5px; color:#1e293b; max-width:560px; margin:0 auto 14px; line-height:1.6;"></p>
+      <div id="guideTipBox" class="banner info" style="text-align:left; max-width:560px; margin:0 auto 18px; font-size:14.5px;"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; max-width:520px; margin:0 auto;">
+        <button type="button" id="guideTryExampleBtn" class="btn-secondary" style="border:2px solid #f59e0b; color:#92400e; font-weight:800; font-size:15px; padding:12px 14px;">
+          🎯 예시 문제 먼저 해보기
+        </button>
+        <button type="button" id="guideConfirmBtn" class="btn-primary" style="flex:1; min-width:200px; font-size:17.5px;">
+          가로화면 전환 · 시작하기 ▶
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 실전 문제 풀이 화면 (자동 가로 회전 + 분할 해설 레이아웃) -->
+    <section id="screenQuiz" class="card" style="display:none;">
+      <div id="rotateGateOverlay" class="rotate-gate-overlay" style="display:none;">
+        <div class="rotate-gate-card">
+          <div class="rotate-gate-icon">📱 ➔ 📺</div>
+          <h2 id="rotateGateStatusTitle" class="rotate-gate-title">🔄 화면을 자동으로 가로로 돌렸습니다!</h2>
+          <p id="rotateGateStatusDesc" class="rotate-gate-desc">
+            스마트폰을 <strong>옆으로 편하게 눕혀 잡으신 뒤</strong>,<br>
+            화면이 가로로 잘 보이면 아래 확인 버튼을 눌러주세요!
+          </p>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+            <button type="button" id="rotateConfirmBtn" class="rotate-confirm-btn">
+              ✅ 화면이 돌아갔습니다 · 훈련 시작! ▶
+            </button>
+            <button type="button" id="rotateBackBtn" class="ghost-link" style="padding:8px 16px; font-size:14px;">
+              ← 차종·번호 다시 선택하기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz-top-hud">
+        <div class="quiz-header">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="quizBackBtn" class="ghost-link" style="padding:5px 10px; font-size:13px;">← 뒤로</button>
+            <span id="quizTypeBadge" class="q-badge reaction">⚡ 인지반응</span>
+            <strong id="quizCounterText" style="font-size:15.5px; color:#ffffff;">문제 1 / 10</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" id="exitPracticeBtn" class="ghost-link" style="display:none; padding:5px 10px; font-size:13px;">나가기 ✕</button>
+            <div id="quizTimerPill" class="timer-pill" style="font-size:15.5px;">05.6초</div>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="quizProgressFill" class="progress-fill" style="width:10%;"></div>
+        </div>
+
+        <div id="quizContextBanner" class="context-strip"></div>
+      </div>
+
+      <!-- 시뮬레이션 무대 + 우측/하단 비겹침 분할 해설 영역 -->
+      <div class="quiz-main-split">
+        <div class="quiz-stage-area">
+          <div class="viewport-wrap" id="viewportWrap">
+            <canvas id="sceneCanvas" class="viewport-canvas" width="960" height="540"></canvas>
+          </div>
+        </div>
+
+        <div id="questionFeedbackBox" class="feedback-side-panel" style="display:none;">
+          <div id="questionFeedbackBanner" class="banner ok"></div>
+          <div class="feedback-actions-row">
+            <button type="button" id="replayCrashBtn" class="btn-secondary feedback-replay-btn">
+              🔄 다시 보기
+            </button>
+            <button type="button" id="nextQuestionBtn" class="btn-primary feedback-next-btn">다음 문항 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz-bottom-dock">
+        <div class="viewport-instruction" id="quizInstructionBar">
+          <span id="quizInstructionText">위험 요소나 전조가 보이면 언제든 아래 [위험 인지] 버튼을 누르세요!</span>
+          <span id="quizClickQuotaText" style="font-size:13.5px; font-weight:800; color:#fde68a; flex-shrink:0;"></span>
+        </div>
+
+        <div id="quizLiveToast" class="banner warn" style="display:none; margin-top:0; margin-bottom:8px; padding:8px 12px; font-size:14px;"></div>
+
+        <!-- 1~5번 전용 대시보드 하단 위험 인지 버튼 -->
+        <div id="reactionControls">
+          <button type="button" id="brakeReactionBtn" class="dash-brake-btn">
+            👀 위험 인지 (터치)
+          </button>
+        </div>
+
+        <!-- 6~10번 전용 위치 클릭 컨트롤 -->
+        <div id="hotspotControls" class="hotspot-controls" style="display:none;">
+          <button type="button" id="undoSpotBtn" class="btn-secondary" style="font-size:15px; padding:12px 10px;">↩ 취소</button>
+          <button type="button" id="submitSpotsBtn" class="btn-primary" style="padding:12px 14px; font-size:16.5px;">
+            ✅ 선택 완료 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-A. [교육 전] 전용 무스포일러 제출 완료 화면 -->
+    <section id="screenPreComplete" class="card" style="display:none; text-align:center; padding:30px 18px;">
+      <div style="font-size:48px; margin-bottom:8px;">✅</div>
+      <h2 class="card-title" style="font-size:22px; margin-bottom:8px;">교육 전 사전진단 제출 완료</h2>
+      <p id="preCompleteMeta" style="font-size:16px; font-weight:800; color:#1d4ed8; margin:0 0 14px;"></p>
+
+      <div id="preSyncStatusBanner" class="banner ok" style="text-align:left; max-width:520px; margin:0 auto 14px;"></div>
+
+      <div class="banner info" style="text-align:left; max-width:520px; margin:0 auto 20px;">
+        📌 <strong>결과지 안내</strong><br>
+        정확한 교육 효과 측정을 위해 지금은 정답과 점수를 공개하지 않습니다.<br>
+        본 교육 이수 후 <strong>[교육 후]</strong>까지 마치시면 <strong>교육 전·후 비교 종합 결과지 및 문항별 해설</strong>이 제공됩니다.
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:center; max-width:420px; margin:0 auto; flex-wrap:wrap;">
+        <button type="button" id="preRetryUploadBtn" class="btn-secondary" style="display:none;">
+          🔄 서버 재전송하기
+        </button>
+        <button type="button" id="preDoneHomeBtn" class="btn-primary">
+          확인 · 처음 화면으로
+        </button>
+      </div>
+    </section>
+
+    <!-- 4-B. [교육 후] 또는 테스트 완료 시 그래픽 정밀 분석 결과지 화면 -->
+    <section id="screenResult" style="display:none;">
+      <div class="card" style="background:#f8fafc;">
+        <div id="syncStatusBanner" class="banner ok"></div>
+
+        <div id="visualReportContainer"></div>
+
+        <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+          <button type="button" id="retryUploadBtn" class="btn-secondary" style="display:none;">
+            🔄 서버 재전송하기
+          </button>
+          <button type="button" id="resetHomeBtn" class="btn-primary" style="flex:1;">
+            처음 화면으로 돌아가기
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>window.HPT_SILENT_MODE = true;</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./assets/default-questions.js"></script>
+  <script src="./assets/sound-fx.js"></script>
+  <script src="./assets/scene-engine.js"></script>
+  <script src="./assets/storage-sync.js"></script>
+  <script src="./assets/report-charts.js"></script>
+  <script src="./assets/trainee-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1615 @@
+:root {
+  --bg: #0f172a;
+  --bg-soft: #1e293b;
+  --card: #ffffff;
+  --card-alt: #f8fafc;
+  --line: #e2e8f0;
+  --text: #0f172a;
+  --text-sub: #475569;
+  --muted: #64748b;
+  --primary: #1d4ed8;
+  --primary-dark: #1e40af;
+  --primary-soft: #dbeafe;
+  --accent: #f59e0b;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --purple: #7c3aed;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.09);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Pretendard', sans-serif;
+  background: #f1f5f9;
+  color: var(--text);
+  line-height: 1.52;
+  word-break: keep-all;
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Topbar */
+.topbar {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #fff;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.22);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-badge {
+  background: #f59e0b;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  letter-spacing: -0.3px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  display: block;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ghost-link {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ghost-link:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Layout Containers */
+.app-shell {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 16px 14px 48px;
+}
+
+.admin-shell {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 18px 60px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+
+.card-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.card-desc {
+  margin: 0 0 16px;
+  color: var(--text-sub);
+  font-size: 14px;
+}
+
+/* Status & Banners (display:block으로 한글 줄바꿈·모바일 세로 쪼개짐 원천 방지!) */
+.banner {
+  border-radius: 13px;
+  padding: 14px 16px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.banner.info {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+}
+
+.banner.warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.banner.ok {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.banner.danger {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+/* Trainee Entry (Zero-Admin QR Screen) */
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.vehicle-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.vehicle-btn .v-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.vehicle-btn .v-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.vehicle-btn.active {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.phase-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.phase-btn {
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.phase-btn.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.big-input-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.field-box {
+  background: var(--card-alt);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  transition: border-color 0.15s;
+}
+
+.field-box.focused,
+.field-box:focus-within {
+  border-color: var(--primary);
+  background: #fff;
+}
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.big-num-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--text);
+  outline: none;
+  letter-spacing: 0.5px;
+}
+
+.big-num-input::placeholder {
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.age-chips {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.chip-btn {
+  padding: 11px 6px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.chip-btn.active {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #fff;
+}
+
+/* Primary Buttons */
+.btn-primary {
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(29, 78, 216, 0.28);
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+.btn-primary:active {
+  transform: scale(0.985);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: #f8fafc;
+}
+
+.btn-danger {
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Quiz Stage UI */
+.quiz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.q-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.q-badge.reaction {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.q-badge.hotspot {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.timer-pill {
+  font-size: 16px;
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-pill.warn {
+  background: #ea580c;
+}
+
+.timer-pill.urgent {
+  background: #dc2626;
+  animation: pulseUrgent 0.7s infinite alternate;
+}
+
+@keyframes pulseUrgent {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+.progress-track {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #06b6d4);
+  transition: width 0.25s ease;
+}
+
+.viewport-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b1120;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #1e293b;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.viewport-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.viewport-instruction {
+  margin: 10px 0;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Giant Brake / Hazard Reaction Button */
+.brake-btn {
+  width: 100%;
+  padding: 22px 16px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #7f1d1d, 0 12px 24px rgba(185, 28, 28, 0.35);
+  transition: transform 0.06s, box-shadow 0.06s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.brake-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 3px 0 #7f1d1d, 0 6px 12px rgba(185, 28, 28, 0.3);
+}
+
+.hotspot-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.hotspot-controls button {
+  flex: 1;
+}
+
+/* Result & Report Cards */
+.score-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 22px 18px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.score-hero .big-score {
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #fbbf24;
+}
+
+.type-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.kpi-card {
+  background: var(--card-alt);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 14px;
+}
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.kpi-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.kpi-sub {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+.zone-bar-row {
+  margin-bottom: 12px;
+}
+
+.zone-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.zone-bar-bg {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.zone-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+/* Admin Specific */
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.admin-tab {
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-sub);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-tab.active {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+.filter-bar select,
+.filter-bar input {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  font-weight: 600;
+  background: #fff;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.data-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #fff;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.data-table th {
+  background: #f8fafc;
+  font-weight: 800;
+  color: #334155;
+}
+
+.data-table tr:hover td {
+  background: #f1f5f9;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.badge.pre { background: #e0f2fe; color: #0369a1; }
+.badge.post { background: #dcfce7; color: #15803d; }
+.badge.warn { background: #fef3c7; color: #b45309; }
+.badge.danger { background: #fee2e2; color: #b91c1c; }
+.badge.ok { background: #dcfce7; color: #15803d; }
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  background: #fff;
+  border-radius: 18px;
+  max-width: 860px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+/* Editor Grid */
+.editor-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+}
+
+.q-list-item {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  background: #fff;
+  text-align: left;
+  width: 100%;
+}
+
+.q-list-item.active {
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+/* Print QR Poster & Cohort PDF Report */
+@media print {
+  body * { visibility: hidden; }
+  body:not(.printing-cohort-report) #printablePoster,
+  body:not(.printing-cohort-report) #printablePoster * { visibility: visible; }
+  body:not(.printing-cohort-report) #printablePoster {
+    position: fixed;
+    inset: 0;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 24px !important;
+  }
+  body.printing-cohort-report #cohortReportPrintable,
+  body.printing-cohort-report #cohortReportPrintable * { visibility: visible; }
+  body.printing-cohort-report #cohortReportPrintable {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+    padding: 12px !important;
+  }
+}
+
+/* 실시간 강의실 출석번호 관제 타일 그리드 */
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+.seat-tile {
+  border-radius: 9px;
+  padding: 6px 4px;
+  text-align: center;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.seat-tile strong { font-size: 14px; font-weight: 900; }
+.seat-tile span { font-size: 10px; font-weight: 800; margin-top: 2px; }
+.seat-tile.both { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.seat-tile.pre { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+.seat-tile.post { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+
+@media (max-width: 768px) {
+  .admin-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-two-col { grid-template-columns: 1fr; }
+  .editor-layout { grid-template-columns: 1fr; }
+  .briefing-layout { grid-template-columns: 1fr !important; }
+  .age-chips { grid-template-columns: repeat(3, 1fr); }
+  .vehicle-grid { grid-template-columns: 1fr; }
+  .big-input-row { grid-template-columns: 1fr !important; }
+}
+
+/* 초보자 연습 카드 & 강사용 상황설명 시연기 전용 UI */
+.practice-promo-box {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-practice {
+  padding: 12px 18px;
+  border-radius: 11px;
+  border: none;
+  background: #d97706;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+}
+
+.btn-practice:hover {
+  background: #b45309;
+}
+
+.context-strip {
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 11px;
+  padding: 9px 14px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.briefing-layout {
+  display: grid;
+  grid-template-columns: 1.38fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.brief-chip-bar {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.brief-q-chip {
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+  cursor: pointer;
+}
+
+.brief-q-chip.example {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.brief-q-chip.active {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.brief-step-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-left: 5px solid #2563eb;
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+}
+
+.brief-step-card.amber { border-left-color: #f59e0b; background: #fffbeb; }
+.brief-step-card.green { border-left-color: #16a34a; background: #f0fdf4; }
+
+/* ==================================================================
+ * 모바일 50~60대 시인성 강화 & 전체화면 게임형 주행 모드 (v10.0)
+ * ================================================================== */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .brand {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-badge {
+    font-size: 11.5px;
+    padding: 4px 7px;
+  }
+  .brand-title {
+    font-size: 15px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .ghost-link {
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .app-shell {
+    padding: 10px 10px 36px;
+  }
+  .card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .card-title {
+    font-size: 21px;
+  }
+  .card-desc {
+    font-size: 15px;
+  }
+  .field-label {
+    font-size: 14.5px;
+  }
+  .vehicle-btn .v-head {
+    font-size: 19px;
+  }
+  .vehicle-btn .v-desc {
+    font-size: 13.5px;
+  }
+  .phase-btn {
+    font-size: 16.5px;
+    padding: 14px 8px;
+  }
+  .btn-primary {
+    font-size: 18.5px;
+    padding: 16px 14px;
+  }
+}
+
+/* 전체화면 게임형 주행 평가 모드 */
+body.quiz-fullscreen-mode {
+  overflow: hidden;
+  background: #090d14;
+}
+body.quiz-fullscreen-mode .topbar {
+  display: none !important;
+}
+body.quiz-fullscreen-mode .app-shell {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+body.quiz-fullscreen-mode #screenQuiz {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #090d14;
+  color: #f8fafc;
+  display: flex !important;
+  flex-direction: column;
+  z-index: 80;
+  overflow: hidden;
+}
+
+.quiz-top-hud {
+  background: rgba(15, 23, 42, 0.96);
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  flex-shrink: 0;
+}
+
+body.quiz-fullscreen-mode .quiz-header {
+  margin-bottom: 6px;
+}
+
+body.quiz-fullscreen-mode .progress-track {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: 6px;
+}
+
+body.quiz-fullscreen-mode #quizContextBanner {
+  margin-bottom: 0;
+  padding: 7px 10px;
+  font-size: 13.5px;
+  background: rgba(30, 41, 59, 0.88);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+.quiz-stage-area {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #090d14;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.quiz-fullscreen-mode #viewportWrap {
+  width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  border: none;
+  background: #090d14;
+}
+
+/* 대시보드 하단 위급정지 / 탐색 컨트롤 독 (게임 패드 느낌!) */
+.quiz-bottom-dock {
+  background: linear-gradient(180deg, #111827 0%, #090d14 100%);
+  border-top: 2px solid #1e293b;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+}
+
+body.quiz-fullscreen-mode .viewport-instruction {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  background: rgba(30, 41, 59, 0.88);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f1f5f9;
+  font-size: 14.5px;
+}
+
+.dash-brake-btn {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 18px 20px;
+  border: 3px solid #93c5fd;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 30%, #3b82f6 0%, #2563eb 65%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #1e3a8a, 0 0 24px rgba(37, 99, 235, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dash-brake-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #1e3a8a;
+}
+
+/* 가로모드(Landscape) 스마트폰: 게임처럼 화면 꽉 채우고 위급정지 버튼을 대시보드 중앙 하단에 오버레이! */
+@media (orientation: landscape) and (max-height: 540px) {
+  .quiz-top-hud {
+    padding: 4px 10px;
+  }
+  body.quiz-fullscreen-mode #quizContextBanner {
+    display: none;
+  }
+  body.quiz-fullscreen-mode .viewport-instruction {
+    display: none;
+  }
+  .quiz-bottom-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    border-top: none;
+    padding: 4px 16px 8px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .quiz-bottom-dock button {
+    pointer-events: auto;
+  }
+  .dash-brake-btn {
+    max-width: 290px;
+    padding: 11px 16px;
+    font-size: 17px;
+  }
+  body.quiz-fullscreen-mode .hotspot-controls {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
+
+/* 문항 직후 피드백 바텀 시트 (잘림 없이 항상 다음 버튼 노출!) */
+body.quiz-fullscreen-mode #questionFeedbackBox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 !important;
+  padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.98);
+  color: #0f172a;
+  border-top: 3px solid #1d4ed8;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.45);
+  max-height: 54dvh;
+  overflow-y: auto;
+  z-index: 95;
+}
+
+/* PC 빔프로젝터 전용 꽉 찬 예시·강의 시연 스테이지 */
+.briefing-projector-stage {
+  background: #0f172a;
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: #f8fafc;
+}
+
+.briefing-projector-stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 18px 14px;
+  overflow-y: auto;
+}
+
+.briefing-projector-stage.is-fullscreen .brief-canvas-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.briefing-projector-stage.is-fullscreen .viewport-wrap {
+  width: min(100%, calc((100vh - 190px) * 16 / 9)) !important;
+  max-width: 100%;
+  margin: 0 auto 8px !important;
+}
+
+/* ==================================================================
+ * 자동 가로 회전 (회전잠금/iOS 완벽 대응 CSS 90° 가로 모드) & 어른용 회전 확인 게이트 (v11.0)
+ * ================================================================== */
+body.quiz-fullscreen-mode.force-css-landscape #screenQuiz {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: 100dvh !important;
+  height: 100vw !important;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .quiz-top-hud {
+  padding: 4px 12px;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape #quizContextBanner,
+body.quiz-fullscreen-mode.force-css-landscape .viewport-instruction {
+  display: none;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .quiz-bottom-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+  border-top: none;
+  padding: 4px 16px 8px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .quiz-bottom-dock button {
+  pointer-events: auto;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .dash-brake-btn {
+  max-width: 300px;
+  padding: 11px 16px;
+  font-size: 17.5px;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .hotspot-controls {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape #questionFeedbackBox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 74%;
+  padding: 12px 16px;
+}
+
+/* 자동 가로 회전 확인 게이트 (50~60대 어른도 한눈에 확인 후 시작!) */
+.rotate-gate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 130;
+  background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #0f172a 75%);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  text-align: center;
+}
+
+.rotate-gate-card {
+  width: 100%;
+  max-width: 620px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 2.5px solid #38bdf8;
+  border-radius: 22px;
+  padding: 20px 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.rotate-gate-icon {
+  font-size: 38px;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.rotate-gate-title {
+  margin: 0 0 8px;
+  font-size: 23px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.rotate-gate-desc {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+.rotate-confirm-btn {
+  width: 100%;
+  max-width: 440px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 2px solid #86efac;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.42);
+}
+
+/* ==================================================================
+ * v12.2 미니멀 스마트폰 입실 UI + 전 기종 반응형 + 비겹침 분할 해설 레이아웃
+ * ================================================================== */
+.topbar-compact {
+  padding: 10px 14px;
+}
+
+.entry-shell {
+  max-width: 560px;
+  padding: clamp(10px, 2.5vw, 18px) clamp(10px, 3vw, 16px) 28px;
+}
+
+.entry-card {
+  padding: clamp(14px, 4vw, 22px);
+  border-radius: 18px;
+}
+
+.entry-title {
+  margin: 0 0 12px;
+  font-size: clamp(18px, 4.8vw, 21px);
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  color: var(--text);
+}
+
+.entry-section {
+  margin-bottom: 12px;
+}
+
+/* 차종 4개 한 줄 미니 아이콘 버튼 */
+.vehicle-grid.vehicle-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 10px);
+  margin-bottom: 0;
+}
+
+.vehicle-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: clamp(9px, 2.4vw, 12px) 4px;
+  border-radius: 13px;
+  border: 2px solid var(--line);
+  background: #fff;
+  text-align: center;
+  min-width: 0;
+}
+
+.vehicle-icon-btn .v-icon {
+  font-size: clamp(22px, 6vw, 28px);
+  line-height: 1.1;
+}
+
+.vehicle-icon-btn .v-label {
+  font-size: clamp(12.5px, 3.4vw, 14.5px);
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.vehicle-icon-btn.active {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.vehicle-icon-btn.active .v-label {
+  color: var(--primary);
+}
+
+/* 컴팩트 훈련 단계 토글 */
+.phase-toggle-compact {
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.phase-toggle-compact .phase-btn {
+  padding: clamp(10px, 2.6vw, 12px) 8px;
+  font-size: clamp(14px, 3.8vw, 15.5px);
+  border-radius: 11px;
+}
+
+/* 컴팩트 4칸 입력 그리드 (모바일 2x2 / 넓은 화면 4x1) */
+.entry-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 540px) {
+  .entry-fields-grid {
+    grid-template-columns: 1.4fr 0.9fr 0.9fr 0.95fr;
+  }
+}
+
+.field-compact {
+  padding: 7px 10px;
+  border-radius: 11px;
+  border-width: 1.5px;
+  min-width: 0;
+}
+
+.field-compact .field-label {
+  font-size: 11.5px;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.compact-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: clamp(15px, 4.2vw, 18px);
+  font-weight: 800;
+  color: var(--text);
+  outline: none;
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.compact-date {
+  font-size: clamp(13px, 3.5vw, 15px);
+  letter-spacing: -0.3px;
+}
+
+.compact-input::placeholder {
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.age-auto-pill {
+  display: none;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.entry-start-btn {
+  padding: clamp(13px, 3.4vw, 16px) 16px;
+  font-size: clamp(16px, 4.4vw, 18px);
+  border-radius: 13px;
+}
+
+/* 다양한 핸드폰 크기(초소형 320~380px 포함) 정밀 보정 */
+@media (max-width: 374px) {
+  .entry-card { padding: 12px; }
+  .vehicle-icon-btn { padding: 8px 2px; }
+  .compact-date { font-size: 12px; }
+  .field-compact { padding: 6px 8px; }
+}
+
+/* ==================================================================
+ * 시뮬레이션 무대 + 해설(피드백) 비겹침 분할 레이아웃 (0px 가림 방지!)
+ * ================================================================== */
+.quiz-main-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  background: #090d14;
+}
+
+body.quiz-fullscreen-mode #viewportWrap {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  overflow: hidden;
+  background: #090d14;
+}
+
+body.quiz-fullscreen-mode #viewportWrap .viewport-canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+/* 피드백 노출 시 하단 컨트롤 독 숨김 + 시뮬레이션/해설 깔끔 분할 */
+#screenQuiz.has-feedback .quiz-bottom-dock {
+  display: none !important;
+}
+
+body.quiz-fullscreen-mode #questionFeedbackBox.feedback-side-panel {
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  border-top: 2px solid #1d4ed8;
+  border-radius: 14px 14px 0 0;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  max-height: 50%;
+  overflow-y: auto;
+  box-shadow: none;
+  z-index: 25;
+}
+
+#questionFeedbackBox.feedback-side-panel .banner {
+  margin-bottom: 0;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.48;
+  overflow-y: auto;
+}
+
+.feedback-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.feedback-replay-btn {
+  border-color: #fca5a5;
+  color: #b91c1c;
+  font-size: 13.5px;
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+
+.feedback-next-btn {
+  flex: 1;
+  font-size: 15.5px;
+  padding: 10px 14px;
+}
+
+/* 가로모드 (네이티브 가로 + CSS 90° 강제 가로): 좌측 58% 시뮬레이션(축소) + 우측 42% 해설 패널 */
+@media (orientation: landscape) {
+  body.quiz-fullscreen-mode #screenQuiz.has-feedback .quiz-main-split {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  body.quiz-fullscreen-mode #screenQuiz.has-feedback .quiz-stage-area {
+    flex: 1 1 58%;
+    min-width: 0;
+    padding: 0;
+  }
+  body.quiz-fullscreen-mode #screenQuiz.has-feedback #questionFeedbackBox.feedback-side-panel {
+    flex: 0 0 41%;
+    max-width: 44%;
+    max-height: 100% !important;
+    height: 100%;
+    border-top: none;
+    border-left: 3px solid #2563eb;
+    border-radius: 12px;
+    padding: 10px;
+  }
+}
+
+body.quiz-fullscreen-mode.force-css-landscape #screenQuiz.has-feedback .quiz-main-split {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape #screenQuiz.has-feedback .quiz-stage-area {
+  flex: 1 1 58%;
+  min-width: 0;
+  padding: 0;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape #screenQuiz.has-feedback #questionFeedbackBox.feedback-side-panel {
+  flex: 0 0 41%;
+  max-width: 44%;
+  max-height: 100% !important;
+  height: 100%;
+  border-top: none;
+  border-left: 3px solid #2563eb;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.rotate-confirm-btn:active {
+  transform: scale(0.98);
+}
