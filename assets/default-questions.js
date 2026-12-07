@@ -3,8 +3,8 @@
  */
 (function () {
   window.DEFAULT_QUESTION_BANK = {
-  "version": "13.1.0",
-  "updatedAt": "2026-12-06",
+  "version": "13.2.0",
+  "updatedAt": "2026-12-07",
   "vehicles": {
     "bus": [
       {
@@ -509,12 +509,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/bus_q6_post.png"
+            "imageUrl": "./images/bus_q6_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_q6.png"
+          "imageUrl": "./images/bus_q6.jpg"
         }
       },
       {
@@ -597,12 +597,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/bus_q7_post.png"
+            "imageUrl": "./images/bus_q7_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_q7.png"
+          "imageUrl": "./images/bus_q7.jpg"
         }
       },
       {
@@ -685,12 +685,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/bus_q8_post.png"
+            "imageUrl": "./images/bus_q8_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_q8.png"
+          "imageUrl": "./images/bus_q8.jpg"
         }
       },
       {
@@ -773,12 +773,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/bus_q9_post.png"
+            "imageUrl": "./images/bus_q9_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_q9.png"
+          "imageUrl": "./images/bus_q9.jpg"
         }
       },
       {
@@ -861,12 +861,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/bus_q10_post.png"
+            "imageUrl": "./images/bus_q10_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_q10.png"
+          "imageUrl": "./images/bus_q10.jpg"
         }
       }
     ],
@@ -1363,12 +1363,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/truck_q6_post.png"
+            "imageUrl": "./images/truck_q6_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_q6.png"
+          "imageUrl": "./images/truck_q6.jpg"
         }
       },
       {
@@ -1451,12 +1451,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/truck_q7_post.png"
+            "imageUrl": "./images/truck_q7_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_q7.png"
+          "imageUrl": "./images/truck_q7.jpg"
         }
       },
       {
@@ -1539,12 +1539,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/truck_q8_post.png"
+            "imageUrl": "./images/truck_q8_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_q8.png"
+          "imageUrl": "./images/truck_q8.jpg"
         }
       },
       {
@@ -1627,12 +1627,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/truck_q9_post.png"
+            "imageUrl": "./images/truck_q9_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_q9.png"
+          "imageUrl": "./images/truck_q9.jpg"
         }
       },
       {
@@ -1715,12 +1715,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/truck_q10_post.png"
+            "imageUrl": "./images/truck_q10_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_q10.png"
+          "imageUrl": "./images/truck_q10.jpg"
         }
       }
     ],
@@ -2210,12 +2210,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/taxi_q6_post.png"
+            "imageUrl": "./images/taxi_q6_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_q6.png"
+          "imageUrl": "./images/taxi_q6.jpg"
         }
       },
       {
@@ -2298,12 +2298,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/taxi_q7_post.png"
+            "imageUrl": "./images/taxi_q7_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_q7.png"
+          "imageUrl": "./images/taxi_q7.jpg"
         }
       },
       {
@@ -2386,12 +2386,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/taxi_q8_post.png"
+            "imageUrl": "./images/taxi_q8_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_q8.png"
+          "imageUrl": "./images/taxi_q8.jpg"
         }
       },
       {
@@ -2474,12 +2474,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/taxi_q9_post.png"
+            "imageUrl": "./images/taxi_q9_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_q9.png"
+          "imageUrl": "./images/taxi_q9.jpg"
         }
       },
       {
@@ -2562,12 +2562,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/taxi_q10_post.png"
+            "imageUrl": "./images/taxi_q10_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_q10.png"
+          "imageUrl": "./images/taxi_q10.jpg"
         }
       }
     ],
@@ -3076,12 +3076,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/gen_q6_post.png"
+            "imageUrl": "./images/gen_q6_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_q6.png"
+          "imageUrl": "./images/gen_q6.jpg"
         }
       },
       {
@@ -3164,12 +3164,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/gen_q7_post.png"
+            "imageUrl": "./images/gen_q7_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_q7.png"
+          "imageUrl": "./images/gen_q7.jpg"
         }
       },
       {
@@ -3252,12 +3252,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/gen_q8_post.png"
+            "imageUrl": "./images/gen_q8_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_q8.png"
+          "imageUrl": "./images/gen_q8.jpg"
         }
       },
       {
@@ -3340,12 +3340,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/gen_q9_post.png"
+            "imageUrl": "./images/gen_q9_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_q9.png"
+          "imageUrl": "./images/gen_q9.jpg"
         }
       },
       {
@@ -3428,12 +3428,12 @@
           ],
           "media": {
             "type": "image",
-            "imageUrl": "./images/gen_q10_post.png"
+            "imageUrl": "./images/gen_q10_post.jpg"
           }
         },
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_q10.png"
+          "imageUrl": "./images/gen_q10.jpg"
         }
       }
     ]
@@ -3536,7 +3536,7 @@
         ],
         "media": {
           "type": "image",
-          "imageUrl": "./images/bus_ex2.png"
+          "imageUrl": "./images/bus_ex2.jpg"
         }
       }
     ],
@@ -3637,7 +3637,7 @@
         ],
         "media": {
           "type": "image",
-          "imageUrl": "./images/truck_ex2.png"
+          "imageUrl": "./images/truck_ex2.jpg"
         }
       }
     ],
@@ -3738,7 +3738,7 @@
         ],
         "media": {
           "type": "image",
-          "imageUrl": "./images/taxi_ex2.png"
+          "imageUrl": "./images/taxi_ex2.jpg"
         }
       }
     ],
@@ -3839,7 +3839,7 @@
         ],
         "media": {
           "type": "image",
-          "imageUrl": "./images/gen_ex2.png"
+          "imageUrl": "./images/gen_ex2.jpg"
         }
       }
     ]

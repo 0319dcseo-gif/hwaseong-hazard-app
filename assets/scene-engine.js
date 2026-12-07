@@ -2117,7 +2117,7 @@
       if (videoUrl && typeof document !== 'undefined') {
         var vRec = getOrCreateVideoMedia(videoUrl, function () {
           try { window.SceneEngine.renderScene(canvas, vehicleId, question, state); } catch (e) {}
-        });
+        }, true);
         if (vRec && !vRec.failed && vRec.el && (vRec.el.readyState >= 2 || vRec.hasFrame)) {
           var vEl = vRec.el;
           var dur = (isFinite(vEl.duration) && vEl.duration > 0.2) ? vEl.duration : 10;
@@ -2195,10 +2195,20 @@
           ctx.save();
           ctx.fillStyle = '#090d14';
           ctx.fillRect(0, 0, W, H);
+          var ang = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) / 240) % (Math.PI * 2);
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2 - 26, 20, ang, ang + Math.PI * 1.45);
+          ctx.strokeStyle = '#60a5fa';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.stroke();
           ctx.fillStyle = '#e2e8f0';
           ctx.font = '800 20px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('🎬 실사 운전석 영상 불러오는 중...', W / 2, H / 2);
+          ctx.fillText('🎬 실사 운전석 영상 준비 중...', W / 2, H / 2 + 18);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 14px sans-serif';
+          ctx.fillText('잠시만 기다려 주세요 (영상 준비 완료 후 타이머가 시작됩니다)', W / 2, H / 2 + 44);
           ctx.restore();
         }
       }
@@ -2775,12 +2785,35 @@
         });
       }
     },
-    preloadVideo: function (url) {
-      return url ? getOrCreateVideoMedia(url) : null;
+    preloadVideo: function (url, immediate) {
+      return url ? getOrCreateVideoMedia(url, null, !!immediate) : null;
     },
     isVideoReady: function (url) {
       var r = url && videoMediaCache[url];
       return !!(r && !r.failed && r.el && r.el.readyState >= 2);
+    },
+    isVideoFailed: function (url) {
+      var r = url && videoMediaCache[url];
+      return !!(r && r.failed);
+    },
+    getVideoTime: function (url) {
+      var r = url && videoMediaCache[url];
+      if (!r || r.failed || !r.el || r.el.readyState < 2 || r.el.paused) return null;
+      return isFinite(r.el.currentTime) ? r.el.currentTime : null;
+    },
+    resetVideoToStart: function (url) {
+      if (!url) return null;
+      var r = getOrCreateVideoMedia(url, null, true);
+      if (r && r.el) {
+        r.hasFrame = false;
+        try {
+          if (!r.el.paused) r.el.pause();
+          if (r.el.readyState >= 1 && r.el.currentTime > 0.04) {
+            r.el.currentTime = 0;
+          }
+        } catch (e) {}
+      }
+      return r;
     },
     preloadImage: function (url) {
       return url ? getOrCreateImageMedia(url) : null;
@@ -2788,15 +2821,36 @@
     isImageReady: function (url) {
       var im = url && customImgCache[url];
       return !!(im && !im._failed && im.complete && im.naturalWidth > 0);
+    },
+    isImageFailed: function (url) {
+      var im = url && customImgCache[url];
+      return !!(im && im._failed);
+    },
+    preloadMediaBatch: function (items) {
+      if (!Array.isArray(items)) return;
+      items.forEach(function (it) {
+        if (!it || !it.url) return;
+        if (it.type === 'video') {
+          getOrCreateVideoMedia(it.url, null, false);
+        } else {
+          getOrCreateImageMedia(it.url);
+        }
+      });
     }
   };
 
   function getOrCreateImageMedia(url, onLoadCb) {
     if (!url || typeof Image === 'undefined') return null;
-    if (customImgCache[url]) return customImgCache[url];
+    if (customImgCache[url]) {
+      var existing = customImgCache[url];
+      if (onLoadCb && !existing.complete && !existing._failed) {
+        existing.addEventListener('load', onLoadCb, { once: true });
+      }
+      return existing;
+    }
     var im = new Image();
     im._failed = false;
-    im.onload = function () { if (onLoadCb) onLoadCb(); };
+    if (onLoadCb) im.addEventListener('load', onLoadCb, { once: true });
     im.onerror = function () { im._failed = true; };
     im.src = url;
     customImgCache[url] = im;
@@ -2804,38 +2858,120 @@
   }
 
   var videoMediaCache = {};
-  function getOrCreateVideoMedia(url, onReadyCb) {
+  var videoFetchQueue = [];
+  var activeVideoFetches = 0;
+  var MAX_VIDEO_FETCH_CONCURRENCY = 2;
+
+  function isHttpOrigin() {
+    return typeof window !== 'undefined' && window.location &&
+      (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+  }
+
+  function pumpVideoFetchQueue() {
+    if (typeof fetch !== 'function' || typeof URL === 'undefined' || !URL.createObjectURL) return;
+    while (activeVideoFetches < MAX_VIDEO_FETCH_CONCURRENCY && videoFetchQueue.length > 0) {
+      var job = videoFetchQueue.shift();
+      if (!job || !job.rec || job.rec.blobUrl || job.rec.failed || job.rec.ready) continue;
+      (function (rec, url) {
+        activeVideoFetches++;
+        fetch(url, { cache: 'force-cache' })
+          .then(function (resp) {
+            if (!resp || !resp.ok) throw new Error('HTTP ' + (resp && resp.status));
+            return resp.blob();
+          })
+          .then(function (blob) {
+            rec.blobUrl = URL.createObjectURL(blob);
+            // 아직 재생 시작 전이라면 메모리 Blob URL로 교체하여 0ms 즉시 디코딩!
+            if (!rec.failed && !rec.ready && rec.el && (!rec.el.currentTime || rec.el.paused)) {
+              rec.el.src = rec.blobUrl;
+              try { rec.el.load(); } catch (e) {}
+            }
+          })
+          .catch(function () {
+            // Blob 프리페치 실패 시 일반 스트리밍 src로 자동 폴백
+            if (!rec.failed && rec.el && !rec.el.getAttribute('src')) {
+              rec.el.src = url;
+              try { rec.el.load(); } catch (e) {}
+            }
+          })
+          .then(function () {
+            activeVideoFetches--;
+            pumpVideoFetchQueue();
+          });
+      })(job.rec, job.url);
+    }
+  }
+
+  function getOrCreateVideoMedia(url, onReadyCb, immediate) {
     if (!url || typeof document === 'undefined') return null;
     if (videoMediaCache[url]) {
-      if (onReadyCb && !videoMediaCache[url].ready) {
-        videoMediaCache[url].onReadyCbs.push(onReadyCb);
+      var existing = videoMediaCache[url];
+      if (onReadyCb && !existing.ready) {
+        existing.onReadyCbs.push(onReadyCb);
       }
-      return videoMediaCache[url];
+      // 백그라운드 프리페치 대기 중이던 영상을 지금 당장 재생해야 한다면 즉시 faststart 스트리밍 시작!
+      if (immediate && !existing.failed && existing.el && !existing.el.getAttribute('src')) {
+        existing.el.src = existing.blobUrl || url;
+        try { existing.el.load(); } catch (e) {}
+      }
+      return existing;
     }
     var v = document.createElement('video');
     v.muted = true;
     v.playsInline = true;
     v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
     v.preload = 'auto';
     // file:/// 로컬 실행 시 crossOrigin='anonymous'를 넣으면 브라우저 CORS 차단으로 실패하므로 외부 http(s) URL에만 적용!
-    var isExternalHttp = /^https?:\/\//i.test(url) && typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:';
+    var isExternalHttp = /^https?:\/\//i.test(url) && isHttpOrigin();
     if (isExternalHttp) {
       v.crossOrigin = 'anonymous';
     }
-    var rec = { el: v, failed: false, ready: false, hasFrame: false, lastFrame: null, onReadyCbs: onReadyCb ? [onReadyCb] : [] };
+    var rec = {
+      el: v,
+      failed: false,
+      ready: false,
+      hasFrame: false,
+      lastFrame: null,
+      blobUrl: null,
+      onReadyCbs: onReadyCb ? [onReadyCb] : []
+    };
     function fireReady() {
-      rec.ready = true;
-      var cbs = rec.onReadyCbs.slice();
-      rec.onReadyCbs = [];
-      cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
+      if (v.readyState >= 2) {
+        rec.ready = true;
+        var cbs = rec.onReadyCbs.slice();
+        rec.onReadyCbs = [];
+        cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
+      }
     }
     v.addEventListener('loadeddata', fireReady);
     v.addEventListener('canplay', fireReady);
     v.addEventListener('seeked', fireReady);
-    v.addEventListener('error', function () { rec.failed = true; });
-    v.src = url;
-    try { v.load(); } catch (e) {}
+    v.addEventListener('error', function () {
+      // Blob URL에서 간혹 오류 시 원본 URL로 1회 폴백
+      if (rec.blobUrl && v.src === rec.blobUrl) {
+        rec.blobUrl = null;
+        v.src = url;
+        try { v.load(); } catch (e) {}
+        return;
+      }
+      rec.failed = true;
+    });
     videoMediaCache[url] = rec;
+
+    // 모바일(iOS Safari/Android Chrome)은 백그라운드 <video preload="auto">를 무시하므로
+    // HTTP(S) 환경에서는 fetch()->Blob으로 실제 메모리 선제 다운로드를 강제 수행!
+    if (isHttpOrigin() && !immediate && typeof fetch === 'function') {
+      videoFetchQueue.push({ rec: rec, url: url });
+      pumpVideoFetchQueue();
+    } else {
+      v.src = url;
+      try { v.load(); } catch (e) {}
+      if (isHttpOrigin() && typeof fetch === 'function') {
+        videoFetchQueue.unshift({ rec: rec, url: url });
+        pumpVideoFetchQueue();
+      }
+    }
     return rec;
   }
 

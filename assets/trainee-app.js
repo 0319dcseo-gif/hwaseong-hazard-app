@@ -567,7 +567,29 @@
     state.results = [];
     state.hasConfirmedLandscape = false;
 
+    // 안내 화면을 읽는 동안 현재 과정의 예시 + Q1~Q10 경량 미디어를 백그라운드 선제 캐싱!
+    preloadSessionMedia(bank);
+
     showPartGuide(1);
+  }
+
+  function preloadSessionMedia(bank) {
+    if (!Scene || !Scene.preloadMediaBatch) return;
+    var items = [];
+    var exList = (bank && bank.examples && bank.examples[state.vehicleId]) || [];
+    exList.forEach(function (ex) {
+      var vu = (ex.media && ex.media.videoUrl) || ex.videoUrl || '';
+      var iu = (ex.media && ex.media.imageUrl) || ex.imageUrl || ex.customImageUrl || '';
+      if (vu) items.push({ type: 'video', url: vu });
+      if (iu) items.push({ type: 'image', url: iu });
+    });
+    (state.questions || []).forEach(function (q) {
+      var vu = (q.media && q.media.videoUrl) || q.videoUrl || '';
+      var iu = (q.media && q.media.imageUrl) || q.imageUrl || q.customImageUrl || '';
+      if (vu) items.push({ type: 'video', url: vu });
+      if (iu) items.push({ type: 'image', url: iu });
+    });
+    Scene.preloadMediaBatch(items);
   }
 
   /**
@@ -764,16 +786,20 @@
     state.earlyClicks = 0;
     state.reactionClickTimes = [];
     state.hotspotClicks = [];
-    // 실사 영상(MP4) / 실사 사진(PNG·JPG) 즉시 프리로드 (+ 다음 문항 선제 프리로드)
+    state.mediaReady = false;
+    state.mediaWaitStartPerf = performance.now();
+    // 실사 영상(MP4) / 실사 사진(JPG·PNG) 즉시 로드 및 0초 리셋 (+ 다음 2문항 선제 프리로드)
     var vUrl = (q.media && q.media.videoUrl) || q.videoUrl || '';
     var iUrl = (q.media && q.media.imageUrl) || q.imageUrl || q.customImageUrl || '';
-    if (vUrl && Scene.preloadVideo) Scene.preloadVideo(vUrl);
+    if (vUrl && Scene.resetVideoToStart) Scene.resetVideoToStart(vUrl);
+    else if (vUrl && Scene.preloadVideo) Scene.preloadVideo(vUrl, true);
     if (iUrl && Scene.preloadImage) Scene.preloadImage(iUrl);
-    var nextQ = state.questions && state.questions[state.qIndex + 1];
-    if (nextQ) {
+    for (var lookAhead = 1; lookAhead <= 2; lookAhead++) {
+      var nextQ = state.questions && state.questions[state.qIndex + lookAhead];
+      if (!nextQ) continue;
       var nvUrl = (nextQ.media && nextQ.media.videoUrl) || nextQ.videoUrl || '';
       var niUrl = (nextQ.media && nextQ.media.imageUrl) || nextQ.imageUrl || nextQ.customImageUrl || '';
-      if (nvUrl && Scene.preloadVideo) Scene.preloadVideo(nvUrl);
+      if (nvUrl && Scene.preloadVideo) Scene.preloadVideo(nvUrl, false);
       if (niUrl && Scene.preloadImage) Scene.preloadImage(niUrl);
     }
     // 3D 모드는 미세 타이밍 변동(±0.16초), 고정 실사 MP4는 영상 내 실제 전조 시각(baseOnset) 정확히 유지
@@ -826,9 +852,59 @@
       }
     }
 
+    function checkMediaReady(now) {
+      if (vUrl) {
+        if (Scene.isVideoReady && Scene.isVideoReady(vUrl)) return true;
+        if (Scene.isVideoFailed && Scene.isVideoFailed(vUrl)) return true;
+        if (now - state.mediaWaitStartPerf > 10000) return true;
+        return false;
+      }
+      if (iUrl) {
+        if (Scene.isImageReady && Scene.isImageReady(iUrl)) return true;
+        if (Scene.isImageFailed && Scene.isImageFailed(iUrl)) return true;
+        if (now - state.mediaWaitStartPerf > 8000) return true;
+        return false;
+      }
+      return true;
+    }
+
     function tick(now) {
       if (state.qFinished) return;
-      state.qElapsedSec = (now - state.qStartPerf) / 1000;
+
+      // [핵심] 영상·사진이 실제로 준비되어 첫 프레임이 뜨기 전에는 타이머를 절대 차감하지 않음!
+      if (!state.mediaReady) {
+        if (!checkMediaReady(now)) {
+          state.qElapsedSec = 0;
+          state.qStartPerf = now;
+          var pill = $('quizTimerPill');
+          if (pill) {
+            pill.textContent = '⏳ 준비중';
+            pill.className = 'timer-pill';
+          }
+          if (q.type === 'reaction' && $('brakeReactionBtn')) {
+            $('brakeReactionBtn').disabled = true;
+            $('brakeReactionBtn').textContent = '⏳ 영상 준비 중...';
+          }
+          redrawCurrentScene();
+          state.rafId = requestAnimationFrame(tick);
+          return;
+        }
+        state.mediaReady = true;
+        state.qStartPerf = now;
+        state.qElapsedSec = 0;
+        if (q.type === 'reaction' && $('brakeReactionBtn')) {
+          $('brakeReactionBtn').disabled = false;
+          $('brakeReactionBtn').textContent = '👀 위험 인지 (터치)';
+        }
+      }
+
+      var wallElapsed = (now - state.qStartPerf) / 1000;
+      if (q.type === 'reaction' && vUrl && Scene.getVideoTime) {
+        var vt = Scene.getVideoTime(vUrl);
+        state.qElapsedSec = (vt !== null && vt > 0.02) ? vt : wallElapsed;
+      } else {
+        state.qElapsedSec = wallElapsed;
+      }
 
       var limit = q.type === 'reaction'
         ? Number(q.durationSec || state.settings.reactionDurationSec || 4.8)
@@ -956,9 +1032,9 @@
    * Part 1: 위험 인지 시점 측정 (조기 실격·빨간 사고 없음 · 지연 구역 진단)
    * ------------------------------------------------------------------ */
   function handleReactionTrigger() {
-    if (state.qFinished) return;
+    if (state.qFinished || !state.mediaReady) return;
     var q = state.questions[state.qIndex];
-    var nowElapsed = (performance.now() - state.qStartPerf) / 1000;
+    var nowElapsed = (state.qElapsedSec > 0) ? state.qElapsedSec : ((performance.now() - state.qStartPerf) / 1000);
     var onset = Number(state.effectiveOnsetSec || q.onsetSec || 1.45);
     var maxEarly = Number(state.settings.maxEarlyClicksAllowed ?? 1);
     var speedKmh = (q.env && q.env.speedKmh) || 45;
