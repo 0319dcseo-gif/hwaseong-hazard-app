@@ -37,64 +37,64 @@
   };
 
   /**
-   * [v13.1 실전 위험 인지 시점 진단 측정]
-   * - 조기 실격·빨간 사고 실패 없이, 교육생이 위험을 인지한 순간 누르면 그 시점과 지연 정도를 정밀 진단합니다.
-   * - 0.25초 미만 화면 전환 직후 오터치만 가볍게 무시하고, 이후 모든 터치는 인지 시점으로 기록합니다.
-   * - 전조 구간 선제 포착(5점) / 즉각 인지(5점) / 안정 인지(4점) / 다소 지연(3점) / 인지 지연(2~1점)
+   * [v13.3 실제 위험 행동 시작 시점(onsetSec) 기준 + 비종료 다중 클릭 측정]
+   * - 위험 시작 전(t < onsetSec) 클릭 시: 실격이나 5점 종료 없이 '예비 주의(pre_alert)'만 기록하고 영상 계속 재생!
+   * - 실제 위험 행동 시작 이후(t >= onsetSec) 첫 클릭 시: 순수 반응시간(delta = t - onsetSec)으로 5->1점 정밀 채점!
+   * - Anti-Cheat: 0.50초 내 4회 이상 연타 또는 한 문항 내 6회 이상 무작위 난사 시에만 무효 처리
    */
   function evaluateReactionScoringWindow(nowElapsed, onsetSec, speedKmh, clickTimes, earlyCount, maxEarly) {
-    var recentBurst = (clickTimes || []).filter(function (t) { return nowElapsed - t <= 0.50; }).length;
-    if (recentBurst >= 4) {
+    var allClicks = clickTimes || [];
+    var recentBurst = allClicks.filter(function (t) { return nowElapsed - t <= 0.50; }).length;
+    if (recentBurst >= 4 || allClicks.length >= 6) {
       return {
         status: 'anticheat',
         points: 0,
-        grade: '연속 광클 감지 (무효)',
+        grade: '연속 광클·난사 감지 (무효)',
         anticipationType: 'anticheat',
         reactionMs: null,
         elapsedAtClickSec: Number(nowElapsed.toFixed(2)),
+        onsetSec: Number((onsetSec || 0).toFixed(2)),
         stoppingDistM: null,
         precursorAnticipated: false
       };
     }
 
     if (nowElapsed < 0.25) {
-      return { status: 'too_early', nextEarly: (earlyCount || 0) + 1 };
+      return { status: 'too_early', nextEarly: earlyCount || 0 };
     }
 
-    var mps = (speedKmh || 45) / 3.6;
     var elapsedRounded = Number(nowElapsed.toFixed(2));
+    var onsetRounded = Number((onsetSec || 0).toFixed(2));
     if (nowElapsed < onsetSec) {
       var leadSec = Number((onsetSec - nowElapsed).toFixed(2));
-      var effMs = Math.max(150, Math.round(280 - Math.min(1.0, leadSec) * 120));
       return {
-        status: 'hit',
-        points: 5,
-        grade: '🌟 선제 예측 인지 (5점)',
-        anticipationType: 'precursor',
-        reactionMs: effMs,
+        status: 'pre_alert',
+        points: 0,
         elapsedAtClickSec: elapsedRounded,
-        precursorLeadSec: leadSec,
-        stoppingDistM: Number((mps * (effMs / 1000)).toFixed(1)),
-        precursorAnticipated: true
+        onsetSec: onsetRounded,
+        leadSec: leadSec,
+        nextEarly: (earlyCount || 0) + 1
       };
     }
 
-    var deltaSec = nowElapsed - onsetSec;
-    var reactionMs = Math.max(150, Math.round(deltaSec * 1000));
+    var mps = (speedKmh || 45) / 3.6;
+    var deltaSec = Math.max(0, nowElapsed - onsetSec);
+    var deltaRounded = Number(deltaSec.toFixed(2));
+    var reactionMs = Math.max(120, Math.round(deltaSec * 1000));
     var distM = Number((mps * (reactionMs / 1000)).toFixed(1));
     if (deltaSec <= 0.65) {
-      return { status: 'hit', points: 5, grade: '✅ 즉각 위험 인지 (5점)', anticipationType: 'anticipated', reactionMs: reactionMs, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: true };
+      return { status: 'hit', points: 5, grade: '✅ 즉각 위험 인지 (5점)', anticipationType: 'anticipated', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: true };
     }
     if (deltaSec <= 1.25) {
-      return { status: 'hit', points: 4, grade: '🟢 안정 위험 인지 (4점)', anticipationType: 'fast_reaction', reactionMs: reactionMs, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 4, grade: '🟢 안정 위험 인지 (4점)', anticipationType: 'fast_reaction', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
     if (deltaSec <= 2.00) {
-      return { status: 'hit', points: 3, grade: '🟡 인지 다소 지연 (3점)', anticipationType: 'reflex', reactionMs: reactionMs, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 3, grade: '🟡 인지 다소 지연 (3점)', anticipationType: 'reflex', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
     if (deltaSec <= 2.80) {
-      return { status: 'hit', points: 2, grade: '🟠 인지 지연 · 주의 (2점)', anticipationType: 'delayed', reactionMs: reactionMs, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 2, grade: '🟠 인지 지연 · 주의 (2점)', anticipationType: 'delayed', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
-    return { status: 'hit', points: 1, grade: '🟠 후행 인지 · 지연 주의 (1점)', anticipationType: 'late', reactionMs: reactionMs, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+    return { status: 'hit', points: 1, grade: '🟠 후행 인지 · 지연 주의 (1점)', anticipationType: 'late', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
   }
 
   function computeAgeGroupFromAge(ageVal) {
@@ -731,14 +731,15 @@
     if (partNo === 1) {
       $('guideBadge').className = 'q-badge reaction';
       $('guideBadge').textContent = vMeta.icon + ' ' + vMeta.name + ' · PART 1 (1~5번)';
-      $('guideTitle').textContent = '위험 인지 시점 정밀 측정';
+      $('guideTitle').textContent = '실제 위험 인지 시점 측정';
       $('guideDesc').innerHTML =
-        '주행 화면을 보다가 <strong>위험 요소나 전조가 보이면 망설이지 말고</strong><br>' +
-        '아래 <strong>[👀 위험 인지]</strong> 버튼(또는 화면)을 바로 누르세요!';
+        '사람·차량이 <strong>단순히 보일 때가 아니라</strong>,<br>' +
+        '실제로 차도로 움직이거나·화물이 낙하하거나·위험하게 접근하는 순간 <strong>[👀 위험 인지]</strong> 버튼을 누르세요!';
       $('guideTipBox').innerHTML =
         '<div><strong>💡 꼭 확인해 주세요</strong><br>' +
-        '• <strong>빠르게 눌러도 실격되지 않으며</strong>, 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 시점·어느 구역에서 인지가 늦었는지</strong>를 측정합니다.<br>' +
-        '• <strong>전방 도로</strong>뿐 아니라 <strong>좌·우 사이드미러와 상단 룸미러</strong>에서도 위험이 나타납니다.' +
+        '• <strong>조금 일찍 눌러도 실격되지 않고 영상이 계속 재생</strong>되니, 실제 위험 움직임이 시작될 때 한 번 더 눌러주세요.<br>' +
+        '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 시점·어느 구역에서 인지가 늦었는지</strong>를 측정합니다.<br>' +
+        '• <strong>전방 도로</strong>뿐 아니라 <strong>좌·우 사이드미러·룸미러·언더미러</strong>에서도 위험이 시작됩니다.' +
         (state.phase === 'post' ? '<br>• <strong>📗 교육 후(사후) 동형 평가:</strong> 교육 전과 동일한 위험 원리를 새로운 도로·기상 상황으로 측정합니다.' : '') +
         '</div>';
     } else {
@@ -784,6 +785,7 @@
     state.lastHitMap = {};
     state.qElapsedSec = 0;
     state.earlyClicks = 0;
+    state.preAlertTimes = [];
     state.reactionClickTimes = [];
     state.hotspotClicks = [];
     state.mediaReady = false;
@@ -831,7 +833,7 @@
     if (q.type === 'reaction') {
       $('quizTypeBadge').className = 'q-badge reaction';
       $('quizTypeBadge').textContent = '👀 위험 인지 측정';
-      $('quizInstructionText').textContent = '위험 요소나 전조가 보이면 언제든 아래 [위험 인지] 버튼을 누르세요!';
+      $('quizInstructionText').textContent = '사람·차량이 실제로 움직이거나 돌발 위험이 시작되는 순간 [👀 위험 인지]를 누르세요!';
       $('quizClickQuotaText').textContent = '';
       $('reactionControls').style.display = 'block';
       $('hotspotControls').style.display = 'none';
@@ -940,9 +942,11 @@
     if (state.isPracticeMode && !state.qFinished && !revealOverride && q) {
       var onset = Number(state.effectiveOnsetSec || q.onsetSec || 1.8);
       if (q.type === 'reaction') {
+        var cxG = (q.cueActor && typeof q.cueActor.preX === 'number') ? q.cueActor.preX : 0.62;
+        var cyG = (q.cueActor && typeof q.cueActor.preY === 'number') ? q.cueActor.preY : 0.54;
         guideSpot = state.qElapsedSec < onset
-          ? { x: 0.70, y: 0.56, label: '👀 전조 단서: 정차 통학차량과 굴러나오는 공 주목!' }
-          : { useCue: true, x: 0.56, y: 0.62, label: '🚨 어린이가 뛰어나옵니다! 아래 빨간 버튼 터치!' };
+          ? { x: cxG, y: cyG, label: '👀 예비 관찰 중: 실제 돌발 움직임이 시작될 때 버튼을 누르세요!' }
+          : { useCue: true, x: cxG, y: cyG, label: '🚨 지금 실제 위험 움직임 시작! 아래 [👀 위험 인지] 터치!' };
       } else if (Array.isArray(q.hazards) && state.hotspotClicks.length < q.hazards.length) {
         var nextHz = q.hazards[state.hotspotClicks.length] || q.hazards[0];
         if (nextHz) {
@@ -1004,14 +1008,14 @@
     cancelLoop();
     state.braking = true;
     state.crashed = false;
-    var atSec = (sc && typeof sc.elapsedAtClickSec === 'number') ? (sc.elapsedAtClickSec.toFixed(2) + '초 시점') : ((reactionMs / 1000).toFixed(2) + '초');
+    var deltaTxt = (sc && typeof sc.deltaSec === 'number') ? ('돌발 후 +' + sc.deltaSec.toFixed(2) + '초') : ('+' + (reactionMs / 1000).toFixed(2) + '초');
     var ptsTxt = (sc && sc.points) ? (' · ' + sc.points + '점/5점') : '';
-    var titleTxt = (sc && sc.precursorAnticipated)
-      ? '🌟 선제 예측 인지!'
-      : ((sc && sc.points >= 4) ? '✅ 위험 인지 완료!' : '👀 위험 인지 기록 (다소 지연)');
+    var titleTxt = (sc && sc.points >= 5)
+      ? '✅ 즉각 위험 인지!'
+      : ((sc && sc.points === 4) ? '🟢 안정 위험 인지!' : '👀 위험 인지 기록 (다소 지연)');
     state.brakeSuccessBanner = {
       title: titleTxt,
-      sub: atSec + ptsTxt
+      sub: deltaTxt + ptsTxt
     };
 
     var startBrk = performance.now();
@@ -1045,6 +1049,22 @@
     );
 
     if (evRes.status === 'too_early') {
+      return;
+    }
+
+    if (evRes.status === 'pre_alert') {
+      if (!Array.isArray(state.preAlertTimes)) state.preAlertTimes = [];
+      state.preAlertTimes.push(evRes.elapsedAtClickSec);
+      var toast = $('quizLiveToast');
+      if (toast) {
+        toast.className = 'banner info';
+        toast.textContent = '👀 예비 주의 확인! 아직 실제 위험 움직임 전입니다 — 돌발 행동이 시작되면 한 번 더 눌러주세요';
+        toast.style.display = 'block';
+        clearTimeout(state._preAlertToastTimer);
+        state._preAlertToastTimer = setTimeout(function () {
+          if (!state.qFinished && toast) toast.style.display = 'none';
+        }, 2300);
+      }
       return;
     }
 
@@ -1085,9 +1105,12 @@
       anticipationType: sc.anticipationType || 'miss',
       precursorAnticipated: !!sc.precursorAnticipated,
       precursorLeadSec: sc.precursorLeadSec || 0,
+      onsetSec: sc.onsetSec != null ? sc.onsetSec : Number((state.effectiveOnsetSec || q.onsetSec || 0).toFixed(2)),
+      preAlertSec: (state.preAlertTimes && state.preAlertTimes.length) ? state.preAlertTimes[0] : null,
+      preAlertCount: (state.preAlertTimes && state.preAlertTimes.length) || 0,
       stoppingDistM: sc.stoppingDistM || null,
       antiCheatFlag: sc.status === 'anticheat',
-      earlyClicks: state.earlyClicks,
+      earlyClicks: 0,
       disqualifiedEarly: !!disqualifiedEarly,
       hazardZone: q.hazardZone || 'front',
       riskType: q.riskType || 'latent'
@@ -1105,12 +1128,13 @@
         var fbBanner = $('questionFeedbackBanner');
         if (isHit) {
           fbBanner.className = sc.points >= 4 ? 'banner ok' : 'banner warn';
-          var timingTxt = sc.precursorLeadSec > 0
-            ? ('영상 ' + sc.elapsedAtClickSec + '초 인지 · 전조 선제 포착 (-' + sc.precursorLeadSec + '초)')
-            : ('영상 ' + (sc.elapsedAtClickSec != null ? sc.elapsedAtClickSec + '초' : '-') + ' 인지 · 돌발 후 ' + (reactionMs / 1000).toFixed(2) + '초');
+          var onsetDisp = (sc.onsetSec != null ? sc.onsetSec : Number((state.effectiveOnsetSec || q.onsetSec || 0).toFixed(1))).toFixed(1);
+          var deltaDisp = (sc.deltaSec != null ? sc.deltaSec : (reactionMs / 1000)).toFixed(2);
+          var preNote = (state.preAlertTimes && state.preAlertTimes.length) ? ' · 예비 주의 ✓' : '';
+          var timingTxt = '실제 위험 시작(' + onsetDisp + '초) 기준 +' + deltaDisp + '초 만에 인지' + preNote;
           var delayCoach = sc.points <= 3
-            ? ('<span style="display:block; margin-top:3px; color:#92400e;">📍 <strong>지연 구역 진단:</strong> <strong>[' + zMeta.label + ']</strong>에서 인지가 다소 늦었습니다. 위험이 커지기 전 전조 단계에서 미리 포착해 보세요.</span>')
-            : ('<span style="display:block; margin-top:3px; color:#166534;">📍 <strong>인지 구역:</strong> [' + zMeta.label + '] 위험을 빠르게 포착했습니다! (공주거리 약 ' + freeDist + 'm)</span>');
+            ? ('<span style="display:block; margin-top:3px; color:#92400e;">📍 <strong>지연 구역 진단:</strong> <strong>[' + zMeta.label + ']</strong>에서 실제 위험 움직임 포착이 다소 늦었습니다. 해당 구역을 더 자주 확인해 보세요.</span>')
+            : ('<span style="display:block; margin-top:3px; color:#166534;">📍 <strong>인지 구역:</strong> [' + zMeta.label + '] 실제 위험 움직임을 정확하게 포착했습니다! (공주거리 약 ' + freeDist + 'm)</span>');
           fbBanner.innerHTML =
             '<div><strong>' + sc.grade + '</strong> <span style="font-size:12.5px;">(' + timingTxt + ')</span>' +
             delayCoach +
@@ -1384,8 +1408,8 @@
       ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
       : 1850;
 
-    // 5점->1점 연속 채점(25점 만점 -> 50점 환산) + 위치탐색(50점)
-    var reactionScore = (scoringPointsTotal / 25) * 50 - Math.min(10, earlyTotal * 2.5);
+    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산, 예비 주의 클릭 감점 없음) + 위치탐색(50점)
+    var reactionScore = (scoringPointsTotal / 25) * 50;
     var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseTotal * 2.5) : 0;
     var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
