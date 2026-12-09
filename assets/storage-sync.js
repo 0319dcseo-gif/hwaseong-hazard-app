@@ -164,7 +164,8 @@
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (res) {
             if (res && res.ok) {
-              if (res.questionBank && res.questionBank.vehicles) {
+              var defVer = (window.DEFAULT_QUESTION_BANK && window.DEFAULT_QUESTION_BANK.version) || '';
+              if (res.questionBank && res.questionBank.vehicles && (!defVer || res.questionBank.version === defVer)) {
                 localStorage.setItem(LS_CUSTOM_BANK, JSON.stringify(res.questionBank));
               }
               if (res.settings && typeof res.settings === 'object') {
@@ -336,8 +337,15 @@
           throw new Error((data && data.error) || '데이터 형식 오류');
         }
         var map = {};
-        local.forEach(function (r) { map[r.submissionId] = r; });
-        data.records.forEach(function (r) { map[r.submissionId] = r; });
+        var pendingIds = {};
+        getPendingQueue().forEach(function (pr) { if (pr && pr.submissionId) pendingIds[pr.submissionId] = true; });
+        // 클라우드 조회 성공 시 클라우드를 마스터로 삼되, 로컬 전용 테스트(0기)와 미전송 대기 큐만 병합 유지(삭제 기록 부활 방지!)
+        local.forEach(function (r) {
+          if (r && (r.isTestMode || String(r.cohortNo) === '0' || pendingIds[r.submissionId])) {
+            map[r.submissionId] = r;
+          }
+        });
+        data.records.forEach(function (r) { if (r && r.submissionId) map[r.submissionId] = r; });
         var merged = Object.keys(map).map(function (k) { return map[k]; });
         saveLocalRecords(merged);
         return { ok: true, source: 'cloud', records: merged };
@@ -370,14 +378,15 @@
    * ------------------------------------------------------------------ */
   function classifyDriverStyle(summary) {
     var acc = Number(summary.totalScore || 0);
-    var rt = Number(summary.avgReactionMs || 1350);
-    var falseAlarms = Number(summary.totalEarlyClicks || 0) + Number(summary.totalFalseClicks || 0);
+    var hasRt = (summary.avgReactionMs != null && Number(summary.avgReactionMs) > 0 && Number(summary.reactionHitCount || 0) > 0);
+    var rt = hasRt ? Number(summary.avgReactionMs) : 2500;
+    var falseAlarms = Number(summary.totalFalseClicks || 0);
 
     if (acc >= 78 && rt <= 1150 && falseAlarms <= 2) {
       return { code: 'fast_accurate', label: '신속·정확형 (우수)', cls: 'ok', desc: '위험 징후 포착이 빠르고 사각지대 확인 정확도도 뛰어납니다.' };
     }
     if (acc >= 75 && rt > 1150) {
-      return { code: 'careful_accurate', label: '신중·정확형', cls: 'pre', desc: '위험 탐색은 꼼꼼하나 돌발 상황 초기 브레이크 반응이 다소 늦습니다.' };
+      return { code: 'careful_accurate', label: '신중·정확형', cls: 'pre', desc: '위험 탐색은 꼼꼼하나 돌발 상황 초기 위험 인지 반응이 다소 늦습니다.' };
     }
     if (acc < 75 && (rt <= 1050 || falseAlarms >= 3)) {
       return { code: 'hasty_error', label: '성급·오판형 (주의)', cls: 'warn', desc: '전방 일부만 보고 성급히 판단하거나 사각·미러 확인 누락이 많습니다.' };
@@ -490,17 +499,28 @@
 
       var avgRt = rTimes.length
         ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
-        : 1800;
+        : null;
 
-      var reactionScore = (rHits / 5) * 50 - Math.min(10, earlyTotal * 3);
-      var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(10, falseClicks * 2.5) : 0;
+      var scoringPts = qDetails.filter(function (d) { return d.type === 'reaction' && d.hit; })
+        .reduce(function (acc, d) {
+          var s = (d.reactionMs || 1500) / 1000;
+          return acc + (s <= 0.65 ? 5 : s <= 1.25 ? 4 : s <= 2.0 ? 3 : 2);
+        }, 0);
+      var reactionScore = (scoringPts / 25) * 50;
+      var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseClicks * 2.5) : 0;
       var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
+
+      var ageNum = 34 + ((seed * 7) % 39);
+      var ageGrp = ageNum < 40 ? '20·30대' : ageNum < 50 ? '40대' : ageNum < 60 ? '50대' : ageNum < 70 ? '60대' : '70대 이상';
 
       var summary = {
         totalScore: totalScore,
         reactionHitCount: rHits,
         avgReactionMs: avgRt,
+        scoringPointsTotal: scoringPts,
+        scoringPointsMax: 25,
         totalEarlyClicks: earlyTotal,
+        totalPreAlerts: earlyTotal,
         hotspotHitCount: hsHits,
         hotspotTotalCount: hsTotal,
         totalFalseClicks: falseClicks,
@@ -520,7 +540,8 @@
         cohortKey: buildCohortKey(year, vehicleId, cohortNo),
         cohortLabel: formatCohortLabel(year, vehicleId, cohortNo),
         studentNo: String(studentNo),
-        ageGroup: ages[seed % ages.length],
+        age: String(ageNum),
+        ageGroup: ageGrp,
         phase: phase,
         summary: summary,
         details: qDetails

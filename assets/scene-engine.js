@@ -2096,6 +2096,7 @@
       var elapsed = (state && typeof state.elapsedSec === 'number') ? state.elapsedSec : 0;
       var reveal = !!(state && state.reveal);
       var editorMode = !!(state && state.editorMode);
+      var isPaused = !!(state && state.paused);
       var braking = !!(state && state.braking);
       var crashed = !!(state && state.crashed);
       var simulateAccident = !!(state && state.simulateAccident);
@@ -2122,7 +2123,7 @@
           var vEl = vRec.el;
           var dur = (isFinite(vEl.duration) && vEl.duration > 0.2) ? vEl.duration : 10;
           var targetT = Math.max(0, Math.min(dur - 0.05, elapsed));
-          var wantPlay = !braking && !crashed && !editorMode && !reveal && targetT < dur - 0.12;
+          var wantPlay = !isPaused && !braking && !crashed && !editorMode && !reveal && targetT < dur - 0.12;
           if (wantPlay) {
             if (Math.abs((vEl.currentTime || 0) - targetT) > 0.45) {
               try { vEl.currentTime = targetT; } catch (e) {}
@@ -2132,8 +2133,7 @@
             }
           } else {
             if (!vEl.paused) { try { vEl.pause(); } catch (e) {} }
-            // 제동/충돌/해설 정지 상태에서는 이미 그려진 정확한 프레임에 그대로 고정 (불필요한 시크로 readyState 하락 원천 차단)
-            if ((editorMode || !vRec.hasFrame) && Math.abs((vEl.currentTime || 0) - targetT) > 0.25) {
+            if ((isPaused || editorMode || !vRec.hasFrame) && Math.abs((vEl.currentTime || 0) - targetT) > 0.08) {
               try { vEl.currentTime = targetT; } catch (e) {}
             }
           }

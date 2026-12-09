@@ -33,7 +33,10 @@
     hotspotClicks: [],
     lastSavedRecord: null,
     hasConfirmedLandscape: false,
-    pendingAfterRotate: null
+    pendingAfterRotate: null,
+    _advancing: false,
+    _submitting: false,
+    _hotspotConfirmWarned: false
   };
 
   /**
@@ -83,18 +86,18 @@
     var reactionMs = Math.max(120, Math.round(deltaSec * 1000));
     var distM = Number((mps * (reactionMs / 1000)).toFixed(1));
     if (deltaSec <= 0.65) {
-      return { status: 'hit', points: 5, grade: '✅ 즉각 위험 인지 (5점)', anticipationType: 'anticipated', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: true };
+      return { status: 'hit', points: 5, grade: '즉각 위험 인지 (5점)', anticipationType: 'anticipated', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: true };
     }
     if (deltaSec <= 1.25) {
-      return { status: 'hit', points: 4, grade: '🟢 안정 위험 인지 (4점)', anticipationType: 'fast_reaction', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 4, grade: '안정 위험 인지 (4점)', anticipationType: 'fast_reaction', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
     if (deltaSec <= 2.00) {
-      return { status: 'hit', points: 3, grade: '🟡 인지 다소 지연 (3점)', anticipationType: 'reflex', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 3, grade: '인지 다소 지연 (3점)', anticipationType: 'reflex', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
     if (deltaSec <= 2.80) {
-      return { status: 'hit', points: 2, grade: '🟠 인지 지연 · 주의 (2점)', anticipationType: 'delayed', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+      return { status: 'hit', points: 2, grade: '인지 지연 · 주의 (2점)', anticipationType: 'delayed', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
     }
-    return { status: 'hit', points: 1, grade: '🟠 후행 인지 · 지연 주의 (1점)', anticipationType: 'late', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+    return { status: 'hit', points: 1, grade: '후행 인지 · 주의 (1점)', anticipationType: 'late', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
   }
 
   function computeAgeGroupFromAge(ageVal) {
@@ -309,17 +312,23 @@
 
     if ($('quizBackBtn')) {
       $('quizBackBtn').addEventListener('click', function () {
-        if (!state.isPracticeMode && state.qIndex > 0 && !state.qFinished) {
-          if (!confirm('처음 화면으로 돌아가서 차종·정보를 다시 선택하시겠습니까?')) return;
+        if (!state.isPracticeMode && (state.qIndex > 0 || state.results.length > 0)) {
+          if (!confirm('지금까지 푼 진행 내역이 초기화됩니다. 처음 화면으로 돌아가시겠습니까?')) return;
         }
         cancelLoop();
         state.isPracticeMode = false;
+        state._advancing = false;
+        state._submitting = false;
         showScreen('entry');
       });
     }
 
     if ($('replayCrashBtn')) {
       $('replayCrashBtn').addEventListener('click', function () {
+        if (state.isPracticeMode) {
+          startCurrentQuestion();
+          return;
+        }
         setFeedbackVisible(false);
         playCalmReplaySequence(state.lastHitMap || {}, function () {
           redrawCurrentScene(true, state.lastHitMap || {});
@@ -364,11 +373,11 @@
       handleReactionTrigger();
     });
 
-    // 캔버스 터치: 1~5번은 브레이크 반응, 6~10번은 위험 위치 마킹
+    // 캔버스 터치: 1~5번은 위험 인지 반응, 6~10번은 위험 위치 마킹
     els.canvas.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
       var q = state.questions[state.qIndex];
-      if (!q || state.qFinished) return;
+      if (!q || state.qFinished || !state.mediaReady) return;
       if (q.type === 'reaction') {
         handleReactionTrigger();
       } else {
@@ -384,12 +393,26 @@
     $('undoSpotBtn').addEventListener('click', function () {
       if (state.qFinished || !state.hotspotClicks.length) return;
       state.hotspotClicks.pop();
+      state._hotspotConfirmWarned = false;
+      $('quizLiveToast').style.display = 'none';
       updateHotspotQuotaUI();
       redrawCurrentScene();
     });
 
     $('submitSpotsBtn').addEventListener('click', function () {
       if (state.qFinished) return;
+      var q = state.questions[state.qIndex];
+      var targetCnt = (q && q.hazards && q.hazards.length) || 2;
+      if (state.hotspotClicks.length < targetCnt && !state._hotspotConfirmWarned) {
+        state._hotspotConfirmWarned = true;
+        var toast = $('quizLiveToast');
+        if (toast) {
+          toast.className = 'banner warn';
+          toast.textContent = '⚠️ 핵심 위험 ' + targetCnt + '곳 중 ' + state.hotspotClicks.length + '곳만 선택했습니다. 더 찾거나 그대로 넘어가려면 [선택 완료]를 한 번 더 누르세요.';
+          toast.style.display = 'block';
+        }
+        return;
+      }
       finishHotspotQuestion(false);
     });
 
@@ -411,7 +434,14 @@
 
     $('preDoneHomeBtn').addEventListener('click', function () {
       els.studentNoInput.value = '';
+      if (els.ageInput) {
+        els.ageInput.value = '';
+        state.age = '';
+        updateAgePreview();
+      }
       els.duplicateBanner.style.display = 'none';
+      state._submitting = false;
+      state._advancing = false;
       showScreen('entry');
     });
 
@@ -429,7 +459,14 @@
 
     $('resetHomeBtn').addEventListener('click', function () {
       els.studentNoInput.value = '';
+      if (els.ageInput) {
+        els.ageInput.value = '';
+        state.age = '';
+        updateAgePreview();
+      }
       els.duplicateBanner.style.display = 'none';
+      state._submitting = false;
+      state._advancing = false;
       showScreen('entry');
     });
 
@@ -566,6 +603,9 @@
     state.qIndex = 0;
     state.results = [];
     state.hasConfirmedLandscape = false;
+    state._advancing = false;
+    state._submitting = false;
+    state._hotspotConfirmWarned = false;
 
     // 안내 화면을 읽는 동안 현재 과정의 예시 + Q1~Q10 경량 미디어를 백그라운드 선제 캐싱!
     preloadSessionMedia(bank);
@@ -638,15 +678,15 @@
     var descEl = $('rotateGateStatusDesc');
     if (!titleEl || !descEl) return;
     if (isForcedCss) {
-      titleEl.textContent = '🔄 화면을 자동으로 가로로 돌렸습니다!';
+      titleEl.textContent = '화면을 가로로 전환했습니다';
       descEl.innerHTML =
-        '화면 회전 잠금을 푸실 필요 없이 <strong>자동으로 가로 화면</strong>으로 전환했습니다.<br>' +
-        '스마트폰을 <strong>옆으로 편하게 눕혀 잡으신 뒤</strong> 아래 확인 버튼을 눌러주세요!';
+        '화면 회전 잠금을 푸실 필요 없이 <strong>가로 화면</strong>으로 전환했습니다.<br>' +
+        '스마트폰을 <strong>옆으로 편하게 눕혀 잡으신 뒤</strong> 아래 확인 버튼을 눌러주세요.';
     } else {
-      titleEl.textContent = '📺 가로 전체화면 준비 완료!';
+      titleEl.textContent = '가로 화면 준비 완료';
       descEl.innerHTML =
         '운전석 시야가 넓게 보이도록 <strong>가로 화면</strong>으로 전환되었습니다.<br>' +
-        '화면이 가로로 잘 보이신다면 아래 <strong>[확인]</strong> 버튼을 눌러 훈련을 시작하세요!';
+        '화면이 가로로 잘 보이신다면 아래 <strong>확인</strong> 버튼을 눌러 시작하세요.';
     }
   }
 
@@ -696,6 +736,7 @@
   }
 
   function showScreen(name) {
+    state._advancing = false;
     var isQuiz = name === 'quiz';
     document.body.classList.toggle('quiz-fullscreen-mode', isQuiz);
     if (!isQuiz) {
@@ -723,6 +764,7 @@
   }
 
   function showPartGuide(partNo) {
+    state._advancing = false;
     state.currentGuidePartNo = partNo;
     var vMeta = Sync.getVehicleMeta(state.vehicleId);
     if ($('guideTryExampleBtn')) {
@@ -730,34 +772,33 @@
     }
     if (partNo === 1) {
       $('guideBadge').className = 'q-badge reaction';
-      $('guideBadge').textContent = vMeta.icon + ' ' + vMeta.name + ' · PART 1 (1~5번)';
+      $('guideBadge').textContent = vMeta.name + ' · PART 1 (1~5번)';
       $('guideTitle').textContent = '실제 위험 인지 시점 측정';
       $('guideDesc').innerHTML =
         '사람·차량이 <strong>단순히 보일 때가 아니라</strong>,<br>' +
-        '실제로 차도로 움직이거나·화물이 낙하하거나·위험하게 접근하는 순간 <strong>[👀 위험 인지]</strong> 버튼을 누르세요!';
+        '실제로 차도로 움직이거나·화물이 낙하하거나·위험하게 접근하는 순간 <strong>[위험 인지]</strong> 버튼을 누르세요.';
       $('guideTipBox').innerHTML =
-        '<div><strong>💡 꼭 확인해 주세요</strong><br>' +
+        '<div><strong>확인 사항</strong><br>' +
         '• <strong>조금 일찍 눌러도 실격되지 않고 영상이 계속 재생</strong>되니, 실제 위험 움직임이 시작될 때 한 번 더 눌러주세요.<br>' +
-        '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 시점·어느 구역에서 인지가 늦었는지</strong>를 측정합니다.<br>' +
+        '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 구역에서 인지가 늦었는지</strong>를 알려드립니다.<br>' +
         '• <strong>전방 도로</strong>뿐 아니라 <strong>좌·우 사이드미러·룸미러·언더미러</strong>에서도 위험이 시작됩니다.' +
-        (state.phase === 'post' ? '<br>• <strong>📗 교육 후(사후) 동형 평가:</strong> 교육 전과 동일한 위험 원리를 새로운 도로·기상 상황으로 측정합니다.' : '') +
         '</div>';
     } else {
       $('guideBadge').className = 'q-badge hotspot';
-      $('guideBadge').textContent = vMeta.icon + ' ' + vMeta.name + ' · PART 2 (6~10번)';
-      $('guideTitle').textContent = '핵심 위험 2곳 직접 터치하기';
+      $('guideBadge').textContent = vMeta.name + ' · PART 2 (6~10번)';
+      $('guideTitle').textContent = '핵심 위험 위치 직접 터치하기';
       $('guideDesc').innerHTML =
-        '화면 속에 숨어 있는 <strong>핵심 위험 2곳을 손가락으로 직접 터치</strong>하세요!<br>' +
+        '문항마다 <strong>2곳(6~7번) · 3곳(8~9번) · 4곳(10번)</strong>의 위험을 손가락으로 직접 터치하세요.<br>' +
         '전방 도로, 사각지대, 사이드·룸미러를 함께 살펴보세요.';
       $('guideTipBox').innerHTML =
-        '<div><strong>💡 조작 방법</strong><br>' +
-        '• 잘못 찍었으면 <strong>[↩ 방금 취소]</strong>를 누르거나 찍은 번호를 다시 누르면 지워집니다.<br>' +
-        '• 핵심 위험 2곳을 찾은 뒤 <strong>[✅ 선택 완료]</strong>를 누르세요!</div>';
+        '<div><strong>조작 방법</strong><br>' +
+        '• 잘못 찍었으면 <strong>[취소]</strong>를 누르거나 찍은 번호를 다시 누르면 지워집니다.<br>' +
+        '• 핵심 위험을 모두 찾은 뒤 <strong>[선택 완료]</strong>를 누르세요.</div>';
     }
     showScreen('guide');
     if (window.SoundFX) {
       window.SoundFX.speak(partNo === 1
-        ? '파트 일, 위험 발생 순간 위급정지 반응 측정입니다. 준비되시면 아래 시작하기 버튼을 눌러주세요.'
+        ? '파트 일, 실제 위험 인지 시점 측정입니다. 준비되시면 아래 시작하기 버튼을 눌러주세요.'
         : '파트 이, 화면 속 핵심 위험 두 곳을 손가락으로 직접 터치해 주세요.');
     }
   }
@@ -774,6 +815,9 @@
 
   function startCurrentQuestion() {
     cancelLoop();
+    state._advancing = false;
+    state._hotspotConfirmWarned = false;
+    if ($('nextQuestionBtn')) $('nextQuestionBtn').disabled = false;
     var q = state.questions[state.qIndex];
     var totalQ = state.questions.length;
 
@@ -812,12 +856,15 @@
     state.qStartPerf = performance.now();
 
     $('quizCounterText').textContent = state.isPracticeMode
-      ? ('🎯 연습 체험 ' + (state.qIndex + 1) + ' / ' + totalQ + ' (점수 미반영)')
+      ? ('연습 체험 ' + (state.qIndex + 1) + ' / ' + totalQ + ' (시간 제한 없음)')
       : ('문제 ' + (state.qIndex + 1) + ' / ' + totalQ);
     $('quizProgressFill').style.width = Math.round(((state.qIndex + 1) / totalQ) * 100) + '%';
     setFeedbackVisible(false);
     $('quizLiveToast').style.display = 'none';
-    $('nextQuestionBtn').textContent = '다음 문항으로 이동 →';
+    $('nextQuestionBtn').textContent = '다음 문항 →';
+    if ($('replayCrashBtn')) {
+      $('replayCrashBtn').textContent = '다시하기';
+    }
     if ($('exitPracticeBtn')) {
       $('exitPracticeBtn').style.display = state.isPracticeMode ? 'inline-block' : 'none';
     }
@@ -826,26 +873,27 @@
     if ($('quizContextBanner')) {
       var sit = q.situation || ((q.env && q.env.speedKmh ? '시속 ' + q.env.speedKmh + 'km/h 주행 중' : '전방 주행 중'));
       $('quizContextBanner').innerHTML =
-        '<span>📍 <strong>현재 주행상황:</strong> ' + vMeta.icon + ' ' + sit + '</span>' +
-        '<span style="font-size:12.5px; color:#fde68a;">👀 전방 도로 + 좌·우·룸미러 함께 확인</span>';
+        '<span><strong>주행상황:</strong> ' + sit + '</span>' +
+        '<span style="font-size:12.5px; color:#fde68a;">전방 도로 + 좌·우·룸미러 함께 확인</span>';
     }
 
     if (q.type === 'reaction') {
       $('quizTypeBadge').className = 'q-badge reaction';
-      $('quizTypeBadge').textContent = '👀 위험 인지 측정';
-      $('quizInstructionText').textContent = '사람·차량이 실제로 움직이거나 돌발 위험이 시작되는 순간 [👀 위험 인지]를 누르세요!';
+      $('quizTypeBadge').textContent = '위험 인지 측정';
+      $('quizInstructionText').textContent = '실제로 움직이거나 돌발 위험이 시작되는 순간 [위험 인지]를 누르세요.';
       $('quizClickQuotaText').textContent = '';
       $('reactionControls').style.display = 'block';
       $('hotspotControls').style.display = 'none';
       $('brakeReactionBtn').disabled = false;
+      $('brakeReactionBtn').textContent = '위험 인지 (터치)';
       if (window.SoundFX && !state.isPracticeMode) {
-        window.SoundFX.speak((state.qIndex + 1) + '번 문제, 위험 징후가 보이면 위급정지 버튼을 누르세요.');
+        window.SoundFX.speak((state.qIndex + 1) + '번 문제, 실제 위험 움직임이 시작되면 위험 인지 버튼을 누르세요.');
       }
     } else {
       $('quizTypeBadge').className = 'q-badge hotspot';
-      $('quizTypeBadge').textContent = '🎯 위험위치 탐색';
+      $('quizTypeBadge').textContent = '위험위치 탐색';
       var targetCnt = (q.hazards || []).length;
-      $('quizInstructionText').textContent = '화면 속 핵심 위험 ' + targetCnt + '곳을 찾아 직접 터치하세요! (미러 포함)';
+      $('quizInstructionText').textContent = '화면 속 핵심 위험 ' + targetCnt + '곳을 찾아 직접 터치하세요. (미러 포함)';
       $('reactionControls').style.display = 'none';
       $('hotspotControls').style.display = 'flex';
       updateHotspotQuotaUI();
@@ -880,12 +928,12 @@
           state.qStartPerf = now;
           var pill = $('quizTimerPill');
           if (pill) {
-            pill.textContent = '⏳ 준비중';
+            pill.textContent = '준비중';
             pill.className = 'timer-pill';
           }
           if (q.type === 'reaction' && $('brakeReactionBtn')) {
             $('brakeReactionBtn').disabled = true;
-            $('brakeReactionBtn').textContent = '⏳ 영상 준비 중...';
+            $('brakeReactionBtn').textContent = '영상 준비 중...';
           }
           redrawCurrentScene();
           state.rafId = requestAnimationFrame(tick);
@@ -896,7 +944,7 @@
         state.qElapsedSec = 0;
         if (q.type === 'reaction' && $('brakeReactionBtn')) {
           $('brakeReactionBtn').disabled = false;
-          $('brakeReactionBtn').textContent = '👀 위험 인지 (터치)';
+          $('brakeReactionBtn').textContent = '위험 인지 (터치)';
         }
       }
 
@@ -912,6 +960,22 @@
         ? Number(q.durationSec || state.settings.reactionDurationSec || 4.8)
         : Number(q.timeLimitSec || state.settings.hotspotTimeLimitSec || 22);
       var remain = Math.max(0, limit - state.qElapsedSec);
+
+      // 연습 체험 모드에서는 제한시간 카운트다운·자동종료 없이 반복 확인 가능!
+      if (state.isPracticeMode) {
+        var pillPr = $('quizTimerPill');
+        if (pillPr) {
+          pillPr.textContent = '연습';
+          pillPr.className = 'timer-pill';
+        }
+        redrawCurrentScene();
+        if (q.type === 'reaction' && remain <= 0) {
+          finishReactionQuestion(false, null, false);
+          return;
+        }
+        state.rafId = requestAnimationFrame(tick);
+        return;
+      }
 
       updateTimerPill(remain);
       redrawCurrentScene();
@@ -945,8 +1009,8 @@
         var cxG = (q.cueActor && typeof q.cueActor.preX === 'number') ? q.cueActor.preX : 0.62;
         var cyG = (q.cueActor && typeof q.cueActor.preY === 'number') ? q.cueActor.preY : 0.54;
         guideSpot = state.qElapsedSec < onset
-          ? { x: cxG, y: cyG, label: '👀 예비 관찰 중: 실제 돌발 움직임이 시작될 때 버튼을 누르세요!' }
-          : { useCue: true, x: cxG, y: cyG, label: '🚨 지금 실제 위험 움직임 시작! 아래 [👀 위험 인지] 터치!' };
+          ? { x: cxG, y: cyG, label: '실제 움직임이 시작될 때 버튼을 누르세요' }
+          : { useCue: true, x: cxG, y: cyG, label: '지금 실제 위험 시작! 아래 [위험 인지] 터치' };
       } else if (Array.isArray(q.hazards) && state.hotspotClicks.length < q.hazards.length) {
         var nextHz = q.hazards[state.hotspotClicks.length] || q.hazards[0];
         if (nextHz) {
@@ -954,7 +1018,7 @@
             hzId: nextHz.id,
             x: nextHz.x,
             y: nextHz.y,
-            label: '👆 연습 가이드 (' + (state.hotspotClicks.length + 1) + '/' + q.hazards.length + '): 여기를 터치해보세요!'
+            label: '연습 가이드 (' + (state.hotspotClicks.length + 1) + '/' + q.hazards.length + '): 여기를 터치하세요'
           };
         }
       }
@@ -980,6 +1044,10 @@
   function playCalmReplaySequence(hitMapForAfter, onDone) {
     cancelLoop();
     var q = state.questions[state.qIndex];
+    var vUrl = q && ((q.media && q.media.videoUrl) || q.videoUrl || '');
+    if (vUrl && Scene.resetVideoToStart) {
+      Scene.resetVideoToStart(vUrl);
+    }
     var replayLimit = q && q.type === 'reaction' ? Math.min(Number(q.durationSec || 5.0), 6.5) : 1.5;
     state.crashed = false;
     state.braking = false;
@@ -1008,11 +1076,11 @@
     cancelLoop();
     state.braking = true;
     state.crashed = false;
-    var deltaTxt = (sc && typeof sc.deltaSec === 'number') ? ('돌발 후 +' + sc.deltaSec.toFixed(2) + '초') : ('+' + (reactionMs / 1000).toFixed(2) + '초');
+    var deltaTxt = (sc && typeof sc.deltaSec === 'number') ? ('+' + sc.deltaSec.toFixed(2) + '초') : ('+' + (reactionMs / 1000).toFixed(2) + '초');
     var ptsTxt = (sc && sc.points) ? (' · ' + sc.points + '점/5점') : '';
     var titleTxt = (sc && sc.points >= 5)
-      ? '✅ 즉각 위험 인지!'
-      : ((sc && sc.points === 4) ? '🟢 안정 위험 인지!' : '👀 위험 인지 기록 (다소 지연)');
+      ? '즉각 위험 인지'
+      : ((sc && sc.points === 4) ? '안정 위험 인지' : '위험 인지 기록 (지연)');
     state.brakeSuccessBanner = {
       title: titleTxt,
       sub: deltaTxt + ptsTxt
@@ -1058,7 +1126,7 @@
       var toast = $('quizLiveToast');
       if (toast) {
         toast.className = 'banner info';
-        toast.textContent = '👀 예비 주의 확인! 아직 실제 위험 움직임 전입니다 — 돌발 행동이 시작되면 한 번 더 눌러주세요';
+        toast.textContent = '예비 주의 확인 — 실제 위험 움직임이 시작되면 한 번 더 눌러주세요';
         toast.style.display = 'block';
         clearTimeout(state._preAlertToastTimer);
         state._preAlertToastTimer = setTimeout(function () {
@@ -1086,7 +1154,7 @@
     var zMeta = (cfg.ZONES && cfg.ZONES[q.hazardZone || 'front']) || { label: '전방 주시 영역', short: '전방' };
     var sc = scoringInfo || {
       points: 0,
-      grade: '⏱️ 시간 내 미인지 (0점)',
+      grade: '시간 내 미인지 (0점)',
       anticipationType: 'miss',
       elapsedAtClickSec: null,
       stoppingDistM: null,
@@ -1117,43 +1185,45 @@
     };
     state.results.push(rec);
 
+    function shortTip(txt) {
+      var clean = String(txt || '').replace(/^\[[^\]]+\]\s*/, '').replace(/^교통위험학 핵심 사례:\s*/g, '').replace(/^도로교통법 제\d+조(?: 제\d+항)?:\s*/g, '').replace(/^화성센터[^:]*:\s*/g, '').trim();
+      var first = clean.split(/[.!?](?:\s|$)/)[0].trim();
+      if (first.length > 52) first = first.slice(0, 50) + '…';
+      return first || clean.slice(0, 50);
+    }
+
     var afterAnim = function () {
       var showFb = state.isPracticeMode || state.isTestMode || (state.phase === 'post' && !!state.settings.showFeedbackOnPost);
       if (showFb) {
         state.crashed = false;
         redrawCurrentScene(true, {});
-        var speedMps = ((q.env && q.env.speedKmh) || 40) / 3.6;
-        var freeDist = sc.stoppingDistM != null ? sc.stoppingDistM : (isHit && reactionMs ? (speedMps * (reactionMs / 1000)).toFixed(1) : '-');
-        var precHtml = q.precursor ? '<span style="font-size:13px; color:#1e40af; display:block; margin-top:4px;">👀 <strong>사전 예측 단서:</strong> ' + q.precursor + '</span>' : '';
         var fbBanner = $('questionFeedbackBanner');
+        var coreTip = shortTip(q.explanation);
         if (isHit) {
           fbBanner.className = sc.points >= 4 ? 'banner ok' : 'banner warn';
-          var onsetDisp = (sc.onsetSec != null ? sc.onsetSec : Number((state.effectiveOnsetSec || q.onsetSec || 0).toFixed(1))).toFixed(1);
           var deltaDisp = (sc.deltaSec != null ? sc.deltaSec : (reactionMs / 1000)).toFixed(2);
-          var preNote = (state.preAlertTimes && state.preAlertTimes.length) ? ' · 예비 주의 ✓' : '';
-          var timingTxt = '실제 위험 시작(' + onsetDisp + '초) 기준 +' + deltaDisp + '초 만에 인지' + preNote;
-          var delayCoach = sc.points <= 3
-            ? ('<span style="display:block; margin-top:3px; color:#92400e;">📍 <strong>지연 구역 진단:</strong> <strong>[' + zMeta.label + ']</strong>에서 실제 위험 움직임 포착이 다소 늦었습니다. 해당 구역을 더 자주 확인해 보세요.</span>')
-            : ('<span style="display:block; margin-top:3px; color:#166534;">📍 <strong>인지 구역:</strong> [' + zMeta.label + '] 실제 위험 움직임을 정확하게 포착했습니다! (공주거리 약 ' + freeDist + 'm)</span>');
           fbBanner.innerHTML =
-            '<div><strong>' + sc.grade + '</strong> <span style="font-size:12.5px;">(' + timingTxt + ')</span>' +
-            delayCoach +
-            precHtml +
-            '<span style="font-size:13px; display:block; margin-top:3px;">🛡️ <strong>방어운전 해법:</strong> ' + q.explanation + '</span></div>';
+            '<div class="fb-compact">' +
+              '<div class="fb-head"><strong>' + sc.grade + '</strong> · +' + deltaDisp + '초</div>' +
+              '<div class="fb-meta">확인 구역: <strong>' + zMeta.label + '</strong></div>' +
+              '<div class="fb-tip">핵심: ' + coreTip + '</div>' +
+            '</div>';
         } else {
           fbBanner.className = 'banner warn';
           var missTitle = sc.status === 'anticheat'
-            ? '⚠️ 연속 광클 감지 (무효 처리)'
-            : '⏱️ 시간 내 미인지 — [' + zMeta.label + '] 확인 보완 필요';
+            ? '연속 광클 감지 (무효)'
+            : ('시간 내 미인지 (' + zMeta.short + ')');
           fbBanner.innerHTML =
-            '<div><strong>' + missTitle + '</strong><br>' +
-            '핵심 위험: <strong>' + ((q.cueActor && q.cueActor.label) || q.title) + '</strong>' +
-            precHtml +
-            '<span style="font-size:13px; display:block; margin-top:3px;">🛡️ <strong>방어운전 해법:</strong> ' + q.explanation + '</span></div>';
+            '<div class="fb-compact">' +
+              '<div class="fb-head"><strong>' + missTitle + '</strong></div>' +
+              '<div class="fb-meta">' + ((q.cueActor && q.cueActor.label) || q.title) + '</div>' +
+              '<div class="fb-tip">핵심: ' + coreTip + '</div>' +
+            '</div>';
         }
         if (state.isPracticeMode && state.qIndex === state.questions.length - 1) {
-          $('nextQuestionBtn').textContent = state.resumeRealPartAfterPractice ? '✅ 연습 완료 · 본 문항 시작하기 ▶' : '✅ 연습 완료 · 입실 화면으로 돌아가기 →';
+          $('nextQuestionBtn').textContent = state.resumeRealPartAfterPractice ? '연습 완료 · 본 문항 시작 ▶' : '연습 완료 · 돌아가기 →';
         }
+        if ($('nextQuestionBtn')) $('nextQuestionBtn').disabled = false;
         $('reactionControls').style.display = 'none';
         setFeedbackVisible(true);
       } else {
@@ -1176,11 +1246,19 @@
     var targetCnt = (q.hazards || []).length;
     var maxClicks = targetCnt + Number(state.settings.extraHotspotClicksAllowed ?? 1);
     $('quizClickQuotaText').textContent = '선택: ' + state.hotspotClicks.length + ' / 최대 ' + maxClicks + '회';
+    var submitBtn = $('submitSpotsBtn');
+    if (submitBtn) {
+      submitBtn.textContent = state.hotspotClicks.length < targetCnt
+        ? ('선택 완료 (' + state.hotspotClicks.length + '/' + targetCnt + ')')
+        : (targetCnt + '곳 선택 완료 · 다음으로 →');
+    }
   }
 
   function handleHotspotTap(nx, ny) {
+    if (!state.mediaReady) return;
     var q = state.questions[state.qIndex];
     var nowMs = Math.round(performance.now() - state.qStartPerf);
+    state._hotspotConfirmWarned = false;
 
     // 이미 찍은 마커 근처를 다시 누르면 취소(토글) 처리
     for (var i = 0; i < state.hotspotClicks.length; i++) {
@@ -1277,17 +1355,20 @@
       redrawCurrentScene(true, hitMap);
       var fbBanner = $('questionFeedbackBanner');
       var allFound = foundHazards.length === hazards.length && falseClicks === 0;
-      var precHtml2 = q.precursor ? '<span style="font-size:13px; color:#1e40af; display:block; margin-top:4px;">👀 <strong>사전 예측 단서:</strong> ' + q.precursor + '</span>' : '';
+      var cleanEx = String(q.explanation || '').replace(/^\[[^\]]+\]\s*/, '').split(/[.!?](?:\s|$)/)[0].trim();
+      if (cleanEx.length > 52) cleanEx = cleanEx.slice(0, 50) + '…';
       fbBanner.className = allFound ? 'banner ok' : 'banner warn';
       fbBanner.innerHTML =
-        '<div><strong>🎯 ' + hazards.length + '개 위험 중 ' + foundHazards.length + '개 인지 성공' +
-        (falseClicks > 0 ? ' (오탐 클릭 ' + falseClicks + '회)' : '') + '</strong><br>' +
-        (missedLabels.length ? '<span style="color:#b91c1c; font-weight:700;">놓친 위험: ' + missedLabels.join(' / ') + '</span><br>' : '') +
-        precHtml2 +
-        '<span style="font-size:13px; display:block; margin-top:3px;">🛡️ <strong>방어운전 해법:</strong> ' + q.explanation + '</span></div>';
+        '<div class="fb-compact">' +
+          '<div class="fb-head"><strong>' + hazards.length + '곳 중 ' + foundHazards.length + '곳 인지</strong>' +
+          (falseClicks > 0 ? ' (오선택 ' + falseClicks + '회)' : '') + '</div>' +
+          (missedLabels.length ? '<div class="fb-meta" style="color:#b91c1c;">미인지: ' + missedLabels.join(', ') + '</div>' : '') +
+          '<div class="fb-tip">핵심: ' + cleanEx + '</div>' +
+        '</div>';
       if (state.isPracticeMode && state.qIndex === state.questions.length - 1) {
-        $('nextQuestionBtn').textContent = state.resumeRealPartAfterPractice ? '✅ 연습 완료 · 본 문항 시작하기 ▶' : '✅ 연습 완료 · 입실 화면으로 돌아가기 →';
+        $('nextQuestionBtn').textContent = state.resumeRealPartAfterPractice ? '연습 완료 · 본 문항 시작 ▶' : '연습 완료 · 돌아가기 →';
       }
+      if ($('nextQuestionBtn')) $('nextQuestionBtn').disabled = false;
       $('hotspotControls').style.display = 'none';
       setFeedbackVisible(true);
     } else {
@@ -1296,6 +1377,9 @@
   }
 
   function advanceNextStep() {
+    if (state._advancing) return;
+    state._advancing = true;
+    if ($('nextQuestionBtn')) $('nextQuestionBtn').disabled = true;
     var prevQ = state.questions[state.qIndex];
     state.qIndex++;
     if (state.qIndex >= state.questions.length) {
@@ -1327,6 +1411,8 @@
    * 세션 집계 · 자동 기수 저장 · 개인 정밀 리포트 렌더링
    * ------------------------------------------------------------------ */
   function finalizeAndRenderReport() {
+    if (state._submitting) return;
+    state._submitting = true;
     var zoneStats = {
       front: { total: 0, hits: 0, sumMs: 0 },
       right_blind: { total: 0, hits: 0, sumMs: 0 },
@@ -1341,6 +1427,7 @@
     var rHits = 0;
     var rTimes = [];
     var earlyTotal = 0;
+    var preAlertTotal = 0;
     var scoringPointsTotal = 0;
     var anticipationCount = 0;
     var reflexCount = 0;
@@ -1358,6 +1445,7 @@
         if (zoneStats[z]) zoneStats[z].total++;
         if (riskStats[rk]) riskStats[rk].total++;
         earlyTotal += res.earlyClicks || 0;
+        preAlertTotal += res.preAlertCount || 0;
         if (res.antiCheatFlag) antiCheatCount++;
         var pts = typeof res.scoringPoints === 'number' ? res.scoringPoints : (res.hit ? 4 : 0);
         scoringPointsTotal += pts;
@@ -1406,7 +1494,7 @@
 
     var avgRt = rTimes.length
       ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
-      : 1850;
+      : null;
 
     // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산, 예비 주의 클릭 감점 없음) + 위치탐색(50점)
     var reactionScore = (scoringPointsTotal / 25) * 50;
@@ -1423,6 +1511,7 @@
       reflexCount: reflexCount,
       antiCheatCount: antiCheatCount,
       totalEarlyClicks: earlyTotal,
+      totalPreAlerts: preAlertTotal,
       hotspotHitCount: hsHits,
       hotspotTotalCount: hsTotal,
       totalFalseClicks: falseTotal,
@@ -1433,10 +1522,12 @@
 
     var cohortKey = Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo);
     var cohortLabel = Sync.formatCohortLabel(state.year, state.vehicleId, state.cohortNo);
+    var bankVer = (Sync.getEffectiveQuestionBank() && Sync.getEffectiveQuestionBank().version) || '13.4.0';
 
     var record = {
       submissionId: 'HPT-' + cohortKey + '-S' + state.studentNo + '-' + state.phase + '-' + Date.now().toString(36),
       submittedAt: new Date().toISOString(),
+      appVersion: bankVer,
       eduDate: state.eduDate,
       year: state.year,
       vehicleId: state.vehicleId,
@@ -1494,16 +1585,16 @@
       retryBtn.style.display = 'none';
       syncBanner.className = 'banner ok';
       if (res.mode === 'test_mode') {
-        syncBanner.innerHTML = '🧪 <strong>[0기 테스트 모드] 분석 완료!</strong> 정규 기수 통계에는 합산되지 않으며 아래에서 그래픽 레포트를 바로 확인하실 수 있습니다.';
+        syncBanner.innerHTML = '<strong>[0기 테스트 모드] 분석 완료</strong> — 정규 기수 통계에는 합산되지 않습니다.';
       } else if (res.mode === 'cloud') {
-        syncBanner.innerHTML = '✅ <strong>자동 기수 등록 및 중앙 서버 제출 완료!</strong> (식별코드: <strong>' + codeTxt + '</strong>)';
+        syncBanner.innerHTML = '<strong>제출 완료</strong> (식별코드: <strong>' + codeTxt + '</strong>)';
       } else {
-        syncBanner.innerHTML = '✅ <strong>훈련 기록 저장 완료!</strong> (식별코드: <strong>' + codeTxt + '</strong>)';
+        syncBanner.innerHTML = '<strong>훈련 기록 저장 완료</strong> (식별코드: <strong>' + codeTxt + '</strong>)';
       }
     } else {
       retryBtn.style.display = 'inline-block';
       syncBanner.className = 'banner warn';
-      syncBanner.innerHTML = '⚠️ <strong>기기 내부에 안전하게 임시 저장되었습니다.</strong> 인터넷 연결 확인 후 [서버 재전송하기]를 눌러주세요.';
+      syncBanner.innerHTML = '<strong>기기 내부에 임시 저장되었습니다.</strong> 연결 확인 후 [서버 재전송하기]를 눌러주세요.';
     }
   }
 

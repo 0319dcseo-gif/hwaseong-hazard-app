@@ -28,12 +28,20 @@
       .replace(/"/g, '&quot;');
   }
 
+  function cleanTitle(s) {
+    return String(s == null ? '' : s)
+      .replace(/^\[[^\]]+\]\s*/g, '')
+      .trim();
+  }
+
   function clamp(v, lo, hi) {
+    if (!isFinite(v)) return lo;
     return v < lo ? lo : (v > hi ? hi : v);
   }
 
   function renderDonutSvg(value, maxVal, color, unitLabel, subText) {
-    var pct = clamp(maxVal > 0 ? value / maxVal : 0, 0, 1);
+    var numVal = parseFloat(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
+    var pct = (maxVal > 0 && isFinite(numVal)) ? clamp(numVal / maxVal, 0, 1) : 0;
     var r = 44;
     var c = 2 * Math.PI * r;
     var dash = (pct * c).toFixed(1);
@@ -139,8 +147,8 @@
         '<div style="margin-bottom:13px;">' +
           '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:4px;color:#1e293b;">' +
             '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + ZONE_COLORS[zk] + ';margin-right:6px;"></span>' + ZONE_SHORT[zk] + '</span>' +
-            '<span>' + (avgSec !== null ? '평균 <strong>' + avgSec.toFixed(2) + '초</strong>' : '<strong style="color:#dc2626;">미탐지</strong>') +
-              ' <span style="color:#64748b;font-weight:600;">(탐지 ' + st.hits + '/' + st.total + ' · ' + rate + '%)</span></span>' +
+            '<span>' + (avgSec !== null ? '평균 <strong>' + avgSec.toFixed(2) + '초</strong>' : '<strong style="color:#dc2626;">미인지</strong>') +
+              ' <span style="color:#64748b;font-weight:600;">(인지 ' + st.hits + '/' + st.total + ' · ' + rate + '%)</span></span>' +
           '</div>' +
           '<div style="height:11px;background:#f1f5f9;border-radius:999px;overflow:hidden;border:1px solid #e2e8f0;">' +
             '<div style="height:100%;width:' + widthPct.toFixed(1) + '%;background:' + barColor + ';border-radius:999px;"></div>' +
@@ -169,7 +177,7 @@
       var by = baseLineY - bh;
       var col = sec === null ? '#ef4444' : (sec <= 0.85 ? '#16a34a' : sec <= 1.25 ? '#f59e0b' : '#ea580c');
       var ptsTag = typeof d.scoringPoints === 'number' ? (' (' + d.scoringPoints + '점)') : '';
-      var topTxt = sec !== null ? sec.toFixed(2) + '초' + ptsTag : (d.antiCheatFlag ? '연타무효' : (d.disqualifiedEarly ? '조기실격' : '미인지'));
+      var topTxt = sec !== null ? sec.toFixed(2) + '초' + ptsTag : (d.antiCheatFlag ? '연타무효' : '미인지');
 
       return (
         '<rect x="' + x + '" y="' + by.toFixed(1) + '" width="38" height="' + bh.toFixed(1) + '" rx="6" fill="' + col + '" opacity="' + (sec === null ? '0.32' : '0.92') + '" />' +
@@ -190,7 +198,7 @@
   }
 
   /**
-   * 6~10번 복합 위험 탐색 타임라인 및 정탐 매트릭스
+   * 6~10번 복합 위험 탐색 타임라인 및 인지 매트릭스
    */
   function renderHotspotTimelineRows(details) {
     var hItems = (details || []).filter(function (d) { return d.type === 'hotspot'; });
@@ -209,22 +217,22 @@
 
       var missCount = Math.max(0, (d.targetCount || 0) - (d.hitCount || 0));
       var missChip = missCount > 0
-        ? ' <span style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11.5px;font-weight:800;">미탐지 ' + missCount + '곳</span>'
+        ? ' <span style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11.5px;font-weight:800;">미인지 ' + missCount + '곳</span>'
         : '';
       var falseChip = d.falseClicks > 0
-        ? ' <span style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11.5px;font-weight:800;">오탐 ' + d.falseClicks + '회</span>'
+        ? ' <span style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11.5px;font-weight:800;">오선택 ' + d.falseClicks + '회</span>'
         : '';
 
       return (
         '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;margin-bottom:8px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<strong style="font-size:13px;color:#0f172a;">' + d.qNo + '번 · ' + esc(d.title) + '</strong>' +
+            '<strong style="font-size:13px;color:#0f172a;">' + d.qNo + '번 · ' + esc(cleanTitle(d.title)) + '</strong>' +
             '<span class="badge ' + (ratioPct === 100 && !d.falseClicks ? 'ok' : ratioPct >= 65 ? 'warn' : 'danger') + '">' +
-              d.hitCount + '/' + d.targetCount + ' 정탐 (' + ratioPct + '%)' +
+              d.hitCount + '/' + d.targetCount + ' (' + ratioPct + '%)' +
             '</span>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-            (chips || '<span style="font-size:12px;color:#94a3b8;">탐지된 위험 없음</span>') + missChip + falseChip +
+            (chips || '<span style="font-size:12px;color:#94a3b8;">인지된 위험 없음</span>') + missChip + falseChip +
           '</div>' +
         '</div>'
       );
@@ -240,7 +248,9 @@
     var s2 = postRec.summary;
 
     var scoreDiff = s2.totalScore - s1.totalScore;
-    var rtDiffSec = (s1.avgReactionMs - s2.avgReactionMs) / 1000;
+    var hasPreRt = (s1.reactionHitCount > 0 && s1.avgReactionMs != null);
+    var hasPostRt = (s2.reactionHitCount > 0 && s2.avgReactionMs != null);
+    var rtDiffSec = (hasPreRt && hasPostRt) ? ((s1.avgReactionMs - s2.avgReactionMs) / 1000) : null;
     var preHsPct = s1.hotspotTotalCount ? Math.round((s1.hotspotHitCount / s1.hotspotTotalCount) * 100) : 0;
     var postHsPct = s2.hotspotTotalCount ? Math.round((s2.hotspotHitCount / s2.hotspotTotalCount) * 100) : 0;
     var hsDiff = postHsPct - preHsPct;
@@ -266,19 +276,26 @@
       );
     }
 
+    var rtCmpCard = (hasPreRt && hasPostRt)
+      ? cmpBar('평균 인지반응 시간', Number((s1.avgReactionMs / 1000).toFixed(2)), Number((s2.avgReactionMs / 1000).toFixed(2)), '초', 2.2, true)
+      : ('<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;">' +
+          '<strong style="font-size:13px;color:#334155;">평균 인지반응 시간</strong>' +
+          '<div style="font-size:12px;color:#64748b;margin-top:10px;">교육 전: ' + (hasPreRt ? (s1.avgReactionMs / 1000).toFixed(2) + '초' : '미인지') + ' / 교육 후: ' + (hasPostRt ? (s2.avgReactionMs / 1000).toFixed(2) + '초' : '미인지') + '</div>' +
+        '</div>');
+
     return (
       '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:15px;padding:16px;margin-bottom:16px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
-          '<strong style="font-size:15px;color:#1e3a8a;">📈 교육 전 vs 교육 후 핵심 역량 향상 비교</strong>' +
+          '<strong style="font-size:15px;color:#1e3a8a;">교육 전·후 핵심 역량 변화</strong>' +
           '<span style="font-size:12.5px;font-weight:800;color:#1d4ed8;">종합 ' +
-            (scoreDiff >= 0 ? '+' + scoreDiff : scoreDiff) + '점 · 반응속도 ' +
-            (rtDiffSec >= 0 ? rtDiffSec.toFixed(2) + '초 단축' : Math.abs(rtDiffSec).toFixed(2) + '초 지연') +
+            (scoreDiff >= 0 ? '+' + scoreDiff : scoreDiff) + '점' +
+            (rtDiffSec !== null ? (' · 반응시간 ' + (rtDiffSec >= 0 ? rtDiffSec.toFixed(2) + '초 단축' : Math.abs(rtDiffSec).toFixed(2) + '초 지연')) : '') +
           '</span>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">' +
-          cmpBar('종합 안전예측 점수', s1.totalScore, s2.totalScore, '점', 100, false) +
-          cmpBar('평균 인지반응 시간', Number((s1.avgReactionMs / 1000).toFixed(2)), Number((s2.avgReactionMs / 1000).toFixed(2)), '초', 2.2, true) +
-          cmpBar('사각·복합위험 정탐률', preHsPct, postHsPct, '%', 100, false) +
+          cmpBar('종합 위험예측 점수', s1.totalScore, s2.totalScore, '점', 100, false) +
+          rtCmpCard +
+          cmpBar('복합위험 인지율', preHsPct, postHsPct, '%', 100, false) +
         '</div>' +
       '</div>'
     );
@@ -296,7 +313,9 @@
     var sum = mainRec.summary;
     var style = sum.style || { label: '분석 완료', cls: 'ok', desc: '' };
     var hsPct = sum.hotspotTotalCount > 0 ? Math.round((sum.hotspotHitCount / sum.hotspotTotalCount) * 100) : 0;
-    var rtSec = sum.reactionHitCount > 0 ? (sum.avgReactionMs / 1000).toFixed(2) : '-';
+    var hasRt = (sum.reactionHitCount > 0 && sum.avgReactionMs != null);
+    var rtSec = hasRt ? (sum.avgReactionMs / 1000).toFixed(2) : '-';
+    var rtGaugeVal = hasRt ? Number(rtSec) : 0;
     var idCode = (mainRec.year || '') + ' - ' + (mainRec.cohortNo ?? '') + ' - ' + (mainRec.studentNo || '');
     var vMeta = window.HazardSync ? window.HazardSync.getVehicleMeta(mainRec.vehicleId) : { name: mainRec.vehicleId, icon: '🚗' };
 
@@ -342,16 +361,16 @@
       var scPts = typeof sum.scoringPointsTotal === 'number' ? sum.scoringPointsTotal : null;
       var antCnt = typeof sum.anticipationCount === 'number' ? sum.anticipationCount : null;
       var antLine = scPts !== null
-        ? ('<div style="font-size:12.5px;color:#1e3a8a;margin-top:6px;">🎯 <strong>예측력 vs 반사신경 분석:</strong> 5점 연속 채점 <strong>' + scPts + ' / 25점</strong> (사전예측·우수 ' + antCnt + '회 · 단순반사 ' + (sum.reflexCount || 0) + '회' + (sum.antiCheatCount ? ' · ⚠️ 연타감지 ' + sum.antiCheatCount + '회' : '') + ')</div>')
+        ? ('<div style="font-size:12.5px;color:#1e3a8a;margin-top:6px;"><strong>인지 점수 상세:</strong> 5점 척도 <strong>' + scPts + ' / 25점</strong> (빠른 인지 ' + antCnt + '회 · 지연 인지 ' + (sum.reflexCount || 0) + '회' + (sum.antiCheatCount ? ' · 연타제외 ' + sum.antiCheatCount + '회' : '') + ')</div>')
         : '';
 
       return (
         '<div style="background:linear-gradient(135deg,#f0fdf4 0%,#ecfeff 100%);border:2px solid #16a34a;border-radius:15px;padding:15px 17px;margin-bottom:16px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
-            '<strong style="font-size:15px;color:#14532d;">🏁 화성센터 실차 체험 코스 맞춤형 처방전</strong>' +
-            '<span class="badge ok">취약영역: ' + esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</span>' +
+            '<strong style="font-size:15px;color:#14532d;">화성센터 실차 체험 코스 맞춤형 처방전</strong>' +
+            '<span class="badge ok">보완 영역: ' + esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</span>' +
           '</div>' +
-          '<div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">📌 ' + esc(p.title) + ' — <span style="color:#1d4ed8;">' + esc(p.course) + '</span></div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">' + esc(p.title) + ' — <span style="color:#1d4ed8;">' + esc(p.course) + '</span></div>' +
           '<div style="font-size:13px;color:#334155;line-height:1.55;">' + esc(p.action) + '</div>' +
           antLine +
         '</div>'
@@ -369,8 +388,8 @@
       '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
         '<div>' +
           '<div style="font-size:12.5px;color:#93c5fd;font-weight:700;">' +
-            (mainRec.isTestMode ? '🧪 테스트 모드(0기) · ' : '') +
-            '교육일자 ' + esc(mainRec.eduDate || '-') + ' · ' + esc(vMeta.icon + ' ' + vMeta.name) + ' · ' + esc(mainRec.ageGroup || '') +
+            (mainRec.isTestMode ? '[테스트] ' : '') +
+            esc(mainRec.eduDate || '-') + ' · ' + esc(vMeta.name) + ' · ' + esc(mainRec.age ? (mainRec.age + '세 (' + (mainRec.ageGroup || '') + ')') : (mainRec.ageGroup || '')) +
           '</div>' +
           '<div style="font-size:21px;font-weight:900;margin-top:2px;">식별번호: ' + esc(idCode) + ' <span style="font-size:14px;font-weight:700;color:#cbd5e1;">(' + (mainRec.phase === 'post' ? '교육 후 종합진단' : '사전진단') + ')</span></div>' +
           '<div style="font-size:13px;color:#e2e8f0;margin-top:4px;">' + esc(style.desc) + '</div>' +
@@ -386,24 +405,24 @@
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">' +
           renderDonutSvg(sum.totalScore, 100, scoreColor, '종합점수',
             '<div style="font-size:13px;font-weight:800;color:#0f172a;">종합 위험예측 역량</div>' +
-            '<div style="font-size:12px;color:#64748b;margin-top:3px;">잠재(은폐) 위험 인지율 <strong>' + latentPct + '%</strong></div>' +
+            '<div style="font-size:12px;color:#64748b;margin-top:3px;">잠재 위험 인지율 <strong>' + latentPct + '%</strong></div>' +
             (typeof sum.scoringPointsTotal === 'number'
-              ? '<div style="font-size:11.5px;color:#15803d;font-weight:800;margin-top:3px;">5점 연속 예측력: ' + sum.scoringPointsTotal + ' / 25점</div>'
+              ? '<div style="font-size:11.5px;color:#15803d;font-weight:800;margin-top:3px;">5점 척도 점수: ' + sum.scoringPointsTotal + ' / 25점</div>'
               : '')
           ) +
         '</div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">' +
-          renderDonutSvg(rtSec, 2.2, sum.avgReactionMs <= 1050 ? '#16a34a' : '#f59e0b', '평균반응(초)',
-            '<div style="font-size:13px;font-weight:800;color:#0f172a;">돌발 브레이크 반응속도</div>' +
-            '<div style="font-size:12px;color:#64748b;margin-top:3px;">5문항 중 <strong>' + sum.reactionHitCount + '회 성공</strong> · 조기클릭 ' + sum.totalEarlyClicks + '회</div>' +
-            '<div style="font-size:11.5px;color:#1d4ed8;font-weight:700;margin-top:3px;">시속 50km 공주거리 약 ' + (sum.reactionHitCount ? ((50 / 3.6) * (sum.avgReactionMs / 1000)).toFixed(1) + 'm' : '-') + '</div>'
+          renderDonutSvg(rtSec, 2.2, hasRt ? (sum.avgReactionMs <= 1050 ? '#16a34a' : '#f59e0b') : '#94a3b8', '평균반응(초)',
+            '<div style="font-size:13px;font-weight:800;color:#0f172a;">실제 위험 인지반응 속도</div>' +
+            '<div style="font-size:12px;color:#64748b;margin-top:3px;">5문항 중 <strong>' + sum.reactionHitCount + '회 인지</strong> · 예비 주의 ' + (sum.totalPreAlerts != null ? sum.totalPreAlerts : (sum.totalEarlyClicks || 0)) + '회</div>' +
+            '<div style="font-size:11.5px;color:#1d4ed8;font-weight:700;margin-top:3px;">시속 50km 공주거리 약 ' + (hasRt ? ((50 / 3.6) * (sum.avgReactionMs / 1000)).toFixed(1) + 'm' : '-') + '</div>'
           ) +
         '</div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">' +
-          renderDonutSvg(hsPct + '%', 100, hsColor, '위치정탐률',
-            '<div style="font-size:13px;font-weight:800;color:#0f172a;">360° 복합위험 탐색 정확도</div>' +
-            '<div style="font-size:12px;color:#64748b;margin-top:3px;">총 ' + sum.hotspotTotalCount + '곳 중 <strong>' + sum.hotspotHitCount + '곳 발견</strong></div>' +
-            '<div style="font-size:11.5px;color:#b45309;font-weight:700;margin-top:3px;">오탐(엉뚱한 클릭) ' + sum.totalFalseClicks + '회</div>'
+          renderDonutSvg(hsPct + '%', 100, hsColor, '위치인지율',
+            '<div style="font-size:13px;font-weight:800;color:#0f172a;">복합위험 탐색 정확도</div>' +
+            '<div style="font-size:12px;color:#64748b;margin-top:3px;">총 ' + sum.hotspotTotalCount + '곳 중 <strong>' + sum.hotspotHitCount + '곳 인지</strong></div>' +
+            '<div style="font-size:11.5px;color:#b45309;font-weight:700;margin-top:3px;">오선택 ' + sum.totalFalseClicks + '회</div>'
           ) +
         '</div>' +
       '</div>';
@@ -417,17 +436,17 @@
     var zoneChartsHtml =
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:16px;">' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">' +
-          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">🧭 시야 4영역 탐지 밸런스 (레이더 차트)</div>' +
+          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">시야 4영역 인지 균형</div>' +
           '<div style="font-size:12px;color:#64748b;margin-bottom:6px;">외곽 사각형에 가까울수록 사각지대 없이 고르게 확인합니다.</div>' +
           renderZoneRadarSvg(sum.zoneStats, preRec && preRec.summary ? preRec.summary.zoneStats : null) +
         '</div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">' +
-          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">⏱️ 방향별 평균 인지 도달시간 비교</div>' +
-          '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">막대가 짧고 초록/파랑일수록 해당 방향의 위험을 빠르게 포착합니다.</div>' +
+          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">방향별 평균 인지 시간</div>' +
+          '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">막대가 짧을수록 해당 방향의 위험을 빠르게 포착합니다.</div>' +
           renderZoneSpeedBars(sum.zoneStats) +
           '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#92400e;margin-top:10px;">' +
-            '💡 <strong>핵심 코칭 포인트:</strong> 가장 취약한 영역은 <strong>[' + weakZone + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')]</strong>이며, ' +
-            '인지가 가장 늦은 방향은 <strong>[' + slowZone + (slowSec > 0 ? ' · 평균 ' + slowSec.toFixed(2) + '초' : '') + ']</strong>입니다.' +
+            '<strong>핵심 코칭:</strong> 가장 취약한 영역은 <strong>' + weakZone + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</strong>, ' +
+            '가장 늦은 방향은 <strong>' + slowZone + (slowSec > 0 ? ' · 평균 ' + slowSec.toFixed(2) + '초' : '') + '</strong>입니다.' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -436,18 +455,18 @@
     var qChartsHtml =
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-bottom:14px;">' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">' +
-          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">⚡ 1~5번 돌발 위험 인지반응 시간 그래프</div>' +
-          '<div style="font-size:12px;color:#64748b;margin-bottom:8px;">초록 점선(1.00초) 이하로 반응할수록 돌발 회피 여유거리가 확보됩니다.</div>' +
+          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">1~5번 위험 인지 시간</div>' +
+          '<div style="font-size:12px;color:#64748b;margin-bottom:8px;">기준선(1.00초) 이하일수록 안전한 제동 여유가 확보됩니다.</div>' +
           renderReactionBarChartSvg(mainRec.details) +
         '</div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">' +
-          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">🎯 6~10번 복합 위험 인지 순서 & 정탐 현황</div>' +
-          '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">각 문항에서 어떤 시야 영역을 몇 번째(초)로 찾았는지 보여줍니다.</div>' +
+          '<div style="font-size:14.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">6~10번 복합 위험 인지 순서</div>' +
+          '<div style="font-size:12px;color:#64748b;margin-bottom:10px;">문항별로 어떤 방향을 몇 번째로 찾았는지 보여줍니다.</div>' +
           renderHotspotTimelineRows(mainRec.details) +
         '</div>' +
       '</div>';
 
-    // 문항별 방어운전 핵심 해설 (깔끔한 접기/펼치기 아코디언으로 가독성 극대화!)
+    // 문항별 방어운전 핵심 해설 (깔끔한 접기/펼치기 아코디언)
     var tipsHtml = '';
     if (Array.isArray(questionsForTips) && questionsForTips.length) {
       var tipRows = questionsForTips.map(function (q, idx) {
@@ -456,17 +475,17 @@
         return (
           '<div style="padding:10px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;">' +
             '<div style="font-weight:800;color:' + (ok ? '#15803d' : '#b91c1c') + ';">' +
-              (ok ? '✓ ' : '⚠️ ') + q.no + '번. ' + esc(q.title) +
+              (ok ? '[인지] ' : '[보완] ') + q.no + '번 · ' + esc(cleanTitle(q.title)) +
             '</div>' +
-            (q.precursor ? '<div style="color:#1e40af;font-size:12.5px;margin-top:3px;"><strong>👀 사전 예측 단서:</strong> ' + esc(q.precursor) + '</div>' : '') +
-            '<div style="color:#475569;margin-top:3px;"><strong>🛡️ 방어운전 해법:</strong> ' + esc(q.explanation) + '</div>' +
+            (q.precursor ? '<div style="color:#1e40af;font-size:12.5px;margin-top:3px;"><strong>예측 단서:</strong> ' + esc(q.precursor) + '</div>' : '') +
+            '<div style="color:#475569;margin-top:3px;"><strong>방어운전:</strong> ' + esc(q.explanation) + '</div>' +
           '</div>'
         );
       }).join('');
 
       tipsHtml =
         '<details style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px 16px;margin-top:8px;" ' + (o.expandTips ? 'open' : '') + '>' +
-          '<summary style="cursor:pointer;font-weight:800;font-size:14px;color:#1e3a8a;">📖 문항별 방어운전 핵심 처방 해설 펼쳐보기 (1~10번)</summary>' +
+          '<summary style="cursor:pointer;font-weight:800;font-size:14px;color:#1e3a8a;">문항별 방어운전 해설 보기 (1~10번)</summary>' +
           '<div style="margin-top:10px;">' + tipRows + '</div>' +
         '</details>';
     }

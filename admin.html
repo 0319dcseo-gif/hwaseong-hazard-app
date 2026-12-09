@@ -16,15 +16,15 @@
       </div>
     </div>
     <div class="topbar-actions">
-      <button type="button" class="ghost-link" id="topRefreshBtn" style="display:none;">🔄 새로고침</button>
-      <a href="./index.html" class="ghost-link">📱 교육생 화면</a>
+      <button type="button" class="ghost-link" id="topRefreshBtn" style="display:none;">새로고침</button>
+      <a href="./index.html" class="ghost-link">교육생 화면</a>
     </div>
   </header>
 
   <!-- 관리자 비밀번호 인증 게이트 -->
   <main class="app-shell" id="adminLoginGate">
     <section class="card" style="max-width:460px; margin:40px auto;">
-      <h1 class="card-title">🔒 관리자 로그인</h1>
+      <h1 class="card-title">관리자 로그인</h1>
       <p class="card-desc">담당자 비밀번호를 입력하면 기수 통계 조회 및 문항·환경 설정이 가능합니다.</p>
       <div class="field-box" style="margin-bottom:14px;">
         <label class="field-label" for="adminPwInput">관리자 비밀번호</label>
@@ -44,20 +44,20 @@
         <span id="recordCountSummary" style="font-size:13px; font-weight:700; color:#334155;">저장된 기록 0건</span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" id="quickOpenBriefingBtn" class="btn-practice" style="padding:9px 15px; font-size:13.5px;">🎓 예시문제 · 강의 상황설명 띄우기</button>
-        <button type="button" id="loadDemoBtn" class="btn-secondary">🧪 시연용 샘플 데이터 불러오기 (버스·화물·택시)</button>
-        <button type="button" id="clearDemoBtn" class="btn-secondary">🧹 시연 데이터만 지우기</button>
-        <a id="openSheetLink" href="#" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none; display:none;">📊 구글 스프레드시트 열기 ↗</a>
+        <button type="button" id="quickOpenBriefingBtn" class="btn-practice" style="padding:9px 15px; font-size:13.5px;">예시문제 · 강의 화면 띄우기</button>
+        <button type="button" id="loadDemoBtn" class="btn-secondary">시연용 샘플 불러오기</button>
+        <button type="button" id="clearDemoBtn" class="btn-secondary">시연 데이터 지우기</button>
+        <a id="openSheetLink" href="#" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none; display:none;">구글 스프레드시트 열기 ↗</a>
       </div>
     </div>
 
     <!-- 탭 네비게이션 -->
     <div class="admin-tabs">
-      <button type="button" class="admin-tab active" data-tab="dashboard">📊 1. 기수 평균 · 문제점 분석</button>
-      <button type="button" class="admin-tab" data-tab="students">👥 2. 교육생별 데이터 · 전후비교</button>
-      <button type="button" class="admin-tab" data-tab="qr">📱 3. 강의실 QR 코드 · 포스터</button>
-      <button type="button" class="admin-tab" data-tab="briefing">🎓 4. 예시문제 · 강의 상황설명</button>
-      <button type="button" class="admin-tab" data-tab="editor">🛠️ 5. 문항 변경 · 설정 · 서버연동</button>
+      <button type="button" class="admin-tab active" data-tab="dashboard">1. 기수 평균 · 문제점 분석</button>
+      <button type="button" class="admin-tab" data-tab="students">2. 교육생별 데이터 · 전후비교</button>
+      <button type="button" class="admin-tab" data-tab="qr">3. 강의실 QR 코드 · 포스터</button>
+      <button type="button" class="admin-tab" data-tab="briefing">4. 예시문제 · 강의 화면 설명</button>
+      <button type="button" class="admin-tab" data-tab="editor">5. 문항 변경 · 설정 · 서버연동</button>
     </div>
 
     <!-- ================================================================
@@ -68,25 +68,25 @@
         <strong>조회 필터:</strong>
         <select id="fltVehicle">
           <option value="all">전체 차종</option>
-          <option value="bus">🚌 버스 과정</option>
-          <option value="truck">🚛 화물 과정</option>
-          <option value="taxi">🚕 택시 과정</option>
-          <option value="general">🚗 일반·승용 과정</option>
+          <option value="bus">버스 과정</option>
+          <option value="truck">화물 과정</option>
+          <option value="taxi">택시 과정</option>
+          <option value="general">일반·승용 과정</option>
         </select>
         <select id="fltCohort">
           <option value="all">자동집계 기수 전체</option>
         </select>
         <select id="fltPhase">
           <option value="all">전체 단계 (전+후)</option>
-          <option value="pre">🟦 교육 전만</option>
-          <option value="post">🟩 교육 후만</option>
+          <option value="pre">교육 전만</option>
+          <option value="post">교육 후만</option>
         </select>
         <label style="display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700; color:#475569; cursor:pointer;">
           <input type="checkbox" id="fltExcludeTest" checked /> 테스트 기수(0기·900기↑) 제외
         </label>
         <div style="display:flex; gap:7px; margin-left:auto; flex-wrap:wrap;">
-          <button type="button" id="liveMonitorToggleBtn" class="btn-secondary" style="padding:8px 13px; font-size:13px; border-color:#0284c7; color:#0369a1; font-weight:800;">📡 실시간 자동갱신 OFF</button>
-          <button type="button" id="printCohortReportBtn" class="btn-primary" style="width:auto; padding:8px 14px; font-size:13.5px;">🖨️ 기수 종합 보고서 (PDF/인쇄)</button>
+          <button type="button" id="liveMonitorToggleBtn" class="btn-secondary" style="padding:8px 13px; font-size:13px; border-color:#0284c7; color:#0369a1; font-weight:800;">실시간 자동갱신 OFF</button>
+          <button type="button" id="printCohortReportBtn" class="btn-primary" style="width:auto; padding:8px 14px; font-size:13.5px;">기수 종합 보고서 (PDF/인쇄)</button>
         </div>
       </div>
 
@@ -97,16 +97,16 @@
       <div class="card" id="liveClassroomBoardCard" style="margin-bottom:16px; padding:15px 18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <div>
-            <h3 class="card-title" style="font-size:16.5px; margin-bottom:2px;">📡 실시간 강의실 응시 현황판 (출석번호별 제출 관제)</h3>
-            <div id="liveMonitorMeta" style="font-size:12.5px; color:#64748b; font-weight:700;">기수를 선택하면 1번~정원 번호별 사전/사후 제출 완료 여부를 한눈에 확인합니다.</div>
+            <h3 class="card-title" style="font-size:16.5px; margin-bottom:2px;">실시간 강의실 응시 현황판 (출석번호별 제출 관제)</h3>
+            <div id="liveMonitorMeta" style="font-size:12.5px; color:#64748b; font-weight:700;">기수를 선택하면 1번~36번 정원 번호별 사전/사후 제출 완료 여부를 한눈에 확인합니다.</div>
           </div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <label style="font-size:12.5px; font-weight:800; color:#334155;">강의실 정원(번호):</label>
-            <input type="number" id="liveExpectedCount" value="30" min="5" max="60" style="width:68px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:8px; font-weight:800; text-align:center;" />
-            <span class="badge ok">🟩 전·후 완료</span>
-            <span class="badge pre">🟦 사전만 완료</span>
-            <span class="badge warn">🟨 사후만 완료</span>
-            <span class="badge" style="background:#f1f5f9; color:#64748b;">⬜ 미제출</span>
+            <input type="number" id="liveExpectedCount" value="36" min="5" max="60" style="width:68px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:8px; font-weight:800; text-align:center;" />
+            <span class="badge ok">전·후 완료</span>
+            <span class="badge pre">사전만 완료</span>
+            <span class="badge warn">사후만 완료</span>
+            <span class="badge" style="background:#f1f5f9; color:#64748b;">미제출</span>
           </div>
         </div>
         <div id="liveSeatGrid" class="seat-grid"></div>
@@ -299,102 +299,69 @@
     </section>
 
     <!-- ================================================================
-         TAB 4: 강의실 프로젝터용 예시문제 시연 & 전 문항 상황 설명 브리핑 보드
+         TAB 4: 강의실 프로젝터용 교수 설명 & 예시 시연 보드 (심플·직관형)
          ================================================================ -->
     <section id="tabBriefing" class="tab-panel" style="display:none;">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
-            <h3 class="card-title" style="font-size:20px; margin-bottom:3px;">🎓 강의실 프로젝터용 예시문제 시연 & 상황별 예측 설명기</h3>
+            <h3 class="card-title" style="font-size:20px; margin-bottom:3px;">강의실 프로젝터용 예시·상황 설명 화면</h3>
             <p class="card-desc" style="margin-bottom:0;">
-              입실 전에는 <strong>[⭐ 예시 1 · 예시 2]</strong>로 처음 보는 교육생들에게 조작법을 시연하고, 본 강의에서는 <strong>[1~10번 문항]</strong>을 멈추거나 사고를 재현하며 원리를 설명하세요.
+              <strong>[예시 1 · 예시 2]</strong>로 조작법을 시연하고, <strong>[1~10번]</strong>을 자유롭게 정지·반복하며 설명하세요.
             </p>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <select id="briefVehicleSelect" style="padding:10px 14px; font-size:15px; font-weight:800; border-radius:10px; border:2px solid #1d4ed8;">
-              <option value="bus">🚌 버스 과정 시연</option>
-              <option value="truck">🚛 화물 과정 시연</option>
-              <option value="taxi">🚕 택시 과정 시연</option>
-              <option value="general">🚗 일반·승용 과정 시연</option>
+              <option value="bus">버스 과정</option>
+              <option value="truck">화물 과정</option>
+              <option value="taxi">택시 과정</option>
+              <option value="general">일반·승용 과정</option>
             </select>
             <select id="briefFormSelect" style="padding:10px 12px; font-size:14.5px; font-weight:800; border-radius:10px; border:2px solid #0f766e; color:#0f766e;">
-              <option value="pre">📘 사전 문항 (Form A · 강의용)</option>
-              <option value="post">📗 사후 동형 (Form B · 평가 후 해설)</option>
+              <option value="pre">교육 전 문항 (강의용)</option>
+              <option value="post">교육 후 문항 (해설용)</option>
             </select>
-            <button type="button" id="briefSoundBtn" class="btn-secondary" style="padding:10px 13px;">🔊 효과음 ON</button>
+            <button type="button" id="briefSoundBtn" class="btn-secondary" style="padding:10px 13px;">효과음 ON</button>
           </div>
         </div>
 
         <!-- 예시 1·2 + 1~10번 빠른 선택 칩 -->
         <div id="briefQuestionChips" class="brief-chip-bar"></div>
 
-        <!-- PC 빔프로젝터 전용 꽉 찬 시연 스테이지 (1~3단계 해설은 기본 접힘!) -->
+        <!-- PC 빔프로젝터 전용 심플 시연 스테이지 -->
         <div id="briefProjectorStage" class="briefing-projector-stage">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; min-width:0;">
-              <span id="briefTypeBadge" class="q-badge reaction">⭐ 예시 1 · 인지반응 체험</span>
+              <span id="briefTypeBadge" class="q-badge reaction">예시 1 · 위험 인지</span>
               <strong id="briefTitle" style="font-size:18px; color:#f8fafc;"></strong>
-              <span id="briefPptRefBadge" style="display:none; padding:4px 10px; border-radius:999px; background:rgba(245,158,11,0.2); border:1px solid #f59e0b; color:#fde68a; font-size:12.5px; font-weight:800;"></span>
             </div>
-            <button type="button" id="briefFullscreenBtn" class="btn-secondary" style="background:#1e293b; color:#f8fafc; border-color:#475569; padding:8px 14px; font-size:13.5px; font-weight:800;">🖥️ 전체화면 꽉 채우기</button>
+            <button type="button" id="briefFullscreenBtn" class="btn-secondary" style="background:#1e293b; color:#f8fafc; border-color:#475569; padding:8px 14px; font-size:13.5px; font-weight:800;">전체화면</button>
           </div>
 
-          <div id="briefContextStrip" class="context-strip" style="background:#1e293b; border:1px solid #334155;"></div>
-
           <div class="brief-canvas-box">
-            <div class="viewport-wrap" style="width:100%; margin-bottom:10px; cursor:pointer; border-color:#334155;" title="화면을 직접 클릭하여 교육생 터치 방식을 시연할 수 있습니다">
+            <div class="viewport-wrap" style="width:100%; margin-bottom:10px; cursor:pointer; border-color:#334155;" title="화면을 클릭하여 일시정지/재생 또는 위치 마킹 시연">
               <canvas id="briefCanvas" class="viewport-canvas" width="960" height="540"></canvas>
             </div>
           </div>
 
-          <!-- 하단 컴팩트 강사 컨트롤 독 (타임라인 + 전조 멈춤 + 정답 표시 + 해설 펼치기) -->
+          <!-- 심플 컨트롤 바: 재생/일시정지 · 다시하기 · 위험 위치 표시 (+ 동영상 전용 슬라이더) -->
           <div style="background:rgba(30,41,59,0.92); border:1px solid #334155; border-radius:12px; padding:10px 12px;">
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:9px;">
-              <strong style="font-size:13px; color:#cbd5e1; flex-shrink:0;">⏱️ 장면 시점</strong>
+            <div id="briefTimeWrap" style="display:flex; align-items:center; gap:10px; margin-bottom:9px;">
+              <strong style="font-size:13px; color:#cbd5e1; flex-shrink:0;">장면 위치</strong>
               <input type="range" id="briefTimeRange" min="0" max="5.8" step="0.04" value="0" style="flex:1; cursor:pointer;" />
               <span id="briefTimeLabel" style="font-size:13.5px; font-weight:800; color:#93c5fd; min-width:96px; text-align:right; font-variant-numeric:tabular-nums;">0.0초 / 5.8초</span>
             </div>
 
-            <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-              <button type="button" id="briefPlayPauseBtn" class="btn-primary" style="width:auto; padding:9px 15px; font-size:14px;">⏸ 일시정지</button>
-              <button type="button" id="briefJumpPrecursorBtn" class="btn-secondary" style="background:#fef3c7; border-color:#f59e0b; color:#92400e; font-weight:800; padding:9px 13px;">👀 전조단서 멈춤</button>
-              <button type="button" id="briefToggleAnswerBtn" class="btn-secondary" style="background:#dbeafe; border-color:#2563eb; color:#1d4ed8; font-weight:800; padding:9px 13px;">🎯 위험 정답 표시</button>
-              <button type="button" id="briefBrakeDemoBtn" class="btn-secondary" style="background:#dcfce7; border-color:#16a34a; color:#15803d; font-weight:800; padding:9px 13px;">✅ 제동 성공 시연</button>
-              <button type="button" id="briefCrashDemoBtn" class="btn-secondary" style="background:#fee2e2; border-color:#ef4444; color:#b91c1c; font-weight:800; padding:9px 13px;">🎬 사고 발생 시연</button>
-              <button type="button" id="briefClearClicksBtn" class="btn-secondary" style="background:#334155; border-color:#475569; color:#f1f5f9; padding:9px 12px; font-size:13px;">🧹 초기화</button>
-              <button type="button" id="briefToggleExplainBtn" class="btn-secondary" style="margin-left:auto; background:#f59e0b; border-color:#d97706; color:#0f172a; font-weight:900; padding:9px 15px; font-size:14px;">📖 1~3단계 해설 펼치기</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" id="briefPlayPauseBtn" class="btn-primary" style="width:auto; padding:9px 16px; font-size:14.5px;">⏸ 일시정지</button>
+              <button type="button" id="briefRestartBtn" class="btn-secondary" style="background:#1e293b; border-color:#475569; color:#f8fafc; font-weight:800; padding:9px 15px; font-size:14px;">다시하기</button>
+              <button type="button" id="briefToggleAnswerBtn" class="btn-secondary" style="background:#dbeafe; border-color:#2563eb; color:#1d4ed8; font-weight:800; padding:9px 15px; font-size:14px;">위험 위치 표시</button>
             </div>
-            <div id="briefLiveFeedbackToast" class="banner info" style="display:none; margin-top:9px; margin-bottom:0; padding:9px 13px; font-size:13.5px;"></div>
+            <div id="briefLiveFeedbackToast" class="banner info" style="display:none; margin-top:9px; margin-bottom:0; padding:8px 12px; font-size:13.5px;"></div>
           </div>
 
-          <!-- 1~3단계 해설 서랍 (기본 접힘: 강사가 충분히 화면으로 질문·토론한 뒤 나중에 공개!) -->
-          <div id="briefExplainDrawer" style="display:none; margin-top:14px; background:#f8fafc; color:#0f172a; border-radius:14px; padding:14px; border:1px solid #cbd5e1;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:12px;">
-              <div class="brief-step-card" style="margin-bottom:0;">
-                <div style="font-size:12.5px; font-weight:900; color:#1d4ed8; margin-bottom:4px;">1단계 · 주행 배경 및 상황 맥락 (내 차 상태)</div>
-                <div id="briefSituationText" style="font-size:15px; font-weight:800; color:#0f172a; line-height:1.55;"></div>
-              </div>
-
-              <div class="brief-step-card amber" style="margin-bottom:0;">
-                <div style="font-size:12.5px; font-weight:900; color:#b45309; margin-bottom:4px;">2단계 · 사전 예측 단서 (무엇을 보고 미리 알 수 있는가?)</div>
-                <div id="briefPrecursorText" style="font-size:14.5px; font-weight:700; color:#78350f; line-height:1.55;"></div>
-              </div>
-
-              <div class="brief-step-card green" style="margin-bottom:0;">
-                <div style="font-size:12.5px; font-weight:900; color:#15803d; margin-bottom:4px;">3단계 · 사고 원리 및 방어운전 핵심 해법</div>
-                <div id="briefExplanationText" style="font-size:14.5px; font-weight:700; color:#14532d; line-height:1.55;"></div>
-              </div>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:12px; align-items:start;">
-              <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
-                <div style="font-size:13.5px; font-weight:900; color:#0f172a; margin-bottom:8px;">🎯 화면 속 위험 포인트 상세 해부</div>
-                <div id="briefHazardList"></div>
-              </div>
-
-              <div id="briefCohortStatBox" class="banner info" style="margin-bottom:0; font-size:13.5px;"></div>
-            </div>
-          </div>
+          <!-- 교수 설명 가이드 (간단 프롬프트) -->
+          <div id="briefInstructorPromptBox" style="margin-top:12px; background:#f8fafc; color:#0f172a; border-radius:12px; padding:13px 16px; border:1px solid #cbd5e1;"></div>
         </div>
       </div>
     </section>
