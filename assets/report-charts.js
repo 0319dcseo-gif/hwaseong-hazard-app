@@ -135,19 +135,44 @@
    * 시야 영역별 평균 인지 도달시간(초) 비교 가로 막대그래프
    */
   function renderZoneSpeedBars(zoneStats) {
-    var maxSec = 8.0;
     return ZONE_ORDER.map(function (zk) {
       var st = (zoneStats && zoneStats[zk]) || { total: 0, hits: 0, sumMs: 0 };
       var rate = st.total > 0 ? Math.round((st.hits / st.total) * 100) : 0;
-      var avgSec = st.hits > 0 ? (st.sumMs / st.hits / 1000) : null;
-      var widthPct = avgSec !== null ? clamp((avgSec / maxSec) * 100, 8, 100) : 100;
-      var barColor = avgSec === null ? '#cbd5e1' : (avgSec <= 2.2 ? '#16a34a' : avgSec <= 4.5 ? '#2563eb' : '#ea580c');
+      var hasSep = typeof st.reactionHits === 'number';
+      var dynSec = hasSep
+        ? (st.reactionHits > 0 ? (st.reactionSumMs / st.reactionHits / 1000) : null)
+        : (st.hits > 0 ? (st.sumMs / st.hits / 1000) : null);
+      var scanSec = (hasSep && st.scanHits > 0) ? (st.scanSumMs / st.scanHits / 1000) : null;
+
+      var widthPct = 100;
+      var barColor = '#cbd5e1';
+      if (dynSec !== null) {
+        var maxDyn = hasSep ? 3.0 : 8.0;
+        widthPct = clamp((dynSec / maxDyn) * 100, 8, 100);
+        barColor = dynSec <= (hasSep ? 1.0 : 2.2) ? '#16a34a' : dynSec <= (hasSep ? 1.8 : 4.5) ? '#2563eb' : '#ea580c';
+      } else if (scanSec !== null) {
+        widthPct = clamp((scanSec / 15.0) * 100, 8, 100);
+        barColor = scanSec <= 6.0 ? '#16a34a' : scanSec <= 10.0 ? '#2563eb' : '#ea580c';
+      }
+
+      var timeTxt = '<strong style="color:#dc2626;">미인지</strong>';
+      if (hasSep) {
+        if (dynSec !== null && scanSec !== null) {
+          timeTxt = '반응 <strong>' + dynSec.toFixed(2) + '초</strong> · 탐색 ' + scanSec.toFixed(1) + '초';
+        } else if (dynSec !== null) {
+          timeTxt = '반응 <strong>' + dynSec.toFixed(2) + '초</strong>';
+        } else if (scanSec !== null) {
+          timeTxt = '탐색 <strong>' + scanSec.toFixed(1) + '초</strong>';
+        }
+      } else if (dynSec !== null) {
+        timeTxt = '평균 <strong>' + dynSec.toFixed(2) + '초</strong>';
+      }
 
       return (
         '<div style="margin-bottom:13px;">' +
           '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:4px;color:#1e293b;">' +
             '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + ZONE_COLORS[zk] + ';margin-right:6px;"></span>' + ZONE_SHORT[zk] + '</span>' +
-            '<span>' + (avgSec !== null ? '평균 <strong>' + avgSec.toFixed(2) + '초</strong>' : '<strong style="color:#dc2626;">미인지</strong>') +
+            '<span>' + timeTxt +
               ' <span style="color:#64748b;font-weight:600;">(인지 ' + st.hits + '/' + st.total + ' · ' + rate + '%)</span></span>' +
           '</div>' +
           '<div style="height:11px;background:#f1f5f9;border-radius:999px;overflow:hidden;border:1px solid #e2e8f0;">' +
@@ -283,6 +308,11 @@
           '<div style="font-size:12px;color:#64748b;margin-top:10px;">교육 전: ' + (hasPreRt ? (s1.avgReactionMs / 1000).toFixed(2) + '초' : '미인지') + ' / 교육 후: ' + (hasPostRt ? (s2.avgReactionMs / 1000).toFixed(2) + '초' : '미인지') + '</div>' +
         '</div>');
 
+    var hasScalePts = (typeof s1.scoringPointsTotal === 'number' && typeof s2.scoringPointsTotal === 'number');
+    var part1CmpCard = hasScalePts
+      ? cmpBar('Part 1 동적 인지 (5점 척도)', s1.scoringPointsTotal, s2.scoringPointsTotal, '점', 25, false)
+      : '';
+
     return (
       '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:15px;padding:16px;margin-bottom:16px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
@@ -290,13 +320,16 @@
           '<span style="font-size:12.5px;font-weight:800;color:#1d4ed8;">종합 ' +
             (scoreDiff >= 0 ? '+' + scoreDiff : scoreDiff) + '점' +
             (rtDiffSec !== null ? (' · 반응시간 ' + (rtDiffSec >= 0 ? rtDiffSec.toFixed(2) + '초 단축' : Math.abs(rtDiffSec).toFixed(2) + '초 지연')) : '') +
+            ' · Part 2 ' + (hsDiff >= 0 ? '+' + hsDiff : hsDiff) + '%p' +
           '</span>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">' +
           cmpBar('종합 위험예측 점수', s1.totalScore, s2.totalScore, '점', 100, false) +
+          part1CmpCard +
           rtCmpCard +
-          cmpBar('복합위험 인지율', preHsPct, postHsPct, '%', 100, false) +
+          cmpBar('Part 2 위험 인지율', preHsPct, postHsPct, '%', 100, false) +
         '</div>' +
+        '<div style="font-size:11.5px;color:#475569;margin-top:9px;">※ 교육 전(Form A)과 교육 후(Form B)는 암기 방지를 위해 서로 다른 실사 문항으로 구성되어 있으며, 반응시간·시야별 인지율 중심으로 변화를 확인하세요.</div>' +
       '</div>'
     );
   }
@@ -319,15 +352,18 @@
     var idCode = (mainRec.year || '') + ' - ' + (mainRec.cohortNo ?? '') + ' - ' + (mainRec.studentNo || '');
     var vMeta = window.HazardSync ? window.HazardSync.getVehicleMeta(mainRec.vehicleId) : { name: mainRec.vehicleId, icon: '🚗' };
 
-    // 가장 취약한 시야 영역 및 가장 느린 영역 자동 도출
+    // 가장 취약한 시야 영역 및 가장 느린 영역 자동 도출 (동적 반응시간과 정지 탐색시간 분리 비교)
     var weakZone = '-', weakZoneKey = 'right_blind', weakRate = 101, slowZone = '-', slowSec = -1;
     ZONE_ORDER.forEach(function (zk) {
       var st = (sum.zoneStats && sum.zoneStats[zk]) || { total: 0, hits: 0, sumMs: 0 };
       if (st.total > 0) {
         var r = Math.round((st.hits / st.total) * 100);
         if (r < weakRate) { weakRate = r; weakZone = ZONE_SHORT[zk]; weakZoneKey = zk; }
-        if (st.hits > 0 && (st.sumMs / st.hits / 1000) > slowSec) {
-          slowSec = st.sumMs / st.hits / 1000;
+        var dynSecVal = typeof st.reactionHits === 'number'
+          ? (st.reactionHits > 0 ? (st.reactionSumMs / st.reactionHits / 1000) : null)
+          : (st.hits > 0 ? (st.sumMs / st.hits / 1000) : null);
+        if (dynSecVal !== null && dynSecVal > slowSec) {
+          slowSec = dynSecVal;
           slowZone = ZONE_SHORT[zk];
         }
       }

@@ -17,8 +17,10 @@ window.HAZARD_CONFIG = {
   // 구글 스프레드시트 원본 주소 (관리자 페이지 [구글 시트 열기] 버튼용)
   SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit',
 
-  // 관리자 페이지 비밀번호 (원하는 비밀번호로 변경 가능)
+  // 관리자 페이지 비밀번호 (Apps Script 확장 > 스크립트 속성 ADMIN_PASSWORD 와 일치시키세요.
+  // 공개 저장소 보안 강화 시 ADMIN_PASSWORD_HASH 에 SHA-256 해시를 입력해 사용할 수 있습니다.)
   ADMIN_PASSWORD: '1130',
+  ADMIN_PASSWORD_HASH: '',
 
   // 기본 훈련 설정값 (관리자 페이지 [문항·설정 관리] 탭에서 실시간 변경 가능)
   DEFAULT_SETTINGS: {

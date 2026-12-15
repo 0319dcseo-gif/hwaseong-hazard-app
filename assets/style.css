@@ -1058,6 +1058,23 @@ body.quiz-fullscreen-mode #viewportWrap {
   border-radius: 0;
   border: none;
   background: #090d14;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body.quiz-fullscreen-mode #sceneCanvas {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (orientation: landscape) {
+  body.quiz-fullscreen-mode .quiz-stage-area {
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
+  }
 }
 
 /* 대시보드 하단 위급정지 / 탐색 컨트롤 독 (게임 패드 느낌!) */
@@ -1198,10 +1215,20 @@ body.quiz-fullscreen-mode.force-css-landscape #screenQuiz {
   left: 50%;
   right: auto;
   bottom: auto;
+  width: 100svh !important;
   width: 100dvh !important;
   height: 100vw !important;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
+}
+
+body.quiz-fullscreen-mode.force-css-landscape.force-css-landscape-ccw #screenQuiz {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+body.quiz-fullscreen-mode.force-css-landscape .quiz-stage-area {
+  padding-left: 18px;
+  padding-right: 18px;
 }
 
 body.quiz-fullscreen-mode.force-css-landscape .quiz-top-hud {
@@ -1220,7 +1247,7 @@ body.quiz-fullscreen-mode.force-css-landscape .quiz-bottom-dock {
   bottom: 0;
   background: transparent;
   border-top: none;
-  padding: 4px 16px 8px;
+  padding: 4px 16px max(10px, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   z-index: 20;
 }

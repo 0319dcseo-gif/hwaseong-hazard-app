@@ -44,8 +44,12 @@
     var main = $('adminMainWrap');
     var pwInput = $('adminPwInput');
     var expectedPw = String(cfg.ADMIN_PASSWORD || '1130');
+    var expectedHash = String(cfg.ADMIN_PASSWORD_HASH || '').trim().toLowerCase();
 
-    function unlock() {
+    function unlock(rawPw) {
+      if (rawPw != null) {
+        try { sessionStorage.setItem('hwaseong_hpt_admin_pw', String(rawPw)); } catch (e) {}
+      }
       gate.style.display = 'none';
       main.style.display = 'block';
       $('topRefreshBtn').style.display = 'inline-block';
@@ -58,13 +62,36 @@
       setTimeout(function () { pwInput.focus(); }, 80);
     }
 
+    function sha256Hex(str) {
+      if (typeof crypto === 'undefined' || !crypto.subtle || typeof TextEncoder === 'undefined') {
+        return Promise.resolve('');
+      }
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+          return ('00' + b.toString(16)).slice(-2);
+        }).join('');
+      });
+    }
+
     function tryLogin() {
-      if (pwInput.value === expectedPw) {
-        sessionStorage.setItem('hwaseong_hpt_admin_ok', '1');
-        unlock();
+      var val = pwInput.value;
+      var finishLogin = function (ok) {
+        if (ok) {
+          sessionStorage.setItem('hwaseong_hpt_admin_ok', '1');
+          unlock(val);
+        } else {
+          $('adminLoginErr').style.display = 'block';
+          $('adminLoginErr').textContent = '비밀번호가 일치하지 않습니다. (기본값: config.js의 ADMIN_PASSWORD 확인)';
+        }
+      };
+      if (expectedHash && typeof crypto !== 'undefined' && crypto.subtle) {
+        sha256Hex(val).then(function (h) {
+          finishLogin(h === expectedHash || val === expectedPw);
+        }).catch(function () {
+          finishLogin(val === expectedPw);
+        });
       } else {
-        $('adminLoginErr').style.display = 'block';
-        $('adminLoginErr').textContent = '❌ 비밀번호가 일치하지 않습니다. (기본값: config.js의 ADMIN_PASSWORD 확인)';
+        finishLogin(val === expectedPw);
       }
     }
 
@@ -140,7 +167,9 @@
   }
 
   function bindTopToolbar() {
-    $('topRefreshBtn').addEventListener('click', refreshAllRecords);
+    $('topRefreshBtn').addEventListener('click', function () {
+      refreshAllRecords();
+    });
 
     if ($('quickOpenBriefingBtn')) {
       $('quickOpenBriefingBtn').addEventListener('click', function () {
@@ -151,7 +180,7 @@
     $('loadDemoBtn').addEventListener('click', function () {
       var cnt = Sync.loadDemoDataset();
       refreshAllRecords().then(function () {
-        alert('✅ 시연용 샘플 데이터 ' + cnt + '건(버스 48기 전/후 · 화물 12기 · 택시 31기)을 불러왔습니다!\n기수 자동집계, 미제출 번호 감지, 시야 영역별 인지속도 분석을 바로 확인해 보세요.');
+        alert('시연용 샘플 데이터 ' + cnt + '건(버스 48기 전/후 · 화물 12기 · 택시 31기)을 불러왔습니다.\n기수 자동집계, 미제출 번호 감지, 시야 영역별 인지속도 분석을 바로 확인해 보세요.');
       });
     });
 
@@ -161,19 +190,19 @@
     });
   }
 
-  function refreshAllRecords() {
-    return Sync.fetchAllRecordsForAdmin().then(function (res) {
+  function refreshAllRecords(opts) {
+    return Sync.fetchAllRecordsForAdmin(opts).then(function (res) {
       state.records = res.records || [];
       var badge = $('cloudConnBadge');
       if (Sync.isCloudConfigured() && res.source === 'cloud') {
         badge.className = 'badge ok';
-        badge.textContent = '☁️ 구글 시트 실시간 연동 중';
+        badge.textContent = '구글 시트 실시간 연동 중';
       } else if (Sync.isCloudConfigured() && res.source === 'local_fallback') {
         badge.className = 'badge danger';
-        badge.textContent = '⚠️ 서버 응답 지연 (로컬 캐시 표시)';
+        badge.textContent = '서버 응답 지연 (로컬 캐시 표시)';
       } else {
         badge.className = 'badge warn';
-        badge.textContent = '💻 로컬/시연 모드 (서버 미연결)';
+        badge.textContent = '로컬/시연 모드 (서버 미연결)';
       }
       $('recordCountSummary').textContent = '총 수집 데이터 ' + state.records.length + '건';
 
@@ -1117,6 +1146,22 @@
         if (ev.key === 'Escape' && $('briefProjectorStage') && $('briefProjectorStage').classList.contains('is-fullscreen')) {
           $('briefProjectorStage').classList.remove('is-fullscreen');
           syncFullscreenBtn();
+          return;
+        }
+        var briefPanel = $('tabBriefing');
+        if (!briefPanel || briefPanel.style.display === 'none') return;
+        var tgt = ev.target;
+        var tag = tgt && tgt.tagName ? tgt.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.code === 'Space') {
+          ev.preventDefault();
+          if ($('briefPlayPauseBtn')) $('briefPlayPauseBtn').click();
+        } else if (ev.code === 'KeyR') {
+          ev.preventDefault();
+          if ($('briefRestartBtn')) $('briefRestartBtn').click();
+        } else if (ev.code === 'KeyH') {
+          ev.preventDefault();
+          if ($('briefToggleAnswerBtn')) $('briefToggleAnswerBtn').click();
         }
       });
 
@@ -1290,13 +1335,18 @@
           state.livePollTimer = null;
         }
         if (state.livePollActive) {
-          $('liveMonitorToggleBtn').textContent = '🟢 실시간 자동갱신 ON (15초)';
+          $('liveMonitorToggleBtn').textContent = '실시간 자동갱신 ON (15초)';
           $('liveMonitorToggleBtn').style.background = '#dcfce7';
           $('liveMonitorToggleBtn').style.color = '#15803d';
-          refreshAllRecords();
-          state.livePollTimer = setInterval(refreshAllRecords, 15000);
+          var runLivePoll = function () {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            var selCohort = $('fltCohort') ? $('fltCohort').value : 'ALL';
+            refreshAllRecords(selCohort && selCohort !== 'ALL' ? { cohortKey: selCohort } : undefined);
+          };
+          runLivePoll();
+          state.livePollTimer = setInterval(runLivePoll, 15000);
         } else {
-          $('liveMonitorToggleBtn').textContent = '📡 실시간 자동갱신 OFF';
+          $('liveMonitorToggleBtn').textContent = '실시간 자동갱신 OFF';
           $('liveMonitorToggleBtn').style.background = '';
           $('liveMonitorToggleBtn').style.color = '#0369a1';
         }
@@ -1577,7 +1627,7 @@
           '<tbody>' + (ageRowsHtml || '<tr><td colspan="3">집계된 데이터가 없습니다.</td></tr>') + '</tbody>' +
         '</table>' +
         '<div style="font-size:12px; color:#64748b; text-align:right; border-top:1px solid #e2e8f0; padding-top:8px;">' +
-          '본 보고서는 TS 화성교통안전체험교육센터 위험예측훈련 시스템(HPT v14.0 · 사전/사후 비교 평가)에서 자동 생성되었습니다.' +
+          '본 보고서는 TS 화성교통안전체험교육센터 위험예측훈련 시스템(HPT v15.0 · Part 1 동적 반응 / Part 2 위험 탐색 분리 집계)에서 자동 생성되었습니다.' +
         '</div>' +
       '</div>';
 

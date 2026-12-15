@@ -2826,16 +2826,46 @@
       var im = url && customImgCache[url];
       return !!(im && im._failed);
     },
-    preloadMediaBatch: function (items) {
-      if (!Array.isArray(items)) return;
+    preloadMediaBatch: function (items, prioritize) {
+      if (!Array.isArray(items) || !items.length) return;
+      var seen = {};
+      var cleaned = [];
       items.forEach(function (it) {
-        if (!it || !it.url) return;
-        if (it.type === 'video') {
-          getOrCreateVideoMedia(it.url, null, false);
-        } else {
-          getOrCreateImageMedia(it.url);
-        }
+        if (!it || !it.url || seen[it.url]) return;
+        seen[it.url] = true;
+        cleaned.push({ type: it.type === 'video' ? 'video' : 'image', url: it.url });
       });
+      if (!cleaned.length) return;
+
+      if (prioritize) {
+        // 긴급 다음 문항은 비디오 페치 큐 및 배치 대기열 최상단으로 승격
+        var urgentUrls = {};
+        cleaned.forEach(function (it) { urgentUrls[it.url] = true; });
+        var urgentJobs = [];
+        var restJobs = [];
+        videoFetchQueue.forEach(function (job) {
+          if (job && urgentUrls[job.url]) urgentJobs.push(job);
+          else restJobs.push(job);
+        });
+        videoFetchQueue = urgentJobs.concat(restJobs);
+        mediaBatchQueue = cleaned.concat(mediaBatchQueue.filter(function (q) { return !urgentUrls[q.url]; }));
+        pumpVideoFetchQueue();
+      } else {
+        var queuedMap = {};
+        mediaBatchQueue.forEach(function (q) { queuedMap[q.url] = true; });
+        cleaned.forEach(function (it) {
+          if (!queuedMap[it.url]) {
+            mediaBatchQueue.push(it);
+            queuedMap[it.url] = true;
+          }
+        });
+      }
+
+      // 첫 2건만 즉시 시작하고 나머지는 교실 Wi-Fi 스파이크 분산을 위해 시차 스케줄링
+      dispatchMediaBatchSlots(prioritize ? 2 : 2);
+    },
+    prioritizeMediaUrls: function (items) {
+      this.preloadMediaBatch(items, true);
     }
   };
 
@@ -2861,6 +2891,32 @@
   var videoFetchQueue = [];
   var activeVideoFetches = 0;
   var MAX_VIDEO_FETCH_CONCURRENCY = 2;
+  var mediaBatchQueue = [];
+  var mediaBatchTimer = null;
+
+  function dispatchMediaBatchSlots(maxImmediate) {
+    var count = 0;
+    while (count < (maxImmediate || 2) && mediaBatchQueue.length > 0) {
+      var it = mediaBatchQueue.shift();
+      if (!it || !it.url) continue;
+      if (it.type === 'video') {
+        if (videoMediaCache[it.url]) continue;
+        getOrCreateVideoMedia(it.url, null, false);
+        count++;
+      } else {
+        if (customImgCache[it.url]) continue;
+        getOrCreateImageMedia(it.url);
+        count++;
+      }
+    }
+    if (mediaBatchQueue.length > 0 && !mediaBatchTimer) {
+      var jitterDelay = 200 + Math.floor(Math.random() * 250);
+      mediaBatchTimer = setTimeout(function () {
+        mediaBatchTimer = null;
+        dispatchMediaBatchSlots(2);
+      }, jitterDelay);
+    }
+  }
 
   function isHttpOrigin() {
     return typeof window !== 'undefined' && window.location &&

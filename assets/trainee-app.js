@@ -48,7 +48,7 @@
   function evaluateReactionScoringWindow(nowElapsed, onsetSec, speedKmh, clickTimes, earlyCount, maxEarly) {
     var allClicks = clickTimes || [];
     var recentBurst = allClicks.filter(function (t) { return nowElapsed - t <= 0.50; }).length;
-    if (recentBurst >= 4 || allClicks.length >= 6) {
+    if (recentBurst >= 4 || allClicks.length >= 5) {
       return {
         status: 'anticheat',
         points: 0,
@@ -68,7 +68,23 @@
 
     var elapsedRounded = Number(nowElapsed.toFixed(2));
     var onsetRounded = Number((onsetSec || 0).toFixed(2));
+    var curEarly = earlyCount || 0;
     if (nowElapsed < onsetSec) {
+      var nextEarly = curEarly + 1;
+      if (nextEarly >= 3) {
+        return {
+          status: 'anticheat',
+          points: 0,
+          grade: '반복 사전 클릭 감지 (무효)',
+          anticipationType: 'anticheat',
+          reactionMs: null,
+          elapsedAtClickSec: elapsedRounded,
+          onsetSec: onsetRounded,
+          stoppingDistM: null,
+          precursorAnticipated: false,
+          nextEarly: nextEarly
+        };
+      }
       var leadSec = Number((onsetSec - nowElapsed).toFixed(2));
       return {
         status: 'pre_alert',
@@ -76,7 +92,21 @@
         elapsedAtClickSec: elapsedRounded,
         onsetSec: onsetRounded,
         leadSec: leadSec,
-        nextEarly: (earlyCount || 0) + 1
+        nextEarly: nextEarly
+      };
+    }
+
+    if (curEarly >= 3) {
+      return {
+        status: 'anticheat',
+        points: 0,
+        grade: '반복 사전 클릭 감지 (무효)',
+        anticipationType: 'anticheat',
+        reactionMs: null,
+        elapsedAtClickSec: elapsedRounded,
+        onsetSec: onsetRounded,
+        stoppingDistM: null,
+        precursorAnticipated: false
       };
     }
 
@@ -85,19 +115,44 @@
     var deltaRounded = Number(deltaSec.toFixed(2));
     var reactionMs = Math.max(120, Math.round(deltaSec * 1000));
     var distM = Number((mps * (reactionMs / 1000)).toFixed(1));
+    var rawPts = 1;
+    var rawGrade = '후행 인지 · 주의 (1점)';
+    var rawAntType = 'late';
+    var rawPrecursor = false;
     if (deltaSec <= 0.65) {
-      return { status: 'hit', points: 5, grade: '즉각 위험 인지 (5점)', anticipationType: 'anticipated', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: true };
+      rawPts = 5; rawGrade = '즉각 위험 인지 (5점)'; rawAntType = 'anticipated'; rawPrecursor = true;
+    } else if (deltaSec <= 1.25) {
+      rawPts = 4; rawGrade = '안정 위험 인지 (4점)'; rawAntType = 'fast_reaction';
+    } else if (deltaSec <= 2.00) {
+      rawPts = 3; rawGrade = '인지 다소 지연 (3점)'; rawAntType = 'reflex';
+    } else if (deltaSec <= 2.80) {
+      rawPts = 2; rawGrade = '인지 지연 · 주의 (2점)'; rawAntType = 'delayed';
     }
-    if (deltaSec <= 1.25) {
-      return { status: 'hit', points: 4, grade: '안정 위험 인지 (4점)', anticipationType: 'fast_reaction', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+
+    var cappedByPreAlerts = false;
+    if (curEarly === 2) {
+      var cappedPts = Math.min(rawPts, 3);
+      if (cappedPts < rawPts) {
+        rawPts = cappedPts;
+        rawGrade = '인지 기록 (사전 2회 · ' + cappedPts + '점 제한)';
+        rawPrecursor = false;
+        cappedByPreAlerts = true;
+      }
     }
-    if (deltaSec <= 2.00) {
-      return { status: 'hit', points: 3, grade: '인지 다소 지연 (3점)', anticipationType: 'reflex', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
-    }
-    if (deltaSec <= 2.80) {
-      return { status: 'hit', points: 2, grade: '인지 지연 · 주의 (2점)', anticipationType: 'delayed', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
-    }
-    return { status: 'hit', points: 1, grade: '후행 인지 · 주의 (1점)', anticipationType: 'late', reactionMs: reactionMs, deltaSec: deltaRounded, onsetSec: onsetRounded, elapsedAtClickSec: elapsedRounded, stoppingDistM: distM, precursorAnticipated: false };
+
+    return {
+      status: 'hit',
+      points: rawPts,
+      grade: rawGrade,
+      anticipationType: rawAntType,
+      reactionMs: reactionMs,
+      deltaSec: deltaRounded,
+      onsetSec: onsetRounded,
+      elapsedAtClickSec: elapsedRounded,
+      stoppingDistM: distM,
+      precursorAnticipated: rawPrecursor,
+      cappedByPreAlerts: cappedByPreAlerts
+    };
   }
 
   function computeAgeGroupFromAge(ageVal) {
@@ -114,11 +169,16 @@
   window.HazardScoring = {
     computeAgeGroupFromAge: computeAgeGroupFromAge,
     evaluateReactionScoringWindow: evaluateReactionScoringWindow,
-    mapCanvasTouchCoords: function (clientX, clientY, rect, isForcedCssLandscape) {
+    mapCanvasTouchCoords: function (clientX, clientY, rect, isForcedCssLandscape, isCcw) {
       var rawX, rawY;
       if (isForcedCssLandscape) {
-        rawX = (clientY - rect.top) / rect.height;
-        rawY = 1 - (clientX - rect.left) / rect.width;
+        if (isCcw) {
+          rawX = 1 - (clientY - rect.top) / rect.height;
+          rawY = (clientX - rect.left) / rect.width;
+        } else {
+          rawX = (clientY - rect.top) / rect.height;
+          rawY = 1 - (clientX - rect.left) / rect.width;
+        }
       } else {
         rawX = (clientX - rect.left) / rect.width;
         rawY = (clientY - rect.top) / rect.height;
@@ -195,6 +255,7 @@
     var params = new URLSearchParams(window.location.search);
     var pVehicle = params.get('vehicle');
     var pCohort = Sync.normalizeNumberInput(params.get('cohort'));
+    var pStudent = Sync.normalizeNumberInput(params.get('student'));
     var pPhase = params.get('phase');
     var pDate = params.get('date');
     var pYear = Sync.normalizeNumberInput(params.get('year'));
@@ -232,13 +293,22 @@
         $('cohortFieldBox').style.opacity = '0.8';
       }
     }
+    if (pStudent) {
+      state.studentNo = pStudent;
+      els.studentNoInput.value = pStudent;
+      applied.push(pStudent + '번');
+      if (pLock) {
+        els.studentNoInput.readOnly = true;
+        $('studentNoFieldBox').style.opacity = '0.8';
+      }
+    }
 
     if (applied.length > 0) {
       els.presetBanner.style.display = 'flex';
       els.presetBanner.innerHTML =
-        '<div>📌 <strong>강의실 QR 자동 입력 완료:</strong> [' + applied.join(' · ') + ']<br>' +
-        '본인의 <strong>교육생 번호(출석번호)</strong>만 입력하고 바로 시작하세요!</div>';
-      setTimeout(function () { els.studentNoInput.focus(); }, 150);
+        '<div><strong>강의실 QR 자동 입력 완료:</strong> [' + applied.join(' · ') + ']<br>' +
+        (pStudent ? '본인의 <strong>나이</strong>를 입력한 뒤 바로 시작하세요!' : '본인의 <strong>교육생 번호(출석번호)</strong>와 나이를 입력하고 바로 시작하세요!') + '</div>';
+      setTimeout(function () { (pStudent && els.ageInput ? els.ageInput : els.studentNoInput).focus(); }, 150);
     }
   }
 
@@ -363,6 +433,17 @@
       });
     }
 
+    function toggleCssLandscapeDirection() {
+      if (!document.body.classList.contains('force-css-landscape')) return;
+      document.body.classList.toggle('force-css-landscape-ccw');
+    }
+    if ($('rotateFlipBtn')) {
+      $('rotateFlipBtn').addEventListener('click', toggleCssLandscapeDirection);
+    }
+    if ($('quizFlipRotateBtn')) {
+      $('quizFlipRotateBtn').addEventListener('click', toggleCssLandscapeDirection);
+    }
+
     // 실제 기기 회전/크기 변화 감지 시 가상 CSS 90도 회전 자동 동기화
     window.addEventListener('resize', syncCssLandscapeFallback);
     window.addEventListener('orientationchange', function () {
@@ -384,7 +465,8 @@
         var rect = els.canvas.getBoundingClientRect();
         var mapped = window.HazardScoring.mapCanvasTouchCoords(
           ev.clientX, ev.clientY, rect,
-          document.body.classList.contains('force-css-landscape')
+          document.body.classList.contains('force-css-landscape'),
+          document.body.classList.contains('force-css-landscape-ccw')
         );
         handleHotspotTap(mapped.nx, mapped.ny);
       }
@@ -522,12 +604,25 @@
     var dup = findExistingLocalRecord(cKey, sNo, state.phase);
     if (dup) {
       var phaseName = state.phase === 'pre' ? '교육 전' : '교육 후';
+      els.duplicateBanner.className = 'banner warn';
       els.duplicateBanner.style.display = 'block';
       els.duplicateBanner.innerHTML =
-        '⚠️ <strong>' + dup.cohortLabel + ' ' + sNo + '번</strong> 교육생의 <strong>[' + phaseName + ']</strong> 제출 기록이 이미 있습니다. ' +
+        '<strong>' + dup.cohortLabel + ' ' + sNo + '번</strong> 교육생의 <strong>[' + phaseName + ']</strong> 제출 기록이 이미 있습니다. ' +
         (state.phase === 'pre'
           ? '교육이 끝난 뒤에는 <strong>[교육 후]</strong>를 선택해 진행해 주세요.'
           : '다시 진행하면 최신 기록으로 업데이트됩니다.');
+    } else if (state.phase === 'post') {
+      var list = Sync.getLocalRecords();
+      var hasAnyCohortPre = list.some(function (r) { return r && r.cohortKey === cKey && r.phase === 'pre' && !r.isDemoData; });
+      var hasMyPre = findExistingLocalRecord(cKey, sNo, 'pre');
+      if (hasAnyCohortPre && !hasMyPre) {
+        els.duplicateBanner.className = 'banner info';
+        els.duplicateBanner.style.display = 'block';
+        els.duplicateBanner.innerHTML =
+          '해당 번호(<strong>' + sNo + '번</strong>)의 교육 전 기록이 이 기기에 없습니다. 출석번호가 맞는지 한 번 더 확인해 주세요.';
+      } else {
+        els.duplicateBanner.style.display = 'none';
+      }
     } else {
       els.duplicateBanner.style.display = 'none';
     }
@@ -616,20 +711,23 @@
   function preloadSessionMedia(bank) {
     if (!Scene || !Scene.preloadMediaBatch) return;
     var items = [];
+    var seenUrl = {};
+    function pushQMedia(obj) {
+      if (!obj) return;
+      var vu = (obj.media && obj.media.videoUrl) || obj.videoUrl || '';
+      var iu = (obj.media && obj.media.imageUrl) || obj.imageUrl || obj.customImageUrl || '';
+      if (vu && !seenUrl[vu]) { seenUrl[vu] = true; items.push({ type: 'video', url: vu }); }
+      if (iu && !seenUrl[iu]) { seenUrl[iu] = true; items.push({ type: 'image', url: iu }); }
+    }
     var exList = (bank && bank.examples && bank.examples[state.vehicleId]) || [];
-    exList.forEach(function (ex) {
-      var vu = (ex.media && ex.media.videoUrl) || ex.videoUrl || '';
-      var iu = (ex.media && ex.media.imageUrl) || ex.imageUrl || ex.customImageUrl || '';
-      if (vu) items.push({ type: 'video', url: vu });
-      if (iu) items.push({ type: 'image', url: iu });
-    });
-    (state.questions || []).forEach(function (q) {
-      var vu = (q.media && q.media.videoUrl) || q.videoUrl || '';
-      var iu = (q.media && q.media.imageUrl) || q.imageUrl || q.customImageUrl || '';
-      if (vu) items.push({ type: 'video', url: vu });
-      if (iu) items.push({ type: 'image', url: iu });
-    });
-    Scene.preloadMediaBatch(items);
+    var qList = state.questions || [];
+    // 최우선 순위: 예시 1번 -> 실전 1~2번 -> 나머지 실전 -> 나머지 예시
+    if (exList[0]) pushQMedia(exList[0]);
+    if (qList[0]) pushQMedia(qList[0]);
+    if (qList[1]) pushQMedia(qList[1]);
+    qList.slice(2).forEach(pushQMedia);
+    exList.slice(1).forEach(pushQMedia);
+    Scene.preloadMediaBatch(items, false);
   }
 
   /**
@@ -666,10 +764,16 @@
     var inQuiz = document.body.classList.contains('quiz-fullscreen-mode');
     if (!inQuiz) {
       document.body.classList.remove('force-css-landscape');
+      document.body.classList.remove('force-css-landscape-ccw');
+      if ($('rotateFlipBtn')) $('rotateFlipBtn').style.display = 'none';
+      if ($('quizFlipRotateBtn')) $('quizFlipRotateBtn').style.display = 'none';
       return;
     }
     var isPortrait = window.innerHeight > window.innerWidth;
     document.body.classList.toggle('force-css-landscape', isPortrait);
+    if (!isPortrait) document.body.classList.remove('force-css-landscape-ccw');
+    if ($('rotateFlipBtn')) $('rotateFlipBtn').style.display = isPortrait ? 'inline-block' : 'none';
+    if ($('quizFlipRotateBtn')) $('quizFlipRotateBtn').style.display = isPortrait ? 'inline-block' : 'none';
     updateRotateGateCopy(isPortrait);
   }
 
@@ -742,6 +846,7 @@
     if (!isQuiz) {
       setFeedbackVisible(false);
       document.body.classList.remove('force-css-landscape');
+      document.body.classList.remove('force-css-landscape-ccw');
       if ($('rotateGateOverlay')) $('rotateGateOverlay').style.display = 'none';
       try {
         if (screen.orientation && screen.orientation.unlock) {
@@ -769,6 +874,21 @@
     var vMeta = Sync.getVehicleMeta(state.vehicleId);
     if ($('guideTryExampleBtn')) {
       $('guideTryExampleBtn').style.display = partNo === 1 ? 'inline-block' : 'none';
+    }
+    if ($('guideIdentityStrip')) {
+      var cLbl = Sync.formatCohortLabel(state.year, state.vehicleId, state.cohortNo);
+      var phaseTxt = state.phase === 'post' ? '교육 후' : '교육 전';
+      var idMsg = '현재 응시 정보: <strong>' + cLbl + ' · ' + state.studentNo + '번</strong>' +
+        (state.age ? ' (' + state.age + '세 · ' + state.ageGroup + ')' : '') + ' · <strong>' + phaseTxt + '</strong>';
+      if (state.phase === 'post' && state.cohortNo !== '0') {
+        var cKey = Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo);
+        var hasLocalPre = !!findExistingLocalRecord(cKey, state.studentNo, 'pre');
+        if (!hasLocalPre) {
+          idMsg += '<br><span style="color:#b45309;">본인의 출석번호·기수가 교육 전과 동일한지 확인하세요.</span>';
+        }
+      }
+      $('guideIdentityStrip').innerHTML = idMsg;
+      $('guideIdentityStrip').style.display = 'block';
     }
     if (partNo === 1) {
       $('guideBadge').className = 'q-badge reaction';
@@ -840,13 +960,17 @@
     if (vUrl && Scene.resetVideoToStart) Scene.resetVideoToStart(vUrl);
     else if (vUrl && Scene.preloadVideo) Scene.preloadVideo(vUrl, true);
     if (iUrl && Scene.preloadImage) Scene.preloadImage(iUrl);
+    var lookAheadItems = [];
     for (var lookAhead = 1; lookAhead <= 2; lookAhead++) {
       var nextQ = state.questions && state.questions[state.qIndex + lookAhead];
       if (!nextQ) continue;
       var nvUrl = (nextQ.media && nextQ.media.videoUrl) || nextQ.videoUrl || '';
       var niUrl = (nextQ.media && nextQ.media.imageUrl) || nextQ.imageUrl || nextQ.customImageUrl || '';
-      if (nvUrl && Scene.preloadVideo) Scene.preloadVideo(nvUrl, false);
-      if (niUrl && Scene.preloadImage) Scene.preloadImage(niUrl);
+      if (nvUrl) lookAheadItems.push({ type: 'video', url: nvUrl });
+      if (niUrl) lookAheadItems.push({ type: 'image', url: niUrl });
+    }
+    if (lookAheadItems.length && Scene.preloadMediaBatch) {
+      Scene.preloadMediaBatch(lookAheadItems, true);
     }
     // 3D 모드는 미세 타이밍 변동(±0.16초), 고정 실사 MP4는 영상 내 실제 전조 시각(baseOnset) 정확히 유지
     var baseOnset = Number(q.onsetSec || 1.65);
@@ -1121,12 +1245,15 @@
     }
 
     if (evRes.status === 'pre_alert') {
+      state.earlyClicks = evRes.nextEarly;
       if (!Array.isArray(state.preAlertTimes)) state.preAlertTimes = [];
       state.preAlertTimes.push(evRes.elapsedAtClickSec);
       var toast = $('quizLiveToast');
       if (toast) {
-        toast.className = 'banner info';
-        toast.textContent = '예비 주의 확인 — 실제 위험 움직임이 시작되면 한 번 더 눌러주세요';
+        toast.className = evRes.nextEarly >= 2 ? 'banner warn' : 'banner info';
+        toast.textContent = evRes.nextEarly >= 2
+          ? '사전 클릭 2회 — 한 번 더 미리 누르면 무효 처리됩니다. 실제 위험 시작 시 1번만 누르세요'
+          : '예비 주의 확인 — 실제 위험 움직임이 시작되면 한 번 더 눌러주세요';
         toast.style.display = 'block';
         clearTimeout(state._preAlertToastTimer);
         state._preAlertToastTimer = setTimeout(function () {
@@ -1178,7 +1305,7 @@
       preAlertCount: (state.preAlertTimes && state.preAlertTimes.length) || 0,
       stoppingDistM: sc.stoppingDistM || null,
       antiCheatFlag: sc.status === 'anticheat',
-      earlyClicks: 0,
+      earlyClicks: state.earlyClicks || 0,
       disqualifiedEarly: !!disqualifiedEarly,
       hazardZone: q.hazardZone || 'front',
       riskType: q.riskType || 'latent'
@@ -1309,7 +1436,10 @@
         var dx = click.x - targetX;
         var dy = (click.y - targetY) * (9 / 16);
         var dist = Math.hypot(dx, dy);
-        var tol = Math.max(hz.r || 0.108, 0.112);
+        var baseR = hz.r || 0.105;
+        var tol = hazards.length >= 4
+          ? Math.min(Math.max(baseR, 0.082), 0.098)
+          : (hazards.length === 3 ? Math.min(Math.max(baseR, 0.09), 0.105) : Math.max(baseR, 0.10));
         if (dist <= tol && dist < bestDist) {
           bestDist = dist;
           bestHz = hz;
@@ -1414,14 +1544,14 @@
     if (state._submitting) return;
     state._submitting = true;
     var zoneStats = {
-      front: { total: 0, hits: 0, sumMs: 0 },
-      right_blind: { total: 0, hits: 0, sumMs: 0 },
-      left_blind: { total: 0, hits: 0, sumMs: 0 },
-      mirror: { total: 0, hits: 0, sumMs: 0 }
+      front: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+      right_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+      left_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+      mirror: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 }
     };
     var riskStats = {
-      visible: { total: 0, hits: 0, sumMs: 0 },
-      latent: { total: 0, hits: 0, sumMs: 0 }
+      visible: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+      latent: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 }
     };
 
     var rHits = 0;
@@ -1442,8 +1572,8 @@
       if (q.type === 'reaction') {
         var z = q.hazardZone || 'front';
         var rk = q.riskType || 'latent';
-        if (zoneStats[z]) zoneStats[z].total++;
-        if (riskStats[rk]) riskStats[rk].total++;
+        if (zoneStats[z]) { zoneStats[z].total++; zoneStats[z].reactionTotal++; }
+        if (riskStats[rk]) { riskStats[rk].total++; riskStats[rk].reactionTotal++; }
         earlyTotal += res.earlyClicks || 0;
         preAlertTotal += res.preAlertCount || 0;
         if (res.antiCheatFlag) antiCheatCount++;
@@ -1456,10 +1586,14 @@
           rTimes.push(res.reactionMs);
           if (zoneStats[z]) {
             zoneStats[z].hits++;
+            zoneStats[z].reactionHits++;
+            zoneStats[z].reactionSumMs += res.reactionMs;
             zoneStats[z].sumMs += res.reactionMs;
           }
           if (riskStats[rk]) {
             riskStats[rk].hits++;
+            riskStats[rk].reactionHits++;
+            riskStats[rk].reactionSumMs += res.reactionMs;
             riskStats[rk].sumMs += res.reactionMs;
           }
         }
@@ -1475,17 +1609,19 @@
         hzList.forEach(function (hz) {
           var z2 = hz.zone || 'front';
           var rk2 = hz.riskType || 'visible';
-          if (zoneStats[z2]) zoneStats[z2].total++;
-          if (riskStats[rk2]) riskStats[rk2].total++;
+          if (zoneStats[z2]) { zoneStats[z2].total++; zoneStats[z2].scanTotal++; }
+          if (riskStats[rk2]) { riskStats[rk2].total++; riskStats[rk2].scanTotal++; }
           var matched = foundById[hz.id];
           if (matched) {
             if (zoneStats[z2]) {
               zoneStats[z2].hits++;
-              zoneStats[z2].sumMs += matched.detectedMs;
+              zoneStats[z2].scanHits++;
+              zoneStats[z2].scanSumMs += matched.detectedMs;
             }
             if (riskStats[rk2]) {
               riskStats[rk2].hits++;
-              riskStats[rk2].sumMs += matched.detectedMs;
+              riskStats[rk2].scanHits++;
+              riskStats[rk2].scanSumMs += matched.detectedMs;
             }
           }
         });
@@ -1496,13 +1632,16 @@
       ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
       : null;
 
-    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산, 예비 주의 클릭 감점 없음) + 위치탐색(50점)
+    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산) + 위치탐색(50점)
     var reactionScore = (scoringPointsTotal / 25) * 50;
     var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseTotal * 2.5) : 0;
     var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
     var summary = {
       totalScore: totalScore,
+      part1Score: Math.round(reactionScore),
+      part2Score: Math.round(Math.max(0, hotspotScore)),
+      formType: state.phase === 'post' ? 'FormB' : 'FormA',
       reactionHitCount: rHits,
       avgReactionMs: avgRt,
       scoringPointsTotal: scoringPointsTotal,

@@ -210,6 +210,14 @@
     saveLocalRecords(list);
   }
 
+  function getSessionAdminPassword() {
+    try {
+      var sPw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('hwaseong_hpt_admin_pw') : '';
+      if (sPw) return sPw;
+    } catch (e) {}
+    return getConfig().ADMIN_PASSWORD || '';
+  }
+
   function deleteRecordById(submissionId) {
     var list = getLocalRecords().filter(function (r) {
       return r.submissionId !== submissionId;
@@ -223,7 +231,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'deleteRecord',
-          adminPassword: getConfig().ADMIN_PASSWORD,
+          adminPassword: getSessionAdminPassword(),
           submissionId: submissionId
         })
       }).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; });
@@ -318,13 +326,21 @@
   /**
    * 관리자용 전체 데이터 수집 (클라우드 데이터 + 로컬 레코드 병합 중복 제거)
    */
-  function fetchAllRecordsForAdmin() {
+  function fetchAllRecordsForAdmin(options) {
+    var opts = options || {};
+    var cohortKey = opts.cohortKey && opts.cohortKey !== 'ALL' ? String(opts.cohortKey).trim() : '';
+    var limit = opts.limit ? Math.max(1, Math.min(2000, parseInt(opts.limit, 10) || 500)) : 500;
     var local = getLocalRecords();
     if (!isCloudConfigured()) {
       return Promise.resolve({ ok: true, source: 'local', records: local });
     }
 
-    return fetch(getApiUrl() + '?action=listResults&t=' + Date.now(), {
+    var reqUrl = getApiUrl() + '?action=listResults&limit=' + limit + '&t=' + Date.now();
+    if (cohortKey) reqUrl += '&cohortKey=' + encodeURIComponent(cohortKey);
+    var adminPw = getSessionAdminPassword();
+    if (adminPw) reqUrl += '&adminPassword=' + encodeURIComponent(adminPw);
+
+    return fetch(reqUrl, {
       method: 'GET',
       redirect: 'follow'
     })
@@ -339,16 +355,19 @@
         var map = {};
         var pendingIds = {};
         getPendingQueue().forEach(function (pr) { if (pr && pr.submissionId) pendingIds[pr.submissionId] = true; });
-        // 클라우드 조회 성공 시 클라우드를 마스터로 삼되, 로컬 전용 테스트(0기)와 미전송 대기 큐만 병합 유지(삭제 기록 부활 방지!)
+        // 기수 필터 조회 시에는 다른 기수의 기존 캐시를 보존하고 해당 기수의 서버 기록만 최신화
         local.forEach(function (r) {
-          if (r && (r.isTestMode || String(r.cohortNo) === '0' || pendingIds[r.submissionId])) {
+          if (!r || !r.submissionId) return;
+          var keepLocal = r.isTestMode || String(r.cohortNo) === '0' || pendingIds[r.submissionId];
+          if (cohortKey && r.cohortKey !== cohortKey) keepLocal = true;
+          if (keepLocal) {
             map[r.submissionId] = r;
           }
         });
         data.records.forEach(function (r) { if (r && r.submissionId) map[r.submissionId] = r; });
         var merged = Object.keys(map).map(function (k) { return map[k]; });
         saveLocalRecords(merged);
-        return { ok: true, source: 'cloud', records: merged };
+        return { ok: true, source: 'cloud', records: merged, totalRows: data.totalRows };
       })
       .catch(function (err) {
         return { ok: false, source: 'local_fallback', error: err.message, records: local };
@@ -366,7 +385,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'saveConfig',
-        adminPassword: getConfig().ADMIN_PASSWORD,
+        adminPassword: getSessionAdminPassword(),
         questionBank: bank,
         settings: settings
       })

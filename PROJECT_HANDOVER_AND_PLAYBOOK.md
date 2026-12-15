@@ -1,6 +1,6 @@
 # TS 화성교통안전체험교육센터 위험예측훈련(HPT) — 프로젝트 인수인계서 & 원샷(One-Shot) 제작 플레이북
 
-> **작성일**: 2026-12-06 (v14.0.0 갱신: 2026-12-09)  
+> **작성일**: 2026-12-06 (v15.0.0 갱신: 2026-12-15)  
 > **프로젝트 위치**: `hwaseong-hazard-app/`  
 > **문서 목적**:  
 > 1. 다른 PC · 다른 AI 세션 · 다른 담당자가 이 폴더만 열어도 **지금까지의 진행 상황·파일 구조·남은 작업**을 1분 안에 파악하고 즉시 이어서 작업할 수 있게 정리  
@@ -12,11 +12,11 @@
 
 | 항목 | 현재 상태 | 핵심 파일 |
 | :--- | :--- | :--- |
-| **웹앱 시스템 (v14.0.0)** | **완료·검증됨** (장식 이모지·`[사후 동형]`/`정탐` 제거 및 간결 3줄 해설·우측 패널 축소(`30%`), 연습모드 타이머 정지·`다시하기` 반복, 교수용 16:9 브리핑 간소화·일시정지 버그 수정·`강의 멘트`, 실시간 정원 **36명**, Form A/B 평가, A4 PDF 보고서) | `index.html`, `admin.html`, `assets/*.js`, `assets/style.css`, `google-apps-script/Code.gs` |
-| **40문항 시나리오 DB (v14.0.0)** | **완료** (4대 과정 × 10문항 Form A/B + 전용 예시 8문항 = 88종, **Part 2 단계별 위험 수: Q6~7 2곳 · Q8~9 3곳 · Q10 4곳**, `bus_ex2` 역주행 오토바이 3번째 요소 추가, 반응창 ≥2.0s·고속 `faststart` MP4 + HD JPG) | `questions.json`, `assets/default-questions.js` |
+| **웹앱 시스템 (v15.0.0)** | **완료·검증됨** (박자 치팅 차단·`earlyClicks` 추적, Part 1 반응시간/Part 2 탐색시간 통계 분리, OS 엣지 제스처 방지·Q8~10 밀도별 허용반경, 가상 가로 180° 뒤집기, 오타 방지 입실 확인배너·`&student=` QR, 36명 시차 우선순위 프리로드, 교수 브리핑 단축키 `Space`/`R`/`H`, 서버 인증 및 `cohortKey` 캐시 필터링) | `index.html`, `admin.html`, `config.js`, `assets/*.js`, `assets/style.css`, `google-apps-script/Code.gs` |
+| **40문항 시나리오 DB (v15.0.0)** | **완료** (4대 과정 × 10문항 Form A/B + 전용 예시 8문항 = 88종, **Part 2 단계별 위험 수: Q6~7 2곳 · Q8~9 3곳 · Q10 4곳**, `bus_ex2` 역주행 오토바이 3번째 요소 추가, 반응창 ≥2.0s·고속 `faststart` MP4 + HD JPG) | `questions.json`, `assets/default-questions.js` |
 | **Google Flow 실사 제작 설계서** | **완료** — 18mm 무왜곡 광각 1인칭 운전석 + 미러 포함 40+48문항, 22편 재촬영, v14 29편(Q8~10 24장 + 영상 5편) | **`FLOW_COCKPIT_PROMPTS_40.md`**, **`FLOW_FORMB_AND_EXAMPLES_48.md`**, **`FLOW_RESHOOT_22.md`**, **`FLOW_V14_UPDATES_29.md`** |
-| **실사 미디어 제작 상태** | **v14.0.0 완전체 — 88/88 고유 실사 (총 38.6 MB, 중복 0건)** (44편 `960×540 faststart` MP4 + 44장 `1280×720` HD JPG, 잔여 **130크레딧**) | `videos/*.mp4`, `images/*.jpg`, 백업 `backup/pre_v14_update/` · `backup/pre_final_audit_v13.3/` · `videos_raw_backup/` · `images_raw_backup/` |
-| **코드 연동 & 검증** | **완료 (`verify_v12.js`, `verify_40_media.js`, `e2e_smoke.js` 전항목 통과)** — `calibrate-40-coords.js` v14.0.0, `scene-engine.js` 일시정지(`state.paused`) 동기화 | `assets/scene-engine.js`, `assets/trainee-app.js`, `assets/admin-app.js`, `assets/report-charts.js`, `scripts/calibrate-40-coords.js` |
+| **실사 미디어 제작 상태** | **v15.0.0 유지 — 88/88 고유 실사 (총 38.6 MB, 중복 0건)** (44편 `960×540 faststart` MP4 + 44장 `1280×720` HD JPG, 잔여 **130크레딧**) | `videos/*.mp4`, `images/*.jpg`, 백업 `backup/pre_v15_update/` · `backup/pre_v14_update/` · `backup/pre_final_audit_v13.3/` |
+| **코드 연동 & 검증** | **완료 (`verify_v12.js`, `verify_40_media.js`, `e2e_smoke.js` 전항목 통과)** — `calibrate-40-coords.js` v15.0.0, 12/12 반응채점·7/7 회전터치 단위테스트 통과 | `assets/scene-engine.js`, `assets/trainee-app.js`, `assets/admin-app.js`, `assets/report-charts.js`, `assets/storage-sync.js`, `scripts/calibrate-40-coords.js` |
 
 ---
 

@@ -3,8 +3,8 @@
  */
 (function () {
   window.DEFAULT_QUESTION_BANK = {
-  "version": "14.0.0",
-  "updatedAt": "2026-12-09",
+  "version": "15.0.0",
+  "updatedAt": "2026-12-15",
   "vehicles": {
     "bus": [
       {
