@@ -596,7 +596,7 @@
     els.entryErrorBox.style.display = 'none';
     var cNo = Sync.normalizeNumberInput(els.cohortInput.value);
     var sNo = Sync.normalizeNumberInput(els.studentNoInput.value);
-    if (cNo === '' || cNo === '0' || !sNo) {
+    if (cNo === '' || !sNo) {
       els.duplicateBanner.style.display = 'none';
       return;
     }
@@ -795,6 +795,30 @@
   }
 
   function enterQuizWithAutoRotate(onReady) {
+    // 직전 회차(예시·이전 문항) 화면 잔상 비우기
+    cancelLoop();
+    if (els.canvas && els.canvas.getContext) {
+      try { els.canvas.getContext('2d').clearRect(0, 0, els.canvas.width, els.canvas.height); } catch (e) {}
+    }
+    setFeedbackVisible(false);
+    if ($('quizLiveToast')) $('quizLiveToast').style.display = 'none';
+    if ($('reactionControls')) $('reactionControls').style.display = 'none';
+    if ($('hotspotControls')) $('hotspotControls').style.display = 'none';
+    if ($('quizCounterText')) {
+      $('quizCounterText').textContent = state.isPracticeMode
+        ? '연습 체험 준비 중'
+        : ('문제 1 / ' + ((state.questions && state.questions.length) || 10));
+    }
+    if ($('quizTypeBadge')) {
+      $('quizTypeBadge').className = 'q-badge';
+      $('quizTypeBadge').textContent = state.isPracticeMode ? '연습 체험' : '평가 준비';
+    }
+    if ($('quizContextBanner')) $('quizContextBanner').innerHTML = '';
+    if ($('quizClickQuotaText')) $('quizClickQuotaText').textContent = '';
+    if ($('quizTimerPill')) {
+      $('quizTimerPill').textContent = '준비중';
+      $('quizTimerPill').className = 'timer-pill';
+    }
     showScreen('quiz');
     // 1. 네이티브 전체화면 + 가로 고정 시도 (Android Chrome / 삼성인터넷에서 실제 자동 회전!)
     try {
@@ -948,6 +972,7 @@
     state.crashElapsedSec = 0;
     state.lastHitMap = {};
     state.qElapsedSec = 0;
+    state.lastVideoTime = 0;
     state.earlyClicks = 0;
     state.preAlertTimes = [];
     state.reactionClickTimes = [];
@@ -987,7 +1012,7 @@
     $('quizLiveToast').style.display = 'none';
     $('nextQuestionBtn').textContent = '다음 문항 →';
     if ($('replayCrashBtn')) {
-      $('replayCrashBtn').textContent = '다시하기';
+      $('replayCrashBtn').textContent = state.isPracticeMode ? '다시하기' : '장면 다시보기';
     }
     if ($('exitPracticeBtn')) {
       $('exitPracticeBtn').style.display = state.isPracticeMode ? 'inline-block' : 'none';
@@ -1075,7 +1100,16 @@
       var wallElapsed = (now - state.qStartPerf) / 1000;
       if (q.type === 'reaction' && vUrl && Scene.getVideoTime) {
         var vt = Scene.getVideoTime(vUrl);
-        state.qElapsedSec = (vt !== null && vt > 0.02) ? vt : wallElapsed;
+        if (vt !== null && vt >= 0) {
+          if (vt >= state.lastVideoTime - 0.15) state.lastVideoTime = vt;
+          state.qElapsedSec = state.lastVideoTime;
+        } else if (Scene.isVideoFailed && Scene.isVideoFailed(vUrl)) {
+          state.qElapsedSec = wallElapsed;
+        } else if (state.lastVideoTime > 0) {
+          state.qElapsedSec = state.lastVideoTime;
+        } else {
+          state.qElapsedSec = wallElapsed > 1.2 ? wallElapsed : 0;
+        }
       } else {
         state.qElapsedSec = wallElapsed;
       }
@@ -1085,18 +1119,36 @@
         : Number(q.timeLimitSec || state.settings.hotspotTimeLimitSec || 22);
       var remain = Math.max(0, limit - state.qElapsedSec);
 
-      // 연습 체험 모드에서는 제한시간 카운트다운·자동종료 없이 반복 확인 가능!
+      // 연습 체험 모드에서는 시간 초과 실격 없이 영상이 처음부터 자동 반복 재생!
       if (state.isPracticeMode) {
         var pillPr = $('quizTimerPill');
         if (pillPr) {
           pillPr.textContent = '연습';
           pillPr.className = 'timer-pill';
         }
-        redrawCurrentScene();
-        if (q.type === 'reaction' && remain <= 0) {
-          finishReactionQuestion(false, null, false);
+        if (q.type === 'reaction' && remain <= 0.06) {
+          if (vUrl && Scene.resetVideoToStart) Scene.resetVideoToStart(vUrl);
+          state.qStartPerf = now;
+          state.qElapsedSec = 0;
+          state.lastVideoTime = 0;
+          state.earlyClicks = 0;
+          state.preAlertTimes = [];
+          state.reactionClickTimes = [];
+          var repToast = $('quizLiveToast');
+          if (repToast) {
+            repToast.className = 'banner info';
+            repToast.textContent = '영상이 처음부터 다시 재생됩니다 — 실제 위험 움직임이 시작될 때 눌러보세요';
+            repToast.style.display = 'block';
+            clearTimeout(state._preAlertToastTimer);
+            state._preAlertToastTimer = setTimeout(function () {
+              if (!state.qFinished && repToast) repToast.style.display = 'none';
+            }, 2200);
+          }
+          redrawCurrentScene();
+          state.rafId = requestAnimationFrame(tick);
           return;
         }
+        redrawCurrentScene();
         state.rafId = requestAnimationFrame(tick);
         return;
       }
@@ -1177,16 +1229,27 @@
     state.braking = false;
     state.brakeSuccessBanner = null;
     state.qElapsedSec = 0;
+    state.lastVideoTime = 0;
+    if ($('quizTimerPill')) {
+      $('quizTimerPill').textContent = '다시보기';
+      $('quizTimerPill').className = 'timer-pill';
+    }
 
     var startTs = performance.now();
     function replayTick(now) {
       var dt = (now - startTs) / 1000;
-      state.qElapsedSec = dt;
+      if (vUrl && Scene.getVideoTime) {
+        var vtR = Scene.getVideoTime(vUrl);
+        state.qElapsedSec = (vtR !== null && vtR >= 0) ? vtR : dt;
+      } else {
+        state.qElapsedSec = dt;
+      }
       redrawCurrentScene(false, hitMapForAfter);
       if (dt < replayLimit) {
         state.rafId = requestAnimationFrame(replayTick);
       } else {
         cancelLoop();
+        if ($('quizTimerPill')) $('quizTimerPill').textContent = '복습완료';
         if (onDone) onDone();
       }
     }
@@ -1313,10 +1376,10 @@
     state.results.push(rec);
 
     function shortTip(txt) {
-      var clean = String(txt || '').replace(/^\[[^\]]+\]\s*/, '').replace(/^교통위험학 핵심 사례:\s*/g, '').replace(/^도로교통법 제\d+조(?: 제\d+항)?:\s*/g, '').replace(/^화성센터[^:]*:\s*/g, '').trim();
+      var clean = String(txt || '').replace(/^\[[^\]]+\]\s*/, '').replace(/^교통위험학 핵심 사례:\s*/g, '').replace(/^도로교통법 제\d+조(?: 제\d+항)?:\s*/g, '').replace(/^화성센터[^:]*:\s*/g, '').replace(/^(?:[:：·\-]\s*)+/, '').trim();
       var first = clean.split(/[.!?](?:\s|$)/)[0].trim();
-      if (first.length > 52) first = first.slice(0, 50) + '…';
-      return first || clean.slice(0, 50);
+      if (first.length > 84) first = first.slice(0, 82).replace(/\s+\S*$/, '') + '…';
+      return first || clean.slice(0, 82);
     }
 
     var afterAnim = function () {
@@ -1430,20 +1493,30 @@
       var bestDist = 999;
       hazards.forEach(function (hz) {
         if (hitMap[hz.id]) return;
-        // 16:9 화면비를 고려한 정규화 유클리드 거리 계산 + 실사 지면 접지 좌표(_screenX/_screenY) 동기화
+        // 16:9 화면비를 고려한 정규화 유클리드 거리 계산 + 실사 지면 접지 좌표(_screenX/_screenY) 및 altPoints 병행 판정
         var targetX = typeof hz._screenX === 'number' ? hz._screenX : hz.x;
         var targetY = typeof hz._screenY === 'number' ? hz._screenY : hz.y;
-        var dx = click.x - targetX;
-        var dy = (click.y - targetY) * (9 / 16);
-        var dist = Math.hypot(dx, dy);
         var baseR = hz.r || 0.105;
         var tol = hazards.length >= 4
-          ? Math.min(Math.max(baseR, 0.082), 0.098)
-          : (hazards.length === 3 ? Math.min(Math.max(baseR, 0.09), 0.105) : Math.max(baseR, 0.10));
-        if (dist <= tol && dist < bestDist) {
-          bestDist = dist;
-          bestHz = hz;
+          ? Math.min(Math.max(baseR, 0.096), 0.115)
+          : (hazards.length === 3 ? Math.min(Math.max(baseR, 0.095), 0.11) : Math.max(baseR, 0.105));
+        var ptsToTest = [{ x: targetX, y: targetY, r: tol }];
+        if (Array.isArray(hz.altPoints)) {
+          hz.altPoints.forEach(function (ap) {
+            if (ap && typeof ap.x === 'number' && typeof ap.y === 'number') {
+              ptsToTest.push({ x: ap.x, y: ap.y, r: ap.r || tol });
+            }
+          });
         }
+        ptsToTest.forEach(function (pt) {
+          var dx = click.x - pt.x;
+          var dy = (click.y - pt.y) * (9 / 16);
+          var dist = Math.hypot(dx, dy);
+          if (dist <= pt.r && dist < bestDist) {
+            bestDist = dist;
+            bestHz = hz;
+          }
+        });
       });
 
       if (bestHz) {
@@ -1485,8 +1558,8 @@
       redrawCurrentScene(true, hitMap);
       var fbBanner = $('questionFeedbackBanner');
       var allFound = foundHazards.length === hazards.length && falseClicks === 0;
-      var cleanEx = String(q.explanation || '').replace(/^\[[^\]]+\]\s*/, '').split(/[.!?](?:\s|$)/)[0].trim();
-      if (cleanEx.length > 52) cleanEx = cleanEx.slice(0, 50) + '…';
+      var cleanEx = String(q.explanation || '').replace(/^\[[^\]]+\]\s*/, '').replace(/^(?:[:：·\-]\s*)+/, '').split(/[.!?](?:\s|$)/)[0].trim();
+      if (cleanEx.length > 84) cleanEx = cleanEx.slice(0, 82).replace(/\s+\S*$/, '') + '…';
       fbBanner.className = allFound ? 'banner ok' : 'banner warn';
       fbBanner.innerHTML =
         '<div class="fb-compact">' +
@@ -1515,6 +1588,8 @@
     if (state.qIndex >= state.questions.length) {
       if (state.isPracticeMode) {
         state.isPracticeMode = false;
+        state.results = [];
+        state._advancing = false;
         if (state.resumeRealPartAfterPractice && state.realQuestionsBackup) {
           state.questions = state.realQuestionsBackup;
           state.qIndex = state.realQIndexBackup || 0;
@@ -1530,7 +1605,7 @@
       return;
     }
     var nextQ = state.questions[state.qIndex];
-    if (prevQ.type === 'reaction' && nextQ.type === 'hotspot') {
+    if (!state.isPracticeMode && prevQ.type === 'reaction' && nextQ.type === 'hotspot') {
       showPartGuide(2);
     } else {
       startCurrentQuestion();
@@ -1702,7 +1777,7 @@
     syncBanner.className = 'banner info';
     syncBanner.textContent = '⏳ 훈련 결과를 분석하고 있습니다...';
 
-    if (record.phase === 'post' && !record.isTestMode) {
+    if (record.phase === 'post') {
       Sync.fetchStudentPreRecord(record.cohortKey, record.studentNo).then(function (preRec) {
         renderReportUI(record, preRec);
       });

@@ -2045,17 +2045,17 @@
   function drawBrakeSuccessOverlay(ctx, banner) {
     if (!banner) return;
     ctx.save();
-    var bw = 340, bh = 86;
-    var bx = (W - bw) / 2, by = 112;
+    var bw = 320, bh = 74;
+    var bx = (W - bw) / 2, by = 48;
     ctx.fillStyle = 'rgba(22, 163, 74, 0.94)';
-    rr(ctx, bx, by, bw, bh, 18); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.stroke();
+    rr(ctx, bx, by, bw, bh, 16); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-    ctx.font = '900 24px sans-serif';
-    ctx.fillText(banner.title || '✅ 제동 성공!', W / 2, by + 38);
-    ctx.font = '800 16px sans-serif';
+    ctx.font = '900 22px sans-serif';
+    ctx.fillText(banner.title || '즉각 위험 인지', W / 2, by + 32);
+    ctx.font = '800 15px sans-serif';
     ctx.fillStyle = '#dcfce7';
-    ctx.fillText(banner.sub || '', W / 2, by + 67);
+    ctx.fillText(banner.sub || '', W / 2, by + 57);
     ctx.restore();
   }
 
@@ -2723,7 +2723,7 @@
       if (reveal || editorMode) {
         if (question.type === 'reaction' && question.cueActor) {
           var rc = cueScreenPt || { x: W * 0.5, y: H * 0.48 };
-          var shortCue = (question.cueActor.label || '핵심 위험요인').slice(0, 26);
+          var shortCue = (question.cueActor.label || '핵심 위험요인').slice(0, 38);
           drawKytdCallout(ctx, rc.x, rc.y, 50, '#ef4444', '핵심위험: ' + shortCue);
         }
         if (question.type === 'hotspot' && Array.isArray(question.hazards)) {
@@ -2735,7 +2735,7 @@
             var matched = !!hitIds[hz.id];
             var col = editorMode ? '#f59e0b' : (showFullFactor ? '#2563eb' : (matched ? '#16a34a' : '#dc2626'));
             var tag = showFullFactor
-              ? ('위험 ' + (letters[idx] || (idx + 1)) + ': ' + (hz.label || '').slice(0, 24))
+              ? ('위험 ' + (letters[idx] || (idx + 1)) + ': ' + (hz.label || '').slice(0, 36))
               : ('위험 ' + (letters[idx] || (idx + 1)) + (editorMode ? '' : (matched ? ' (인지✓)' : ' (놓침!)')));
             drawKytdCallout(ctx, hc.x, hc.y, 48, col, tag);
           });
@@ -3096,6 +3096,10 @@
 
     ctx.font = '900 13px sans-serif';
     var tw = ctx.measureText(label).width + 20;
+    if (tw > W - 20) {
+      ctx.font = '900 11.5px sans-serif';
+      tw = ctx.measureText(label).width + 18;
+    }
     var lx = clamp(x - tw / 2, 6, W - tw - 6);
     var ly = y - r - 30 > 6 ? y - r - 30 : y + r + 8;
     ctx.fillStyle = color;

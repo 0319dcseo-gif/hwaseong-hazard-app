@@ -632,7 +632,7 @@
       var hasPostRealMedia = !!(pv.media && (pv.media.videoUrl || pv.media.imageUrl));
       if (!hasBaseRealMedia || hasPostRealMedia) {
         ['title', 'env', 'onsetSec', 'durationSec', 'situation', 'precursor', 'explanation', 'cueActor', 'ambient', 'hazards', 'pptRef', 'factorTags'].forEach(function (k) {
-          if (pv[k] !== undefined) base[k] = JSON.parse(JSON.stringify(pv[k]));
+          if (pv[k] !== undefined && pv[k] !== '') base[k] = JSON.parse(JSON.stringify(pv[k]));
         });
         if (hasPostRealMedia) {
           base.media = JSON.parse(JSON.stringify(pv.media));

@@ -63,13 +63,13 @@
    * 시야 4영역 SVG 레이더(다이아몬드 스파이더) 차트 (교육전 점선 + 교육후 실선 동시 중첩 지원)
    */
   function renderZoneRadarSvg(postZoneStats, preZoneStats) {
-    var cx = 135, cy = 125, maxR = 78;
-    // 상(전방), 우(우측사각), 하(미러), 좌(좌측대향)
+    var cx = 170, cy = 126, maxR = 72;
+    // 상(전방), 우(우측사각), 하(미러), 좌(좌측대향) — 좌·우 라벨 잘림 방지를 위해 viewBox 폭 확장
     var dirs = [
-      { key: 'front',       dx: 0,  dy: -1, lx: 135, ly: 24,  anchor: 'middle' },
-      { key: 'right_blind', dx: 1,  dy: 0,  lx: 224, ly: 129, anchor: 'start'  },
-      { key: 'mirror',      dx: 0,  dy: 1,  lx: 135, ly: 228, anchor: 'middle' },
-      { key: 'left_blind',  dx: -1, dy: 0,  lx: 46,  ly: 129, anchor: 'end'    }
+      { key: 'front',       dx: 0,  dy: -1, lx: 170, ly: 24,  anchor: 'middle' },
+      { key: 'right_blind', dx: 1,  dy: 0,  lx: 252, ly: 130, anchor: 'start'  },
+      { key: 'mirror',      dx: 0,  dy: 1,  lx: 170, ly: 230, anchor: 'middle' },
+      { key: 'left_blind',  dx: -1, dy: 0,  lx: 88,  ly: 130, anchor: 'end'    }
     ];
 
     function polyPoints(zStats) {
@@ -119,7 +119,7 @@
     }).join('');
 
     return (
-      '<svg width="100%" height="242" viewBox="0 0 270 242" style="display:block;margin:0 auto;max-width:290px;">' +
+      '<svg width="100%" height="246" viewBox="0 0 340 246" style="display:block;margin:0 auto;max-width:340px;">' +
         gridHtml + axisHtml + prePoly + postPoly + dots +
       '</svg>' +
       (preZoneStats
@@ -371,29 +371,46 @@
 
     // 화성센터 실차 시가지 주행·위험회피 코스 맞춤형 처방 생성
     function buildHwaseongPrescriptionCard() {
+      var isHeavyVehicle = (mainRec.vehicleId === 'bus' || mainRec.vehicleId === 'truck');
       var zoneCourseMap = {
         front: {
           title: '전방 전조 예측 & 커버 브레이킹 집중 처방',
-          course: '화성센터 실차 [시가지 주행 상황 1·5·8·9] + [긴급제동·위험회피 코스]',
-          action: '갓길 사고차(비.트.밖.스.)·스쿨존 지그재그 무신호 횡단보도(제27조 제7항)·딜레마존 황색신호 구간에서 전조 발견 즉시 브레이크에 발을 올리는 커버 브레이킹을 집중 연습하세요.'
+          course: '화성센터 시가지 주행 체험 · 긴급제동·위험회피 코스',
+          action: '갓길 사고차·스쿨존 무신호 횡단보도·딜레마존 황색신호 구간에서 전조 발견 즉시 브레이크에 발을 올리는 커버 브레이킹을 집중 연습하세요.'
         },
         right_blind: {
-          title: '우측 사각지대·A필러·어린이 돌출 집중 처방',
-          course: '화성센터 실차 [시가지 주행 상황 2·3·6·7] + [교차로 우회전 사각 체험]',
-          action: '우회전 및 아파트 출입구·정류장(10m 금지구역)·어린이통학버스(제51조) 통과 시 고개를 앞뒤로 움직여 A필러 사각을 해소하고 횡단보도 앞 완전 일시정지를 실천하세요.'
+          title: '우측 사각지대·A필러·보행자 돌출 집중 처방',
+          course: '화성센터 시가지 주행 체험 · 교차로 우회전 사각 체험 코스',
+          action: '우회전 및 아파트 출입구·정류장·통학버스 통과 시 고개를 앞뒤로 움직여 A필러 사각을 해소하고 횡단보도 앞 완전 일시정지를 실천하세요.'
         },
         left_blind: {
           title: '좌측 대향차·회전교차로·비보호 좌회전 집중 처방',
-          course: '화성센터 실차 [시가지 주행 상황 4·8·9] + [교차로·회전교차로 통행 코스]',
+          course: '화성센터 시가지 주행 체험 · 회전교차로·교차로 통행 코스',
           action: '회전교차로 진입(좌측 깜빡이·회전차 양보) 및 비보호 좌회전·중앙선 무단횡단 구간에서 좌측 A필러 뒤와 맞은편 차로 끝까지 시야를 넓히세요.'
         },
-        mirror: {
-          title: '사이드미러·룸미러·전방 언더미러 360° 점검 처방',
-          course: '화성센터 실차 [대형차 사각지대 체험] + [시가지 주행 상황 2·6 차로변경 코스]',
-          action: '차로 변경·우회전·정류장 출발 전 2초 여유를 두고 좌/우 사이드미러·언더미러(버스는 차내 중문 룸미러)와 숄더체크를 습관화하세요.'
-        }
+        mirror: isHeavyVehicle
+          ? {
+              title: '사이드미러·룸미러·전방 언더미러 360° 점검 처방',
+              course: '화성센터 대형차 사각지대 체험 · 시가지 차로변경 코스',
+              action: '차로 변경·우회전·정류장 출발 전 2초 여유를 두고 좌/우 사이드미러·언더미러(버스는 차내 중문 룸미러)와 숄더체크를 습관화하세요.'
+            }
+          : {
+              title: '사이드미러·룸미러·숄더체크 사각지대 점검 처방',
+              course: '화성센터 시가지 주행 체험 · 교차로 사각지대 코스',
+              action: '차로 변경·우회전·정차 출발 전 좌/우 사이드미러와 룸미러, 숄더체크를 병행하여 사각지대 이륜차와 후속 차량을 확인하세요.'
+            }
       };
-      var p = zoneCourseMap[weakZoneKey] || zoneCourseMap.right_blind;
+      var isPerfectZones = weakRate >= 100;
+      var p = isPerfectZones
+        ? {
+            title: '우수 주시 습관 유지 — 실차 체험 심화 적용',
+            course: isHeavyVehicle ? '화성센터 대형차 실차 종합 체험 코스' : '화성센터 시가지·위험회피 실차 종합 코스',
+            action: '전 시야 영역(전방·우측·좌측·미러) 위험 요소를 놓치지 않고 균형 있게 포착했습니다. 실차 주행에서도 2초 전 선제 감속과 미러 확인 루틴을 유지하세요.'
+          }
+        : (zoneCourseMap[weakZoneKey] || zoneCourseMap.right_blind);
+      var badgeLabel = isPerfectZones
+        ? '전 영역 100% 달성 (우수 유지)'
+        : ('보완 영역: ' + esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')');
       var scPts = typeof sum.scoringPointsTotal === 'number' ? sum.scoringPointsTotal : null;
       var antCnt = typeof sum.anticipationCount === 'number' ? sum.anticipationCount : null;
       var antLine = scPts !== null
@@ -404,7 +421,7 @@
         '<div style="background:linear-gradient(135deg,#f0fdf4 0%,#ecfeff 100%);border:2px solid #16a34a;border-radius:15px;padding:15px 17px;margin-bottom:16px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
             '<strong style="font-size:15px;color:#14532d;">화성센터 실차 체험 코스 맞춤형 처방전</strong>' +
-            '<span class="badge ok">보완 영역: ' + esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</span>' +
+            '<span class="badge ok">' + badgeLabel + '</span>' +
           '</div>' +
           '<div style="font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:4px;">' + esc(p.title) + ' — <span style="color:#1d4ed8;">' + esc(p.course) + '</span></div>' +
           '<div style="font-size:13px;color:#334155;line-height:1.55;">' + esc(p.action) + '</div>' +

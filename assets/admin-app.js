@@ -349,10 +349,10 @@
 
     // 영역별 집계 & 잠재위험 집계
     var zoneAgg = {
-      front: { total: 0, hits: 0, sumMs: 0 },
-      right_blind: { total: 0, hits: 0, sumMs: 0 },
-      left_blind: { total: 0, hits: 0, sumMs: 0 },
-      mirror: { total: 0, hits: 0, sumMs: 0 }
+      front: { total: 0, hits: 0, sumMs: 0, reactionHits: 0, reactionSumMs: 0, scanHits: 0, scanSumMs: 0 },
+      right_blind: { total: 0, hits: 0, sumMs: 0, reactionHits: 0, reactionSumMs: 0, scanHits: 0, scanSumMs: 0 },
+      left_blind: { total: 0, hits: 0, sumMs: 0, reactionHits: 0, reactionSumMs: 0, scanHits: 0, scanSumMs: 0 },
+      mirror: { total: 0, hits: 0, sumMs: 0, reactionHits: 0, reactionSumMs: 0, scanHits: 0, scanSumMs: 0 }
     };
     var latentTotal = 0, latentHits = 0, falseSum = 0;
     var styleBuckets = {
@@ -368,7 +368,14 @@
         if (zs[zk]) {
           zoneAgg[zk].total += zs[zk].total || 0;
           zoneAgg[zk].hits += zs[zk].hits || 0;
-          zoneAgg[zk].sumMs += zs[zk].sumMs || 0;
+          if (typeof zs[zk].reactionHits === 'number') {
+            zoneAgg[zk].reactionHits += zs[zk].reactionHits || 0;
+            zoneAgg[zk].reactionSumMs += zs[zk].reactionSumMs || 0;
+            zoneAgg[zk].scanHits += zs[zk].scanHits || 0;
+            zoneAgg[zk].scanSumMs += zs[zk].scanSumMs || 0;
+          } else {
+            zoneAgg[zk].sumMs += zs[zk].sumMs || 0;
+          }
         }
       });
       var rs = (r.summary && r.summary.riskStats && r.summary.riskStats.latent) || null;
@@ -380,14 +387,14 @@
 
       var stObj = (r.summary && r.summary.style) || Sync.classifyDriverStyle(r.summary || {});
       var bucket = styleBuckets[stObj.code] || styleBuckets.delayed_miss;
-      bucket.list.push(r.cohortNo + '기-' + r.studentNo + '번');
+      bucket.list.push(r.cohortNo + '기-' + r.studentNo + '번(' + (r.phase === 'post' ? '후' : '전') + ')');
     });
 
     var latentRate = latentTotal ? Math.round((latentHits / latentTotal) * 100) : 0;
     $('admKpiLatent').textContent = latentRate + '%';
-    $('admKpiLatentSub').textContent = '1인당 평균 위치 오탐 클릭 ' + (falseSum / filtered.length).toFixed(1) + '회';
+    $('admKpiLatentSub').textContent = '1인당 평균 오선택 클릭 ' + (falseSum / filtered.length).toFixed(1) + '회';
 
-    // 시야 영역별 바 렌더링
+    // 시야 영역별 바 렌더링 (동적 반응시간과 정지 탐색시간 분리 집계)
     var zHtml = '';
     var worstZoneName = '';
     var worstZoneRate = 101;
@@ -398,15 +405,22 @@
       var meta = cfg.ZONES[zk];
       var ag = zoneAgg[zk];
       var rate = ag.total ? Math.round((ag.hits / ag.total) * 100) : 0;
-      var sec = ag.hits ? (ag.sumMs / ag.hits / 1000) : 0;
+      var dynSec = ag.reactionHits > 0
+        ? (ag.reactionSumMs / ag.reactionHits / 1000)
+        : (ag.scanHits === 0 && ag.hits > 0 && ag.sumMs > 0 ? (ag.sumMs / ag.hits / 1000) : 0);
+      var scanSec = ag.scanHits > 0 ? (ag.scanSumMs / ag.scanHits / 1000) : 0;
+      var reachParts = [];
+      if (dynSec > 0) reachParts.push('반응 ' + dynSec.toFixed(2) + '초');
+      if (scanSec > 0) reachParts.push('탐색 ' + scanSec.toFixed(1) + '초');
+      var reachStr = reachParts.length ? reachParts.join(' · ') : '-';
       if (ag.total && rate < worstZoneRate) { worstZoneRate = rate; worstZoneName = meta.label; }
-      if (sec > slowestZoneSec) { slowestZoneSec = sec; slowestZoneName = meta.label; }
+      if (dynSec > slowestZoneSec) { slowestZoneSec = dynSec; slowestZoneName = meta.label; }
 
       zHtml +=
         '<div class="zone-bar-row">' +
           '<div class="zone-bar-head">' +
             '<span>' + meta.label + '</span>' +
-            '<span>탐지율 <strong>' + rate + '%</strong> · 평균 인지 도달 <strong>' + (sec ? sec.toFixed(2) + '초' : '-') + '</strong></span>' +
+            '<span>탐지율 <strong>' + rate + '%</strong> · 평균 도달 <strong>' + reachStr + '</strong></span>' +
           '</div>' +
           '<div class="zone-bar-bg"><div class="zone-bar-fill" style="width:' + rate + '%; background:' + meta.color + ';"></div></div>' +
         '</div>';
@@ -446,7 +460,7 @@
             type: d.type,
             title: d.title || qMeta.title || ('문항 ' + d.qNo),
             zoneLabel: d.type === 'reaction'
-              ? ((cfg.ZONES[qMeta.hazardZone || 'front'] || {}).short || '전방')
+              ? ((cfg.ZONES[d.hazardZone || qMeta.hazardZone || 'front'] || {}).short || '전방')
               : '360° 복합',
             runs: 0,
             earnedRatioSum: 0,
@@ -680,7 +694,10 @@
     function drawModalReport() {
       var targetRec = activePhase === 'post' ? pairRow.post : pairRow.pre;
       var baselinePre = activePhase === 'post' ? pairRow.pre : null;
-      var vQuestions = (state.bank.vehicles && targetRec && state.bank.vehicles[targetRec.vehicleId]) || [];
+      var rawQs = (state.bank.vehicles && targetRec && state.bank.vehicles[targetRec.vehicleId]) || [];
+      var vQuestions = rawQs.map(function (q) {
+        return Sync.resolveQuestionForPhase ? Sync.resolveQuestionForPhase(q, activePhase) : q;
+      });
 
       var topControls =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
@@ -733,8 +750,8 @@
     }
     var headers = [
       '기수구분', '식별코드(연도-기수-번호)', '교육일자', '나이', '연령대',
-      '교육전_점수', '교육전_5점척도(/25)', '교육전_반응초', '교육전_위치정탐(%)',
-      '교육후_점수', '교육후_5점척도(/25)', '교육후_반응초', '교육후_위치정탐(%)',
+      '교육전_점수', '교육전_5점척도(/25)', '교육전_반응초', '교육전_위치인지(%)',
+      '교육후_점수', '교육후_5점척도(/25)', '교육후_반응초', '교육후_위치인지(%)',
       '점수향상', '예비주의(회)', '취약시야영역', '인지성향'
     ];
     var lines = [headers.join(',')];
@@ -1325,7 +1342,7 @@
 
     // 필터/모달 이벤트 바인딩 (실시간 관제 & 기수 PDF 보고서 포함)
     if ($('liveExpectedCount')) {
-      $('liveExpectedCount').addEventListener('change', renderDashboard);
+      $('liveExpectedCount').addEventListener('change', renderDashboardAnalytics);
     }
     if ($('liveMonitorToggleBtn')) {
       $('liveMonitorToggleBtn').addEventListener('click', function () {
@@ -1521,7 +1538,7 @@
     }
     grid.innerHTML = html;
     var nowTime = new Date().toTimeString().slice(0, 8);
-    meta.innerHTML = '정원 <strong>' + limit + '명</strong> 기준 · 전·후 완료 <strong style="color:#15803d;">' + cntBoth + '명</strong> · 사전 완료 <strong style="color:#1d4ed8;">' + (cntBoth + cntPreOnly) + '명</strong> · 사후 완료 <strong style="color:#0f766e;">' + (cntBoth + cntPostOnly) + '명</strong> · 미제출 <strong style="color:#b91c1c;">' + cntNone + '명</strong> (갱신 ' + nowTime + ')';
+    meta.innerHTML = '정원 <strong>' + limit + '명</strong> 기준 · 전·후 완료 <strong style="color:#15803d;">' + cntBoth + '명</strong> · 사전만 완료 <strong style="color:#1d4ed8;">' + cntPreOnly + '명</strong> · 사후만 완료 <strong style="color:#0f766e;">' + cntPostOnly + '명</strong> · 미제출 <strong style="color:#b91c1c;">' + cntNone + '명</strong> (갱신 ' + nowTime + ')';
   }
 
   /**
