@@ -46,10 +46,22 @@
         img.alt = 'QR Code';
         img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + sz + 'x' + sz + '&data=' + encodeURIComponent(text);
         img.onerror = function () {
-          container.innerHTML =
-            '<div style="width:' + sz + 'px;padding:18px;font-size:12px;color:#475569;">' +
-            '오프라인 환경입니다.<br>인터넷 연결 시 QR코드가 자동 생성됩니다.<br><br><code style="word-break:break-all;">' +
-            text + '</code></div>';
+          container.innerHTML = '';
+          var wrap = document.createElement('div');
+          wrap.style.width = sz + 'px';
+          wrap.style.padding = '18px';
+          wrap.style.fontSize = '12px';
+          wrap.style.color = '#475569';
+          wrap.appendChild(document.createTextNode('오프라인 환경입니다.'));
+          wrap.appendChild(document.createElement('br'));
+          wrap.appendChild(document.createTextNode('인터넷 연결 시 QR코드가 자동 생성됩니다.'));
+          wrap.appendChild(document.createElement('br'));
+          wrap.appendChild(document.createElement('br'));
+          var code = document.createElement('code');
+          code.style.wordBreak = 'break-all';
+          code.textContent = String(text || '');
+          wrap.appendChild(code);
+          container.appendChild(wrap);
         };
         container.innerHTML = '';
         container.appendChild(img);

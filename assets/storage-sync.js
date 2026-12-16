@@ -328,21 +328,26 @@
    */
   function fetchAllRecordsForAdmin(options) {
     var opts = options || {};
-    var cohortKey = opts.cohortKey && opts.cohortKey !== 'ALL' ? String(opts.cohortKey).trim() : '';
+    var rawCohort = opts.cohortKey != null ? String(opts.cohortKey).trim() : '';
+    var cohortKey = (rawCohort && rawCohort.toUpperCase() !== 'ALL') ? rawCohort : '';
     var limit = opts.limit ? Math.max(1, Math.min(2000, parseInt(opts.limit, 10) || 500)) : 500;
     var local = getLocalRecords();
     if (!isCloudConfigured()) {
       return Promise.resolve({ ok: true, source: 'local', records: local });
     }
 
-    var reqUrl = getApiUrl() + '?action=listResults&limit=' + limit + '&t=' + Date.now();
-    if (cohortKey) reqUrl += '&cohortKey=' + encodeURIComponent(cohortKey);
-    var adminPw = getSessionAdminPassword();
-    if (adminPw) reqUrl += '&adminPassword=' + encodeURIComponent(adminPw);
+    var reqPayload = {
+      action: 'listResults',
+      limit: limit,
+      adminPassword: getSessionAdminPassword()
+    };
+    if (cohortKey) reqPayload.cohortKey = cohortKey;
 
-    return fetch(reqUrl, {
-      method: 'GET',
-      redirect: 'follow'
+    return fetch(getApiUrl(), {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(reqPayload)
     })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -414,16 +419,16 @@
   }
 
   /* ------------------------------------------------------------------
-   * 시연·검증용 현실적 샘플 데이터 생성기 (버스 48기 전/후 + 화물 12기 + 택시 31기)
+   * 시연·검증용 현실적 샘플 데이터 생성기 (버스 48기 전/후 + 화물 12기 + 택시 31기 + 일반 7기)
    * ------------------------------------------------------------------ */
   function loadDemoDataset() {
     var year = new Date().getFullYear();
     var bank = getEffectiveQuestionBank();
-    var ages = ['30대', '40대', '50대', '60대', '70대 이상'];
     var demoList = [];
 
     function makeRecord(vehicleId, cohortNo, studentNo, phase, skillBias, speedBias, seed) {
-      var qs = (bank.vehicles && bank.vehicles[vehicleId]) || [];
+      var rawQs = (bank.vehicles && bank.vehicles[vehicleId]) || [];
+      var qs = rawQs.map(function (q) { return resolveQuestionForPhase(q, phase); });
       var isPost = phase === 'post';
       var boost = isPost ? 0.24 : 0;
       var qDetails = [];
@@ -433,11 +438,14 @@
       var hsHits = 0;
       var hsTotal = 0;
       var falseClicks = 0;
+      var scoringPts = 0;
+      var anticipationCount = 0;
+      var reflexCount = 0;
       var zoneStats = {
-        front: { total: 0, hits: 0, sumMs: 0 },
-        right_blind: { total: 0, hits: 0, sumMs: 0 },
-        left_blind: { total: 0, hits: 0, sumMs: 0 },
-        mirror: { total: 0, hits: 0, sumMs: 0 }
+        front: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+        right_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+        left_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
+        mirror: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 }
       };
       var riskStats = {
         visible: { total: 0, hits: 0, sumMs: 0 },
@@ -448,20 +456,35 @@
         var pseudo = ((seed * 31 + qi * 17) % 100) / 100;
         if (q.type === 'reaction') {
           var zone = q.hazardZone || 'front';
+          var rk = q.riskType || 'latent';
           var mirrorPenalty = (zone === 'mirror' && !isPost) ? 0.25 : 0;
           var hitProb = Math.min(0.96, Math.max(0.25, skillBias + boost - mirrorPenalty));
           var isHit = pseudo < hitProb;
           var early = (!isHit && pseudo > 0.86) ? 2 : (pseudo > 0.78 && !isPost ? 1 : 0);
           earlyTotal += early;
           var rtMs = isHit ? Math.round(680 + (1 - speedBias) * 680 + (isPost ? -190 : 80) + (zone === 'mirror' ? 240 : 0) + (qi * 43)) : null;
+          var qPts = 0;
           if (isHit && rtMs) {
+            var sSec = rtMs / 1000;
+            qPts = sSec <= 0.65 ? 5 : sSec <= 1.25 ? 4 : sSec <= 1.85 ? 3 : sSec <= 2.4 ? 2 : 1;
+            scoringPts += qPts;
+            if (qPts >= 4) anticipationCount++;
+            else reflexCount++;
             rHits++;
             rTimes.push(rtMs);
           }
+          if (!zoneStats[zone]) zoneStats[zone] = { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 };
           zoneStats[zone].total++;
-          if (isHit) {
+          zoneStats[zone].reactionTotal++;
+          if (!riskStats[rk]) riskStats[rk] = { total: 0, hits: 0, sumMs: 0 };
+          riskStats[rk].total++;
+          if (isHit && rtMs) {
             zoneStats[zone].hits++;
             zoneStats[zone].sumMs += rtMs;
+            zoneStats[zone].reactionHits++;
+            zoneStats[zone].reactionSumMs += rtMs;
+            riskStats[rk].hits++;
+            riskStats[rk].sumMs += rtMs;
           }
           qDetails.push({
             qNo: q.no,
@@ -469,7 +492,9 @@
             title: q.title,
             hit: isHit,
             reactionMs: rtMs,
+            scoringPoints: qPts,
             earlyClicks: early,
+            antiCheatFlag: false,
             hazardZone: zone
           });
         } else {
@@ -479,7 +504,10 @@
             hsTotal++;
             var z = hz.zone || 'front';
             var rt = hz.riskType || 'visible';
+            if (!zoneStats[z]) zoneStats[z] = { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 };
             zoneStats[z].total++;
+            zoneStats[z].scanTotal++;
+            if (!riskStats[rt]) riskStats[rt] = { total: 0, hits: 0, sumMs: 0 };
             riskStats[rt].total++;
 
             var zDifficulty = z === 'mirror' ? 0.28 : (z === 'right_blind' ? 0.14 : 0.03);
@@ -496,7 +524,8 @@
               );
               hsHits++;
               zoneStats[z].hits++;
-              zoneStats[z].sumMs += detectMs;
+              zoneStats[z].scanHits++;
+              zoneStats[z].scanSumMs += detectMs;
               riskStats[rt].hits++;
               riskStats[rt].sumMs += detectMs;
               found.push({ id: hz.id, zone: z, riskType: rt, detectedMs: detectMs, order: found.length + 1 });
@@ -520,13 +549,9 @@
         ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
         : null;
 
-      var scoringPts = qDetails.filter(function (d) { return d.type === 'reaction' && d.hit; })
-        .reduce(function (acc, d) {
-          var s = (d.reactionMs || 1500) / 1000;
-          return acc + (s <= 0.65 ? 5 : s <= 1.25 ? 4 : s <= 2.0 ? 3 : 2);
-        }, 0);
       var reactionScore = (scoringPts / 25) * 50;
-      var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseClicks * 2.5) : 0;
+      var rawHotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseClicks * 2.5) : 0;
+      var hotspotScore = Math.max(0, rawHotspotScore);
       var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
       var ageNum = 34 + ((seed * 7) % 39);
@@ -534,10 +559,15 @@
 
       var summary = {
         totalScore: totalScore,
+        part1Score: Math.round(reactionScore),
+        part2Score: Math.round(hotspotScore),
         reactionHitCount: rHits,
         avgReactionMs: avgRt,
         scoringPointsTotal: scoringPts,
         scoringPointsMax: 25,
+        anticipationCount: anticipationCount,
+        reflexCount: reflexCount,
+        antiCheatCount: 0,
         totalEarlyClicks: earlyTotal,
         totalPreAlerts: earlyTotal,
         hotspotHitCount: hsHits,
@@ -567,7 +597,7 @@
       };
     }
 
-    // 버스 48기: 1~18번 교육생 (일부 번호 결번 예: 7번은 교육후 미제출로 미제출 감지 시연!)
+    // 버스 48기: 1~18번 교육생 (7번·14번은 교육후 미제출로 미제출 감지 시연)
     for (var s = 1; s <= 18; s++) {
       var skill = 0.55 + ((s * 7) % 35) / 100;
       var spd = 0.40 + ((s * 11) % 50) / 100;
@@ -589,6 +619,13 @@
       var xSpd = 0.45 + ((x * 7) % 45) / 100;
       demoList.push(makeRecord('taxi', 31, x, 'pre', xSkill, xSpd, x + 40));
       demoList.push(makeRecord('taxi', 31, x, 'post', xSkill, xSpd, x + 44));
+    }
+    // 일반·승용 7기: 1~8번
+    for (var g = 1; g <= 8; g++) {
+      var gSkill = 0.54 + ((g * 13) % 34) / 100;
+      var gSpd = 0.42 + ((g * 9) % 46) / 100;
+      demoList.push(makeRecord('general', 7, g, 'pre', gSkill, gSpd, g + 60));
+      demoList.push(makeRecord('general', 7, g, 'post', gSkill, gSpd, g + 64));
     }
 
     var existing = getLocalRecords().filter(function (r) { return !r.isDemoData; });

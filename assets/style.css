@@ -771,12 +771,13 @@ button, input, select, textarea {
   font-size: 14px;
 }
 
-/* Print QR Poster & Cohort PDF Report */
+/* Print QR Poster, Cohort PDF Report & Student Individual Report */
 @media print {
   body * { visibility: hidden; }
-  body:not(.printing-cohort-report) #printablePoster,
-  body:not(.printing-cohort-report) #printablePoster * { visibility: visible; }
-  body:not(.printing-cohort-report) #printablePoster {
+  .no-print, .no-print * { display: none !important; visibility: hidden !important; }
+  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster,
+  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster * { visibility: visible; }
+  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster {
     position: fixed;
     inset: 0;
     border: none !important;
@@ -793,7 +794,71 @@ button, input, select, textarea {
     background: #fff !important;
     padding: 12px !important;
   }
+  body.printing-student-report #studentDetailModal,
+  body.printing-student-report #modalStudentBody,
+  body.printing-student-report #modalStudentBody * { visibility: visible; }
+  body.printing-student-report #studentDetailModal {
+    position: static !important;
+    display: block !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  body.printing-student-report #studentDetailModal .modal-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body.printing-student-report #modalStudentBody {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+    padding: 10px !important;
+  }
 }
+
+/* 보고서 3대 핵심 KPI 균형 그리드 (데스크톱 3열 1행, 모바일 1열) */
+body.result-wide-mode .entry-shell {
+  max-width: 960px;
+}
+
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 760px) {
+  .report-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 관리자 비차단 플로팅 알림 토스트 */
+.admin-toast {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  z-index: 300;
+  max-width: 440px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+.admin-toast.ok { background: #f0fdf4; border-color: #16a34a; color: #166534; }
+.admin-toast.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+.admin-toast.danger { background: #fef2f2; border-color: #dc2626; color: #991b1b; }
+.admin-toast.info { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
 
 /* 실시간 강의실 출석번호 관제 타일 그리드 */
 .seat-grid {
@@ -1584,8 +1649,9 @@ body.quiz-fullscreen-mode #questionFeedbackBox.feedback-side-panel {
 
 .feedback-next-btn {
   flex: 1;
-  font-size: 15.5px;
-  padding: 10px 14px;
+  font-size: 15px;
+  padding: 10px 12px;
+  white-space: nowrap;
 }
 
 /* 가로모드 (네이티브 가로 + CSS 90° 강제 가로): 좌측 68% 시뮬레이션 + 우측 30% 컴팩트 해설 패널 */

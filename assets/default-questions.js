@@ -1,8 +1,8 @@
 /**
- * 화성교통안전체험교육센터 4대 과정(버스·화물·택시·일반) 실전 위험예측 기본 문항 데이터 (v13.0.0 Form A 40 + Form B 40 + 전용 예시 8 = 88종 완전체)
+ * 화성교통안전체험교육센터 4대 과정(버스·화물·택시·일반) 실전 위험예측 기본 문항 데이터 (v15.2.0 Form A 40 + Form B 40 + 전용 예시 8 = 88문항)
+ * - questions.json과 자동 동기화됨
  */
-(function () {
-  window.DEFAULT_QUESTION_BANK = {
+window.DEFAULT_QUESTION_BANK = {
   "version": "15.2.0",
   "updatedAt": "2026-12-16",
   "vehicles": {
@@ -18,7 +18,7 @@
           "turnSignal": "right",
           "speedKmh": 35
         },
-        "durationSec": 4.6,
+        "durationSec": 7.4,
         "onsetSec": 1.7,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -81,7 +81,7 @@
             "videoUrl": "./videos/bus_q1_post.mp4",
             "durationSec": 6
           },
-          "durationSec": 6
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -100,7 +100,7 @@
           "turnSignal": "right",
           "speedKmh": 25
         },
-        "durationSec": 6.8,
+        "durationSec": 7.4,
         "onsetSec": 2,
         "hazardZone": "mirror",
         "riskType": "latent",
@@ -245,7 +245,7 @@
             "videoUrl": "./videos/bus_q3_post.mp4",
             "durationSec": 5.5
           },
-          "durationSec": 5.5
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -264,7 +264,7 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 4.9,
+        "durationSec": 7.4,
         "onsetSec": 1.8,
         "hazardZone": "front",
         "riskType": "visible",
@@ -327,7 +327,7 @@
             "videoUrl": "./videos/bus_q4_post.mp4",
             "durationSec": 5.2
           },
-          "durationSec": 5.2
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -421,7 +421,7 @@
             "videoUrl": "./videos/bus_q5_post.mp4",
             "durationSec": 5.8
           },
-          "durationSec": 5.8
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -512,7 +512,7 @@
             "imageUrl": "./images/bus_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "대형버스 우회전 시에는 ①전방 횡단보도뿐 아니라 ②우측 연석 내륜차 궤적, ③우측 미러 이륜차/PM, ④좌측 후미 리어스윙(최대 60cm 바깥 돌출) 4대 사각을 동시에 점검해야 합니다."
+          "explanation": "빗길 교차로 우회전 시에는 우산과 빗방울로 시야가 좁아지고 제동거리가 길어집니다. 횡단보도 진입 대기 보행자 앞 완전 일시정지(도로교통법 제27조)와 함께 우측 사이드미러 사각으로 파고드는 배달 오토바이를 반드시 먼저 확인해야 합니다."
         },
         "media": {
           "type": "image",
@@ -602,7 +602,7 @@
             "imageUrl": "./images/bus_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "버스정류소 10m 이내는 6대 절대 주정차 금지구역(황색복선·실선 구간)입니다. 불법주정차 차량 앞 보행자와 좌측으로 바퀴가 꺾인 출발 버스를 함께 예측해야 합니다."
+          "explanation": "황혼 시간대 정류장 정차 버스 앞쪽은 시인성이 떨어져 환승·무단횡단 보행자가 갑자기 나타날 수 있습니다. 동시에 좌측 사이드미러로 빠르게 추월 진입하는 차량을 확인한 뒤 서행 통과해야 합니다."
         },
         "media": {
           "type": "image",
@@ -1035,7 +1035,7 @@
             "videoUrl": "./videos/truck_q1_post.mp4",
             "durationSec": 6.7
           },
-          "durationSec": 6.7
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -1117,7 +1117,7 @@
             "videoUrl": "./videos/truck_q2_post.mp4",
             "durationSec": 6.3
           },
-          "durationSec": 6.3
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -1136,7 +1136,7 @@
           "turnSignal": "none",
           "speedKmh": 80
         },
-        "durationSec": 6,
+        "durationSec": 7.4,
         "onsetSec": 2,
         "hazardZone": "front",
         "riskType": "latent",
@@ -1194,7 +1194,7 @@
             "videoUrl": "./videos/truck_q3_post.mp4",
             "durationSec": 6.8
           },
-          "durationSec": 6.8
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -1271,7 +1271,7 @@
             "videoUrl": "./videos/truck_q4_post.mp4",
             "durationSec": 5.5
           },
-          "durationSec": 5.5
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -1290,7 +1290,7 @@
           "turnSignal": "none",
           "speedKmh": 85
         },
-        "durationSec": 5.5,
+        "durationSec": 7.4,
         "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -1365,7 +1365,7 @@
             "videoUrl": "./videos/truck_q5_post.mp4",
             "durationSec": 4.8
           },
-          "durationSec": 4.8
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -1456,7 +1456,7 @@
             "imageUrl": "./images/truck_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "IC 분기점 앞 500m는 급끼어들기와 램프 정체가 동시에 발생합니다. 좌측 차로에 대형트럭이 나란히 있으면 급핸들 회피도 불가능하므로 사전 감속만이 유일한 해법입니다."
+          "explanation": "빗길 고속도로 분기점에서는 제동거리가 1.5배 이상 길어지므로, 좌측 차로에서 분기점으로 급끼어드는 승용차와 우측 갓길 비상등 정차 고장차량(비·트·밖·스)을 멀리서 미리 포착해 선제 감속해야 합니다."
         },
         "media": {
           "type": "image",
@@ -1546,7 +1546,7 @@
             "imageUrl": "./images/truck_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "어린이는 체구가 작아 대형화물차 운전석에서 전혀 보이지 않으며, 활동적이고 충동적으로 도로에 뛰어듭니다. 횡단보도 앞 완전 일시정지와 언더미러 확인이 필수입니다."
+          "explanation": "황혼 시간대 어린이보호구역 지그재그 횡단보도 우회전 시 체구가 작은 어린이는 대형화물차 전방 하단 사각지대에 완전히 가려집니다. 전방 언더미러 확인과 함께 우측 보도에서 강아지를 따라 뛰어나오는 어린이를 대비해 완전 일시정지해야 합니다."
         },
         "media": {
           "type": "image",
@@ -1848,9 +1848,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.79,
-              "y": 0.55,
-              "r": 0.105,
+              "x": 0.83,
+              "y": 0.57,
+              "r": 0.095,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "shoulder_car",
@@ -1858,9 +1858,9 @@
             },
             {
               "id": "h2",
-              "x": 0.7,
-              "y": 0.48,
-              "r": 0.085,
+              "x": 0.71,
+              "y": 0.47,
+              "r": 0.082,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "shoulder_driver_step",
@@ -1878,9 +1878,9 @@
             },
             {
               "id": "h4",
-              "x": 0.62,
-              "y": 0.48,
-              "r": 0.09,
+              "x": 0.56,
+              "y": 0.49,
+              "r": 0.088,
               "zone": "front",
               "riskType": "visible",
               "actor": "road_cones",
@@ -1916,7 +1916,7 @@
           "turnSignal": "right",
           "speedKmh": 45
         },
-        "durationSec": 6.3,
+        "durationSec": 7.4,
         "onsetSec": 3.5,
         "hazardZone": "mirror",
         "riskType": "latent",
@@ -1998,7 +1998,7 @@
           "turnSignal": "none",
           "speedKmh": 50
         },
-        "durationSec": 4.5,
+        "durationSec": 7.4,
         "onsetSec": 0.5,
         "hazardZone": "left_blind",
         "riskType": "latent",
@@ -2061,7 +2061,7 @@
             "videoUrl": "./videos/taxi_q2_post.mp4",
             "durationSec": 4.8
           },
-          "durationSec": 4.8
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -2080,7 +2080,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 5.5,
+        "durationSec": 7.4,
         "onsetSec": 2.3,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -2143,7 +2143,7 @@
             "videoUrl": "./videos/taxi_q3_post.mp4",
             "durationSec": 5.5
           },
-          "durationSec": 5.5
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -2162,7 +2162,7 @@
           "turnSignal": "none",
           "speedKmh": 50
         },
-        "durationSec": 5.8,
+        "durationSec": 7.4,
         "onsetSec": 2.7,
         "hazardZone": "left_blind",
         "riskType": "latent",
@@ -2220,7 +2220,7 @@
             "videoUrl": "./videos/taxi_q4_post.mp4",
             "durationSec": 4.6
           },
-          "durationSec": 4.6
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -2239,7 +2239,7 @@
           "turnSignal": "right",
           "speedKmh": 15
         },
-        "durationSec": 5.2,
+        "durationSec": 7.4,
         "onsetSec": 1.9,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -2302,7 +2302,7 @@
             "videoUrl": "./videos/taxi_q5_post.mp4",
             "durationSec": 6.2
           },
-          "durationSec": 6.2
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -2393,7 +2393,7 @@
             "imageUrl": "./images/taxi_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "정차 버스의 우측/비상등은 승하차 중, 좌측 깜빡이와 좌측으로 꺾인 바퀴는 진출 대기 신호입니다. 정류장 앞쪽 사각지대 무단횡단 보행자와 우측 이륜차를 동시에 경계하세요."
+          "explanation": "빗길에 정차한 버스 옆을 지날 때는 버스 앞 사각지대에서 튀어나오는 무단횡단 보행자 때문에 급제동할 수 있습니다. 룸미러로 바짝 뒤따르는 후속 차량의 거리를 미리 확인해 연쇄 추돌을 예방해야 합니다."
         },
         "media": {
           "type": "image",
@@ -2483,7 +2483,7 @@
             "imageUrl": "./images/taxi_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "심야 유흥가에서는 뒤차의 재촉에 흔들리지 말고 노면 위 스텔스 취객(누워 있거나 쪼그려 앉은 보행자)과 정차 차량 문 열림을 최우선 경계해야 합니다."
+          "explanation": "심야 빗길 유흥가 골목에서는 노면 반사와 빗물 때문에 보행자와 차량 움직임 식별이 어렵습니다. 전방 좌측에서 후진등을 켜고 출차하는 차량과 우측 상가 앞에서 차도로 발을 딛는 심야 보행자를 동시에 경계하며 서행해야 합니다."
         },
         "media": {
           "type": "image",
@@ -2785,9 +2785,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.31,
+              "x": 0.28,
               "y": 0.47,
-              "r": 0.115,
+              "r": 0.105,
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "mirror_truck_left",
@@ -2795,9 +2795,9 @@
             },
             {
               "id": "h2",
-              "x": 0.515,
-              "y": 0.445,
-              "r": 0.105,
+              "x": 0.47,
+              "y": 0.44,
+              "r": 0.095,
               "zone": "front",
               "riskType": "visible",
               "actor": "road_cones",
@@ -2805,9 +2805,9 @@
             },
             {
               "id": "h3",
-              "x": 0.635,
-              "y": 0.48,
-              "r": 0.11,
+              "x": 0.63,
+              "y": 0.47,
+              "r": 0.095,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "open_door_taxi",
@@ -2815,9 +2815,9 @@
             },
             {
               "id": "h4",
-              "x": 0.755,
-              "y": 0.48,
-              "r": 0.105,
+              "x": 0.79,
+              "y": 0.49,
+              "r": 0.095,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "drunk_ped",
@@ -2853,7 +2853,7 @@
           "turnSignal": "right",
           "speedKmh": 20
         },
-        "durationSec": 5,
+        "durationSec": 7.4,
         "onsetSec": 1.2,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -2916,7 +2916,7 @@
             "videoUrl": "./videos/gen_q1_post.mp4",
             "durationSec": 4.3
           },
-          "durationSec": 4.3
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -2935,7 +2935,7 @@
           "turnSignal": "none",
           "speedKmh": 25
         },
-        "durationSec": 5,
+        "durationSec": 7.4,
         "onsetSec": 1.5,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -3010,7 +3010,7 @@
             "videoUrl": "./videos/gen_q2_post.mp4",
             "durationSec": 6
           },
-          "durationSec": 6
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -3029,7 +3029,7 @@
           "turnSignal": "none",
           "speedKmh": 95
         },
-        "durationSec": 6.5,
+        "durationSec": 7.5,
         "onsetSec": 2.5,
         "hazardZone": "front",
         "riskType": "latent",
@@ -3120,7 +3120,7 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 5.5,
+        "durationSec": 7.4,
         "onsetSec": 2.3,
         "hazardZone": "front",
         "riskType": "visible",
@@ -3181,7 +3181,7 @@
             "videoUrl": "./videos/gen_q4_post.mp4",
             "durationSec": 6
           },
-          "durationSec": 6
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -3200,7 +3200,7 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 5.5,
+        "durationSec": 7.4,
         "onsetSec": 1,
         "hazardZone": "front",
         "riskType": "latent",
@@ -3258,7 +3258,7 @@
             "videoUrl": "./videos/gen_q5_post.mp4",
             "durationSec": 4.7
           },
-          "durationSec": 4.7
+          "durationSec": 7.4
         },
         "media": {
           "type": "video",
@@ -3349,7 +3349,7 @@
             "imageUrl": "./images/gen_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "우회전 시 전방 횡단보도 보행자 보호(일시정지)와 우측 사이드미러 사각 이륜차·킥보드 확인이 필수입니다."
+          "explanation": "빗길 교차로 우회전 시에는 빗방울과 와이퍼·A필러 사각 때문에 보행자와 이륜차를 놓치기 쉽습니다. 우측 횡단보도 진입 대기 보행자 앞 일시정지(제27조)와 우측 사이드미러 사각의 배달 오토바이를 반드시 함께 확인하세요."
         },
         "media": {
           "type": "image",
@@ -3439,7 +3439,7 @@
             "imageUrl": "./images/gen_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "굴러오는 축구공 등 평상시 없던 물체가 보이면 반드시 어린이가 튀어나옵니다. 적색 포장·지그재그 노면 스쿨존 무신호 횡단보도 앞에서는 무조건 일시정지하세요."
+          "explanation": "어린이보호구역 횡단보도 접근 시 우측에 적색 점멸등을 켠 어린이통학버스가 정차해 있다면 반드시 일시정지(제51조)해야 하며, 보도에서 강아지를 쫓아 차도로 갑자기 뛰어드는 어린이까지 함께 살펴야 합니다."
         },
         "media": {
           "type": "image",
@@ -3814,7 +3814,7 @@
           "turnSignal": "none",
           "speedKmh": 25
         },
-        "durationSec": 7,
+        "durationSec": 7.52,
         "onsetSec": 3.2,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -3925,7 +3925,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 5,
+        "durationSec": 7.52,
         "onsetSec": 1.3,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -4026,7 +4026,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 5.8,
+        "durationSec": 7.52,
         "onsetSec": 2.7,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -4127,7 +4127,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 5.2,
+        "durationSec": 7.52,
         "onsetSec": 2.2,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -4215,4 +4215,3 @@
     ]
   }
 };
-})();

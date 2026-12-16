@@ -13,17 +13,20 @@
     bank: Sync.getEffectiveQuestionBank(),
     settings: Sync.getEffectiveSettings(),
     edVehicle: 'bus',
+    edForm: 'pre',
     edQIdx: 0,
     edHotspotIdx: 0,
     studentPairRows: [],
     livePollTimer: null,
     livePollActive: false,
+    toastTimer: null,
     brief: {
       vehicleId: 'bus',
       phaseForm: 'pre', // 'pre' (Form A 강의용) | 'post' (Form B 사후 동형)
       selectedKey: 'ex_0', // 'ex_0', 'ex_1' 또는 'q_0'..'q_9'
-      playing: true,
+      playing: false,
       elapsedSec: 0,
+      onsetCuePlayed: false,
       reveal: false,
       explainOpen: false,
       braking: false,
@@ -39,11 +42,137 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isTestCohortRecord(r) {
+    if (!r) return false;
+    var cNum = parseInt(r.cohortNo, 10);
+    return !!(r.isTestMode || cNum === 0 || cNum >= 900);
+  }
+
+  function showAdminToast(msg, type) {
+    var el = $('adminToast');
+    if (!el) return;
+    el.className = 'admin-toast no-print ' + (type || 'info');
+    el.textContent = String(msg || '');
+    el.style.display = 'block';
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () {
+      el.style.display = 'none';
+      state.toastTimer = null;
+    }, 3800);
+  }
+
+  function armDoubleClickConfirm(btn, armedText, onConfirm) {
+    if (!btn) return;
+    if (btn.getAttribute('data-confirm-armed') === '1') {
+      btn.removeAttribute('data-confirm-armed');
+      if (btn._confirmTimer) { clearTimeout(btn._confirmTimer); btn._confirmTimer = null; }
+      if (btn._origText) btn.textContent = btn._origText;
+      onConfirm();
+      return;
+    }
+    btn._origText = btn.textContent;
+    btn.setAttribute('data-confirm-armed', '1');
+    btn.textContent = armedText;
+    showAdminToast('한 번 더 클릭하면 실행됩니다.', 'warn');
+    btn._confirmTimer = setTimeout(function () {
+      btn.removeAttribute('data-confirm-armed');
+      if (btn._origText) btn.textContent = btn._origText;
+      btn._confirmTimer = null;
+    }, 4000);
+  }
+
+  function isSafeMediaUrl(url) {
+    var u = String(url || '').trim();
+    if (!u) return true;
+    return /^(https?:\/\/|\.\.?\/|\/|blob:)/i.test(u);
+  }
+
+  function stripEphemeralBlobUrls(bank) {
+    var cloned = JSON.parse(JSON.stringify(bank || { vehicles: {}, examples: {} }));
+    var stripped = 0;
+    function cleanItem(item) {
+      if (!item || typeof item !== 'object') return;
+      if (typeof item.videoUrl === 'string' && /^blob:/i.test(item.videoUrl)) { delete item.videoUrl; stripped++; }
+      if (item.media && typeof item.media.videoUrl === 'string' && /^blob:/i.test(item.media.videoUrl)) { delete item.media.videoUrl; stripped++; }
+      if (item.postVariant) cleanItem(item.postVariant);
+    }
+    Object.keys(cloned.vehicles || {}).forEach(function (vid) {
+      (cloned.vehicles[vid] || []).forEach(cleanItem);
+    });
+    Object.keys(cloned.examples || {}).forEach(function (vid) {
+      (cloned.examples[vid] || []).forEach(cleanItem);
+    });
+    return { bank: cloned, strippedCount: stripped };
+  }
+
+  function sha256Fallback(ascii) {
+    function rrot(v, a) { return (v >>> a) | (v << (32 - a)); }
+    var maxWord = Math.pow(2, 32);
+    var words = [], result = '';
+    var bytes = unescape(encodeURIComponent(ascii));
+    var bitLen = bytes.length * 8;
+    var hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var k = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    bytes += '\x80';
+    while (bytes.length % 64 - 56) bytes += '\x00';
+    for (var i = 0; i < bytes.length; i++) {
+      words[i >> 2] |= bytes.charCodeAt(i) << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = (bitLen / maxWord) | 0;
+    words[words.length] = bitLen | 0;
+    for (var j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16);
+      var oldH = hash.slice(0);
+      for (var t = 0; t < 64; t++) {
+        var w15 = w[t - 15], w2 = w[t - 2];
+        var a = hash[0], e = hash[4];
+        var t1 = hash[7]
+          + (rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[t]
+          + (w[t] = (t < 16) ? w[t] : (
+            w[t - 16] + (rrot(w15, 7) ^ rrot(w15, 18) ^ (w15 >>> 3)) +
+            w[t - 7] + (rrot(w2, 17) ^ rrot(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        var t2 = (rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(t1 + t2) | 0].concat(hash);
+        hash[4] = (hash[4] + t1) | 0;
+        hash.pop();
+      }
+      for (var m = 0; m < 8; m++) hash[m] = (hash[m] + oldH[m]) | 0;
+    }
+    for (var n = 0; n < 8; n++) {
+      for (var b = 3; b >= 0; b--) {
+        var byteVal = (hash[n] >> (b * 8)) & 255;
+        result += (byteVal < 16 ? '0' : '') + byteVal.toString(16);
+      }
+    }
+    return result;
+  }
+
   function init() {
     var gate = $('adminLoginGate');
     var main = $('adminMainWrap');
     var pwInput = $('adminPwInput');
-    var expectedPw = String(cfg.ADMIN_PASSWORD || '1130');
+    var expectedPw = String(cfg.ADMIN_PASSWORD || '').trim();
     var expectedHash = String(cfg.ADMIN_PASSWORD_HASH || '').trim().toLowerCase();
 
     function unlock(rawPw) {
@@ -63,14 +192,16 @@
     }
 
     function sha256Hex(str) {
-      if (typeof crypto === 'undefined' || !crypto.subtle || typeof TextEncoder === 'undefined') {
-        return Promise.resolve('');
+      if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+            return ('00' + b.toString(16)).slice(-2);
+          }).join('');
+        }).catch(function () {
+          return sha256Fallback(str);
+        });
       }
-      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
-        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-          return ('00' + b.toString(16)).slice(-2);
-        }).join('');
-      });
+      return Promise.resolve(sha256Fallback(str));
     }
 
     function tryLogin() {
@@ -81,17 +212,17 @@
           unlock(val);
         } else {
           $('adminLoginErr').style.display = 'block';
-          $('adminLoginErr').textContent = '비밀번호가 일치하지 않습니다. (기본값: config.js의 ADMIN_PASSWORD 확인)';
+          $('adminLoginErr').textContent = '비밀번호가 일치하지 않습니다. 담당자에게 문의해 주세요.';
         }
       };
-      if (expectedHash && typeof crypto !== 'undefined' && crypto.subtle) {
+      if (expectedHash) {
         sha256Hex(val).then(function (h) {
-          finishLogin(h === expectedHash || val === expectedPw);
-        }).catch(function () {
-          finishLogin(val === expectedPw);
+          finishLogin(h === expectedHash);
         });
-      } else {
+      } else if (expectedPw) {
         finishLogin(val === expectedPw);
+      } else {
+        finishLogin(false);
       }
     }
 
@@ -180,13 +311,15 @@
     $('loadDemoBtn').addEventListener('click', function () {
       var cnt = Sync.loadDemoDataset();
       refreshAllRecords().then(function () {
-        alert('시연용 샘플 데이터 ' + cnt + '건(버스 48기 전/후 · 화물 12기 · 택시 31기)을 불러왔습니다.\n기수 자동집계, 미제출 번호 감지, 시야 영역별 인지속도 분석을 바로 확인해 보세요.');
+        showAdminToast('시연용 샘플 ' + cnt + '건(버스 48기·화물 12기·택시 31기·일반 7기)을 불러왔습니다.', 'ok');
       });
     });
 
     $('clearDemoBtn').addEventListener('click', function () {
       Sync.clearDemoDataset();
-      refreshAllRecords();
+      refreshAllRecords().then(function () {
+        showAdminToast('시연용 샘플 데이터를 삭제했습니다.', 'info');
+      });
     });
   }
 
@@ -267,8 +400,7 @@
     var excludeTest = $('fltExcludeTest') ? $('fltExcludeTest').checked : true;
 
     var dedupedAll = deduplicateLatestPerPhase(state.records).filter(function (r) {
-      var cNum = parseInt(r.cohortNo, 10);
-      if (excludeTest && cFlt === 'all' && (cNum === 0 || cNum >= 900 || r.isTestMode)) return false;
+      if (excludeTest && cFlt === 'all' && isTestCohortRecord(r)) return false;
       return true;
     });
 
@@ -328,8 +460,10 @@
     $('admKpiCountSub').textContent = '자동 분류 기수 ' + Object.keys(uniqueCohorts).length + '개';
 
     if (preAvgScore !== null && postAvgScore !== null) {
-      var sDiff = postAvgScore - preAvgScore;
-      $('admKpiScore').textContent = preAvgScore.toFixed(1) + ' → ' + postAvgScore.toFixed(1) + '점';
+      var preRounded = Number(preAvgScore.toFixed(1));
+      var postRounded = Number(postAvgScore.toFixed(1));
+      var sDiff = postRounded - preRounded;
+      $('admKpiScore').textContent = preRounded.toFixed(1) + ' → ' + postRounded.toFixed(1) + '점';
       $('admKpiScoreSub').textContent = (sDiff >= 0 ? '▲ +' : '▼ ') + sDiff.toFixed(1) + '점 교육 효과';
     } else {
       var curScore = avgMetric(filtered, function (r) { return r.summary.totalScore; });
@@ -338,8 +472,10 @@
     }
 
     if (preAvgRt !== null && postAvgRt !== null) {
-      var rDiffSec = (preAvgRt - postAvgRt) / 1000;
-      $('admKpiReaction').textContent = (preAvgRt / 1000).toFixed(2) + '초 → ' + (postAvgRt / 1000).toFixed(2) + '초';
+      var preRtRounded = Number((preAvgRt / 1000).toFixed(2));
+      var postRtRounded = Number((postAvgRt / 1000).toFixed(2));
+      var rDiffSec = preRtRounded - postRtRounded;
+      $('admKpiReaction').textContent = preRtRounded.toFixed(2) + '초 → ' + postRtRounded.toFixed(2) + '초';
       $('admKpiReactionSub').textContent = rDiffSec >= 0 ? '⚡ ' + rDiffSec.toFixed(2) + '초 단축' : '지연 ' + Math.abs(rDiffSec).toFixed(2) + '초';
     } else {
       var curRt = avgMetric(filtered, function (r) { return (r.summary && r.summary.reactionHitCount > 0) ? r.summary.avgReactionMs : null; });
@@ -419,8 +555,8 @@
       zHtml +=
         '<div class="zone-bar-row">' +
           '<div class="zone-bar-head">' +
-            '<span>' + meta.label + '</span>' +
-            '<span>탐지율 <strong>' + rate + '%</strong> · 평균 도달 <strong>' + reachStr + '</strong></span>' +
+            '<span>' + escHtml(meta.label) + '</span>' +
+            '<span>탐지율 <strong>' + rate + '%</strong> · 평균 도달 <strong>' + escHtml(reachStr) + '</strong></span>' +
           '</div>' +
           '<div class="zone-bar-bg"><div class="zone-bar-fill" style="width:' + rate + '%; background:' + meta.color + ';"></div></div>' +
         '</div>';
@@ -436,11 +572,11 @@
       stHtml +=
         '<div style="padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; margin-bottom:8px; background:#f8fafc;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-            '<span class="badge ' + b.cls + '">' + b.label + '</span>' +
+            '<span class="badge ' + escHtml(b.cls) + '">' + escHtml(b.label) + '</span>' +
             '<strong>' + b.list.length + '건 (' + pct + '%)</strong>' +
           '</div>' +
           ((sk === 'hasty_error' || sk === 'delayed_miss') && b.list.length
-            ? '<div style="font-size:12px; color:#b91c1c; margin-top:5px;">대상자: ' + sampleNos + '</div>'
+            ? '<div style="font-size:12px; color:#b91c1c; margin-top:5px;">대상자: ' + escHtml(sampleNos) + '</div>'
             : '') +
         '</div>';
     });
@@ -510,16 +646,16 @@
 
       var tr = document.createElement('tr');
       tr.innerHTML =
-        '<td><strong>' + vShort + ' ' + qr.qNo + '번</strong></td>' +
+        '<td><strong>' + escHtml(vShort) + ' ' + qr.qNo + '번</strong></td>' +
         '<td>' + (qr.type === 'reaction' ? '인지반응' : '위치탐색') + '</td>' +
-        '<td style="text-align:left;">' + qr.title + '</td>' +
-        '<td>' + qr.zoneLabel + '</td>' +
+        '<td style="text-align:left;">' + escHtml(qr.title) + '</td>' +
+        '<td>' + escHtml(qr.zoneLabel) + '</td>' +
         '<td>' + qr.runs + '명</td>' +
         '<td><strong>' + hitPct + '%</strong></td>' +
-        '<td>' + avgMs + '</td>' +
+        '<td>' + escHtml(avgMs) + '</td>' +
         '<td>' + (qr.falseCount / qr.runs).toFixed(1) + '회</td>' +
         '<td>' + statusHtml + '</td>' +
-        '<td><button type="button" class="btn-secondary" data-brief-veh="' + qr.vehicleId + '" data-brief-qidx="' + (qr.qNo - 1) + '" style="padding:5px 10px; font-size:12px; border-color:#93c5fd; color:#1d4ed8;">화면 설명</button></td>';
+        '<td><button type="button" class="btn-secondary" data-brief-veh="' + escHtml(qr.vehicleId) + '" data-brief-qidx="' + (qr.qNo - 1) + '" style="padding:5px 10px; font-size:12px; border-color:#93c5fd; color:#1d4ed8;">화면 설명</button></td>';
       var briefBtn = tr.querySelector('[data-brief-veh]');
       if (briefBtn) {
         briefBtn.addEventListener('click', function () {
@@ -555,17 +691,17 @@
       }
       if (missPre.length || missPost.length) {
         missingNotice = '<br>• 📋 <strong>출석번호 기준 미제출 자동 감지 (1~' + maxNo + '번 중):</strong> ' +
-          (missPre.length ? '교육전 미제출 [' + missPre.join(', ') + '] ' : '') +
-          (missPost.length ? '교육후 미제출 [' + missPost.join(', ') + ']' : '');
+          (missPre.length ? '교육전 미제출 [' + escHtml(missPre.join(', ')) + '] ' : '') +
+          (missPost.length ? '교육후 미제출 [' + escHtml(missPost.join(', ')) + ']' : '');
       }
     }
 
     $('cohortDiagnosisBox').className = 'banner warn';
     $('cohortDiagnosisBox').innerHTML =
       '<div>🚨 <strong>선택 집단 핵심 문제점 자동 진단 요약</strong><br>' +
-      '• <strong>가장 많이 놓치는 시야 영역:</strong> ' + (worstZoneName || '-') + ' (탐지율 <strong>' + worstZoneRate + '%</strong>) / ' +
-      '<strong>인지가 가장 느린 영역:</strong> ' + (slowestZoneName || '-') + ' (평균 <strong>' + slowestZoneSec.toFixed(2) + '초</strong>)<br>' +
-      '• <strong>최다 오답 취약 문항:</strong> ' + (topWeakText || '-') +
+      '• <strong>가장 많이 놓치는 시야 영역:</strong> ' + escHtml(worstZoneName || '-') + ' (탐지율 <strong>' + (worstZoneRate <= 100 ? worstZoneRate + '%' : '-') + '</strong>) / ' +
+      '<strong>인지가 가장 느린 영역:</strong> ' + escHtml(slowestZoneName || '-') + (slowestZoneSec > 0 ? ' (평균 <strong>' + slowestZoneSec.toFixed(2) + '초</strong>)' : ' (-)') + '<br>' +
+      '• <strong>최다 오답 취약 문항:</strong> ' + escHtml(topWeakText || '-') +
       missingNotice + '</div>';
   }
 
@@ -576,13 +712,24 @@
     $('stuFltCohort').addEventListener('change', renderStudentsTable);
     $('stuFltRiskOnly').addEventListener('change', renderStudentsTable);
     $('stuSearchNo').addEventListener('input', renderStudentsTable);
+    if ($('stuFltExcludeTest')) {
+      $('stuFltExcludeTest').addEventListener('change', renderStudentsTable);
+    }
     $('exportCsvBtn').addEventListener('click', exportStudentsCsv);
     $('closeModalBtn').addEventListener('click', function () {
       $('studentDetailModal').classList.remove('open');
     });
     if ($('printStudentReportBtn')) {
       $('printStudentReportBtn').addEventListener('click', function () {
-        window.print();
+        document.body.classList.add('printing-student-report');
+        var cleanup = function () {
+          document.body.classList.remove('printing-student-report');
+        };
+        window.addEventListener('afterprint', cleanup, { once: true });
+        setTimeout(function () {
+          window.print();
+          setTimeout(cleanup, 600);
+        }, 60);
       });
     }
   }
@@ -591,10 +738,12 @@
     var cFlt = $('stuFltCohort').value;
     var riskOnly = $('stuFltRiskOnly').value === 'risk';
     var qNoStr = Sync.normalizeNumberInput($('stuSearchNo').value);
+    var excludeTest = $('stuFltExcludeTest') ? $('stuFltExcludeTest').checked : true;
 
     // (cohortKey + studentNo) 단위로 최신 교육전/교육후 자동 페어링 (이전 중복 제출 덮어쓰기 방지!)
     var pairMap = {};
     deduplicateLatestPerPhase(state.records).forEach(function (r) {
+      if (excludeTest && cFlt === 'all' && isTestCohortRecord(r)) return;
       if (cFlt !== 'all' && r.cohortKey !== cFlt) return;
       if (qNoStr && String(r.studentNo) !== qNoStr) return;
       var pk = r.cohortKey + '__' + r.studentNo;
@@ -666,15 +815,15 @@
 
       var tr = document.createElement('tr');
       tr.innerHTML =
-        '<td><strong>' + row.cohortLabel + '</strong></td>' +
-        '<td><strong style="color:#1d4ed8;">' + stuCode + '</strong></td>' +
-        '<td>' + row.eduDate + '</td>' +
-        '<td>' + row.ageGroup + '</td>' +
+        '<td><strong>' + escHtml(row.cohortLabel) + '</strong></td>' +
+        '<td><strong style="color:#1d4ed8;">' + escHtml(stuCode) + '</strong></td>' +
+        '<td>' + escHtml(row.eduDate) + '</td>' +
+        '<td>' + escHtml(row.ageGroup) + '</td>' +
         '<td>' + preTxt + '</td>' +
         '<td>' + postTxt + '</td>' +
         '<td>' + diffHtml + '</td>' +
-        '<td>' + row.weakZoneText + '</td>' +
-        '<td><span class="badge ' + row.latestStyle.cls + '">' + row.latestStyle.label + '</span></td>' +
+        '<td>' + escHtml(row.weakZoneText) + '</td>' +
+        '<td><span class="badge ' + escHtml(row.latestStyle.cls) + '">' + escHtml(row.latestStyle.label) + '</span></td>' +
         '<td><button type="button" class="btn-primary" style="width:auto;padding:6px 12px;font-size:12px;">📊 정밀 분석</button></td>';
 
       tr.querySelector('button').addEventListener('click', function () {
@@ -700,7 +849,7 @@
       });
 
       var topControls =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+        '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
           '<div style="display:flex;gap:6px;">' +
             (pairRow.post
               ? '<button type="button" data-view-phase="post" class="' + (activePhase === 'post' ? 'admin-tab active' : 'admin-tab') + '" style="padding:8px 14px;font-size:13px;">🟩 교육 후 종합 (전·후 비교 그래프)</button>'
@@ -710,7 +859,7 @@
               : '') +
           '</div>' +
           (targetRec
-            ? '<button type="button" class="btn-danger" data-del-id="' + targetRec.submissionId + '" style="padding:7px 12px;font-size:12px;">🗑️ 현재 보고 있는 기록 삭제</button>'
+            ? '<button type="button" class="btn-danger" data-del-id="' + escHtml(targetRec.submissionId) + '" style="padding:7px 12px;font-size:12px;">🗑️ 현재 보고 있는 기록 삭제</button>'
             : '') +
         '</div>';
 
@@ -730,10 +879,12 @@
       Array.prototype.forEach.call(body.querySelectorAll('[data-del-id]'), function (btn) {
         btn.addEventListener('click', function () {
           var subId = btn.getAttribute('data-del-id');
-          if (!confirm('오입력 또는 테스트 기록을 삭제하시겠습니까?')) return;
-          Sync.deleteRecordById(subId).then(function () {
-            $('studentDetailModal').classList.remove('open');
-            refreshAllRecords();
+          armDoubleClickConfirm(btn, '정말 삭제하시겠습니까? (다시 클릭)', function () {
+            Sync.deleteRecordById(subId).then(function () {
+              $('studentDetailModal').classList.remove('open');
+              showAdminToast('선택한 훈련 기록을 삭제했습니다.', 'ok');
+              refreshAllRecords();
+            });
           });
         });
       });
@@ -745,7 +896,7 @@
 
   function exportStudentsCsv() {
     if (!state.studentPairRows.length) {
-      alert('내보낼 교육생 데이터가 없습니다.');
+      showAdminToast('내보낼 교육생 데이터가 없습니다.', 'warn');
       return;
     }
     var headers = [
@@ -782,10 +933,13 @@
     });
 
     var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = '화성센터_위험예측훈련_분석결과_' + new Date().toISOString().slice(0, 10) + '.csv';
     a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    showAdminToast('CSV 파일을 다운로드했습니다. (' + state.studentPairRows.length + '명)', 'ok');
   }
 
   /* ------------------------------------------------------------------
@@ -805,11 +959,14 @@
     $('copyQrUrlBtn').addEventListener('click', function () {
       var input = $('qrTargetUrlInput');
       input.select();
-      if (navigator.clipboard) navigator.clipboard.writeText(input.value);
-      alert('접속 링크가 복사되었습니다!');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).catch(function () {});
+      }
+      showAdminToast('접속 링크가 클립보드에 복사되었습니다.', 'ok');
     });
 
     $('printPosterBtn').addEventListener('click', function () {
+      document.body.classList.remove('printing-cohort-report', 'printing-student-report');
       window.print();
     });
 
@@ -822,9 +979,10 @@
   }
 
   function updateQrPreview() {
-    var base = window.location.href.split('?')[0].split('#')[0].replace(/admin\.html$/i, 'index.html');
-    if (!/index\.html$/i.test(base) && base.slice(-1) !== '/') {
-      base += '/index.html';
+    var base = window.location.href.split('?')[0].split('#')[0]
+      .replace(/\/admin(\.html)?\/?$/i, '/index.html');
+    if (!/index\.html$/i.test(base)) {
+      base = base.replace(/\/?$/, '/index.html');
     }
     var mode = $('qrModeSelect').value;
     var v = $('qrVehicleSelect').value;
@@ -838,8 +996,14 @@
     if (mode === 'preset') {
       finalUrl = base + '?vehicle=' + encodeURIComponent(v) + '&date=' + encodeURIComponent(qDate) + '&year=' + year + '&cohort=' + c + '&phase=' + p + '&lock=1';
       $('posterSubBadge').textContent = Sync.formatCohortLabel(year, v, c) + ' · ' + qDate + ' · ' + (p === 'pre' ? '교육 전 사전진단' : '교육 후 향상측정');
+      if ($('posterStep3Text')) {
+        $('posterStep3Text').innerHTML = '본인의 <strong>출석번호와 나이</strong>를 입력하고 10문항 훈련을 진행합니다.';
+      }
     } else {
-      $('posterSubBadge').textContent = '전 차종 통합 상시 입장용 QR (일자·기수·번호 입력)';
+      $('posterSubBadge').textContent = '전 차종 통합 상시 입장용 QR (차종·기수·번호·나이 입력)';
+      if ($('posterStep3Text')) {
+        $('posterStep3Text').innerHTML = '<strong>차종·기수·출석번호·나이</strong>를 입력하고 10문항 훈련을 진행합니다.';
+      }
     }
 
     $('qrTargetUrlInput').value = finalUrl;
@@ -887,10 +1051,12 @@
 
   function startBriefingLoop() {
     stopBriefingLoop();
+    var initQ = getBriefingQuestion();
+    if (!initQ || initQ.type !== 'reaction' || !state.brief.playing) return;
     state.brief.lastTick = performance.now();
     function step(now) {
       var tabEl = $('tabBriefing');
-      if (!tabEl || tabEl.style.display === 'none') {
+      if (!tabEl || tabEl.style.display === 'none' || !state.brief.playing) {
         stopBriefingLoop();
         return;
       }
@@ -898,24 +1064,32 @@
       state.brief.lastTick = now;
 
       var q = getBriefingQuestion();
-      if (q) {
-        var maxS = getBriefMaxSec(q);
-        // 정지 사진(위치탐색)은 절대 시간이 흐르지 않도록 고정!
-        if (q.type === 'hotspot') {
-          state.brief.playing = false;
-          state.brief.elapsedSec = 0;
-        } else if (state.brief.playing) {
-          var nextT = state.brief.elapsedSec + dt;
-          if (nextT >= maxS) {
-            state.brief.elapsedSec = maxS;
-            state.brief.playing = false;
-          } else {
-            state.brief.elapsedSec = nextT;
-          }
+      if (!q || q.type !== 'reaction') {
+        state.brief.playing = false;
+        stopBriefingLoop();
+        return;
+      }
+      var maxS = getBriefMaxSec(q);
+      var prevT = state.brief.elapsedSec;
+      var nextT = prevT + dt;
+      var onset = Number(q.onsetSec || 1.75);
+      if (!state.brief.onsetCuePlayed && prevT < onset && nextT >= onset) {
+        state.brief.onsetCuePlayed = true;
+        if (window.SoundFX && window.SoundFX.playWarningBeep) {
+          window.SoundFX.playWarningBeep();
         }
+      }
+      if (nextT >= maxS) {
+        state.brief.elapsedSec = maxS;
+        state.brief.playing = false;
         updateBriefSliderUI(maxS, q);
         drawBriefingFrame(q);
+        stopBriefingLoop();
+        return;
       }
+      state.brief.elapsedSec = nextT;
+      updateBriefSliderUI(maxS, q);
+      drawBriefingFrame(q);
       state.brief.rafId = requestAnimationFrame(step);
     }
     state.brief.rafId = requestAnimationFrame(step);
@@ -958,6 +1132,7 @@
       elapsedSec: state.brief.elapsedSec,
       effectiveOnsetSec: q.onsetSec || 1.75,
       paused: q.type === 'hotspot' ? true : !state.brief.playing,
+      allowPlayWhileReveal: true,
       braking: false,
       crashed: false,
       simulateAccident: false,
@@ -1018,6 +1193,7 @@
       Scene.resetVideoToStart(vUrl);
     }
     state.brief.elapsedSec = 0;
+    state.brief.onsetCuePlayed = false;
     state.brief.braking = false;
     state.brief.crashed = false;
     state.brief.simulateAccident = false;
@@ -1028,6 +1204,8 @@
     if ($('briefLiveFeedbackToast')) $('briefLiveFeedbackToast').style.display = 'none';
     updateBriefSliderUI(getBriefMaxSec(q), q);
     drawBriefingFrame(q);
+    if (state.brief.playing) startBriefingLoop();
+    else stopBriefingLoop();
   }
 
   function renderBriefingDetail(resetTime) {
@@ -1061,14 +1239,18 @@
       promptBox.innerHTML =
         '<div style="font-size:13px; font-weight:900; color:#1e3a8a; margin-bottom:6px;">교수 설명 가이드 (강의 멘트)</div>' +
         '<div style="font-size:14px; line-height:1.55; color:#1e293b;">' +
-          (sitLine ? '<div><strong>1. 상황 설명:</strong> ' + sitLine + '</div>' : '') +
-          (cueLine ? '<div style="margin-top:3px;"><strong>2. 시선 포인트:</strong> ' + cueLine + '</div>' : '') +
-          (tipLine ? '<div style="margin-top:3px;"><strong>3. 교육 핵심:</strong> ' + tipLine + '</div>' : '') +
+          (sitLine ? '<div><strong>1. 상황 설명:</strong> ' + escHtml(sitLine) + '</div>' : '') +
+          (cueLine ? '<div style="margin-top:3px;"><strong>2. 시선 포인트:</strong> ' + escHtml(cueLine) + '</div>' : '') +
+          (tipLine ? '<div style="margin-top:3px;"><strong>3. 교육 핵심:</strong> ' + escHtml(tipLine) + '</div>' : '') +
         '</div>';
     }
 
     updateBriefSliderUI(getBriefMaxSec(q), q);
-    startBriefingLoop();
+    if (state.brief.playing && q.type === 'reaction') startBriefingLoop();
+    else {
+      stopBriefingLoop();
+      drawBriefingFrame(q);
+    }
   }
 
   function bindBriefingEvents() {
@@ -1103,6 +1285,7 @@
       $('briefPlayPauseBtn').addEventListener('click', function () {
         var q = getBriefingQuestion();
         if (!q || q.type !== 'reaction') return;
+        if (window.SoundFX && window.SoundFX.unlock) window.SoundFX.unlock();
         var maxS = getBriefMaxSec(q);
         if (!state.brief.playing && state.brief.elapsedSec >= maxS - 0.12) {
           restartBriefingMedia(true);
@@ -1111,12 +1294,15 @@
         state.brief.playing = !state.brief.playing;
         updateBriefSliderUI(maxS, q);
         drawBriefingFrame(q);
+        if (state.brief.playing) startBriefingLoop();
+        else stopBriefingLoop();
       });
     }
 
     if ($('briefRestartBtn')) {
       $('briefRestartBtn').addEventListener('click', function () {
         var q = getBriefingQuestion();
+        if (window.SoundFX && window.SoundFX.unlock) window.SoundFX.unlock();
         restartBriefingMedia(q && q.type === 'reaction');
       });
     }
@@ -1126,7 +1312,9 @@
         var q = getBriefingQuestion();
         if (!q || q.type === 'hotspot') return;
         state.brief.playing = false;
+        stopBriefingLoop();
         state.brief.elapsedSec = Number($('briefTimeRange').value) || 0;
+        state.brief.onsetCuePlayed = state.brief.elapsedSec >= Number(q.onsetSec || 1.75);
         updateBriefSliderUI(getBriefMaxSec(q), q);
         drawBriefingFrame(q);
       });
@@ -1135,6 +1323,9 @@
     $('briefToggleAnswerBtn').addEventListener('click', function () {
       state.brief.reveal = !state.brief.reveal;
       $('briefToggleAnswerBtn').textContent = state.brief.reveal ? '위험 위치 숨기기' : '위험 위치 표시';
+      if (state.brief.reveal && window.SoundFX && window.SoundFX.playWarningBeep) {
+        window.SoundFX.playWarningBeep();
+      }
       drawBriefingFrame(getBriefingQuestion());
     });
 
@@ -1200,6 +1391,7 @@
       var toast = $('briefLiveFeedbackToast');
 
       if (q.type === 'reaction') {
+        if (window.SoundFX && window.SoundFX.unlock) window.SoundFX.unlock();
         var maxS = getBriefMaxSec(q);
         if (!state.brief.playing && state.brief.elapsedSec >= maxS - 0.12) {
           restartBriefingMedia(true);
@@ -1207,6 +1399,8 @@
           state.brief.playing = !state.brief.playing;
           updateBriefSliderUI(maxS, q);
           drawBriefingFrame(q);
+          if (state.brief.playing) startBriefingLoop();
+          else stopBriefingLoop();
         }
       } else {
         for (var i = 0; i < state.brief.clicks.length; i++) {
@@ -1227,11 +1421,14 @@
           if (d <= 0.115 && d < bestD) { bestD = d; matchedHz = hz; }
         });
         state.brief.clicks.push({ x: nx, y: ny, matchedHazardId: matchedHz ? matchedHz.id : null });
+        if (matchedHz && window.SoundFX && window.SoundFX.playWarningBeep) {
+          window.SoundFX.playWarningBeep();
+        }
         if (toast) {
           toast.style.display = 'block';
           toast.className = matchedHz ? 'banner ok' : 'banner warn';
           toast.innerHTML = matchedHz
-            ? '<strong>인지 확인 (' + state.brief.clicks.length + '번):</strong> ' + matchedHz.label
+            ? '<strong>인지 확인 (' + state.brief.clicks.length + '번):</strong> ' + escHtml(matchedHz.label)
             : '<strong>위치 표시됨 (' + state.brief.clicks.length + '번):</strong> 위험 위치가 맞는지 다시 확인해 보세요.';
         }
         drawBriefingFrame(q);
@@ -1240,14 +1437,14 @@
   }
 
   /* ------------------------------------------------------------------
-   * TAB 4: 문항 비주얼 편집기 & 클라우드 설정 배포
+   * TAB 5: 문항 비주얼 편집기 & 클라우드 설정 배포
    * ------------------------------------------------------------------ */
   function populateSettingsForm() {
     var s = state.settings;
     $('cfgApiUrlInput').value = Sync.isCloudConfigured() ? Sync.getApiUrl() : '';
-    $('setReactionSec').value = s.reactionDurationSec || 8;
+    $('setReactionSec').value = s.reactionDurationSec || 5.6;
     $('setHotspotSec').value = s.hotspotTimeLimitSec || 25;
-    $('setMaxEarly').value = s.maxEarlyClicksAllowed ?? 1;
+    $('setMaxEarly').value = s.maxEarlyClicksAllowed ?? 2;
     $('setExtraClicks').value = s.extraHotspotClicksAllowed ?? 1;
     $('setFbPre').value = String(!!s.showFeedbackOnPre);
     $('setFbPost').value = String(!!s.showFeedbackOnPost);
@@ -1255,13 +1452,13 @@
 
   function collectSettingsFromForm() {
     return {
-      reactionDurationSec: Number($('setReactionSec').value) || 8,
+      reactionDurationSec: Number($('setReactionSec').value) || 5.6,
       hotspotTimeLimitSec: Number($('setHotspotSec').value) || 25,
       maxEarlyClicksAllowed: Number($('setMaxEarly').value || 0),
       extraHotspotClicksAllowed: Number($('setExtraClicks').value || 0),
       showFeedbackOnPre: $('setFbPre').value === 'true',
       showFeedbackOnPost: $('setFbPost').value === 'true',
-      requireAgeGroup: true
+      requireAgeGroup: state.settings.requireAgeGroup !== false
     };
   }
 
@@ -1284,7 +1481,7 @@
         .then(function (data) {
           if (data && data.ok) {
             banner.className = 'banner ok';
-            banner.innerHTML = '✅ <strong>서버 연결 성공!</strong> 연결된 시트: <strong>' + data.spreadsheetTitle + '</strong> (누적 기록 ' + data.totalRecords + '건)';
+            banner.innerHTML = '✅ <strong>서버 연결 성공!</strong> 연결된 시트: <strong>' + escHtml(data.spreadsheetTitle) + '</strong> (누적 기록 ' + Number(data.totalRecords || 0) + '건)';
             refreshAllRecords();
           } else {
             throw new Error((data && data.error) || '응답 오류');
@@ -1302,34 +1499,44 @@
         Sync.setApiUrlOverride(urlVal);
       }
       state.settings = collectSettingsFromForm();
+      var cleaned = stripEphemeralBlobUrls(state.bank);
       var banner = $('serverDiagBanner');
       banner.style.display = 'block';
       banner.className = 'banner info';
       banner.textContent = '⏳ 문항과 설정을 저장하는 중입니다...';
 
-      Sync.pushConfigToCloud(state.bank, state.settings).then(function (res) {
+      Sync.pushConfigToCloud(cleaned.bank, state.settings).then(function (res) {
+        var blobNote = cleaned.strippedCount > 0
+          ? ' (주의: 로컬 미리보기용 영상 ' + cleaned.strippedCount + '건은 영구 저장 대상에서 제외되었습니다.)'
+          : '';
         if (res && res.ok) {
           banner.className = 'banner ok';
-          banner.textContent = '✅ 중앙 서버(Google Sheets) 및 로컬에 저장 완료! 이제 QR로 접속하는 모든 교육생 스마트폰에 변경된 문항·설정이 즉시 적용됩니다.';
+          banner.textContent = '✅ 중앙 서버(Google Sheets) 및 로컬에 저장 완료! 이제 QR로 접속하는 모든 교육생 스마트폰에 변경된 문항·설정이 즉시 적용됩니다.' + blobNote;
         } else {
           banner.className = 'banner ok';
-          banner.textContent = '✅ 현재 브라우저에 저장되었습니다! (전 교육생 스마트폰 공통 적용을 원하시면 Google Apps Script URL을 연결하거나 questions.json을 다운로드해 GitHub에 반영하세요.)';
+          banner.textContent = '✅ 현재 브라우저에 저장되었습니다! (전 교육생 스마트폰 공통 적용을 원하시면 Google Apps Script URL을 연결하거나 questions.json을 다운로드해 서버에 반영하세요.)' + blobNote;
         }
+        showAdminToast('문항 및 환경 설정을 저장했습니다.', 'ok');
       });
     });
 
     $('downloadJsonBtn').addEventListener('click', function () {
-      var blob = new Blob([JSON.stringify(state.bank, null, 2)], { type: 'application/json;charset=utf-8;' });
+      var cleaned = stripEphemeralBlobUrls(state.bank);
+      var blob = new Blob([JSON.stringify(cleaned.bank, null, 2)], { type: 'application/json;charset=utf-8;' });
+      var dlUrl = URL.createObjectURL(blob);
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = dlUrl;
       a.download = 'questions.json';
       a.click();
+      setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
+      showAdminToast('questions.json 백업 파일을 다운로드했습니다.', 'ok');
     });
 
     $('resetDefaultBankBtn').addEventListener('click', function () {
-      if (!confirm('수정한 문항과 설정을 초기 기본 40문항 상태로 복원하시겠습니까?')) return;
-      Sync.resetLocalCustomization();
-      location.reload();
+      armDoubleClickConfirm($('resetDefaultBankBtn'), '정말 초기 40문항으로 복원? (다시 클릭)', function () {
+        Sync.resetLocalCustomization();
+        location.reload();
+      });
     });
 
     $('editorVehicleSelect').addEventListener('change', function () {
@@ -1339,6 +1546,15 @@
       renderEditorQuestionList();
       renderEditorDetail();
     });
+
+    if ($('editorFormSelect')) {
+      $('editorFormSelect').addEventListener('change', function () {
+        state.edForm = $('editorFormSelect').value || 'pre';
+        state.edHotspotIdx = 0;
+        renderEditorQuestionList();
+        renderEditorDetail();
+      });
+    }
 
     // 필터/모달 이벤트 바인딩 (실시간 관제 & 기수 PDF 보고서 포함)
     if ($('liveExpectedCount')) {
@@ -1357,8 +1573,8 @@
           $('liveMonitorToggleBtn').style.color = '#15803d';
           var runLivePoll = function () {
             if (typeof document !== 'undefined' && document.hidden) return;
-            var selCohort = $('fltCohort') ? $('fltCohort').value : 'ALL';
-            refreshAllRecords(selCohort && selCohort !== 'ALL' ? { cohortKey: selCohort } : undefined);
+            var selCohort = $('fltCohort') ? $('fltCohort').value : 'all';
+            refreshAllRecords(selCohort && selCohort.toUpperCase() !== 'ALL' ? { cohortKey: selCohort } : undefined);
           };
           runLivePoll();
           state.livePollTimer = setInterval(runLivePoll, 15000);
@@ -1379,12 +1595,15 @@
     }
     if ($('execCohortPrintBtn')) {
       $('execCohortPrintBtn').addEventListener('click', function () {
+        document.body.classList.remove('printing-student-report');
         document.body.classList.add('printing-cohort-report');
+        var cleanup = function () {
+          document.body.classList.remove('printing-cohort-report');
+        };
+        window.addEventListener('afterprint', cleanup, { once: true });
         setTimeout(function () {
           window.print();
-          setTimeout(function () {
-            document.body.classList.remove('printing-cohort-report');
-          }, 500);
+          setTimeout(cleanup, 600);
         }, 60);
       });
     }
@@ -1465,8 +1684,11 @@
       var q = getCurrentEditQuestion();
       if (q) {
         delete q.customImageUrl;
+        delete q.imageUrl;
+        if (q.media) delete q.media.imageUrl;
         $('edImageFile').value = '';
         redrawEditorCanvas();
+        showAdminToast('기본 시뮬레이션 화면으로 복원했습니다.', 'info');
       }
     });
 
@@ -1479,6 +1701,7 @@
         var blobUrl = URL.createObjectURL(file);
         q.media = Object.assign({}, q.media || {}, { type: 'video', videoUrl: blobUrl });
         if ($('edVideoUrl')) $('edVideoUrl').value = blobUrl;
+        showAdminToast('로컬 MP4 미리보기가 연결되었습니다. (브라우저 새로고침 시 초기화되므로 영구 적용은 ./videos/ 경로 또는 웹 URL을 사용하세요.)', 'warn');
         if (Scene.preloadVideo) {
           var vRec = Scene.preloadVideo(blobUrl);
           if (vRec && vRec.el) {
@@ -1498,6 +1721,7 @@
           if ($('edVideoUrl')) $('edVideoUrl').value = '';
           if ($('edVideoLocalFile')) $('edVideoLocalFile').value = '';
           redrawEditorCanvas();
+          showAdminToast('영상을 해제했습니다.', 'info');
         }
       });
     }
@@ -1512,9 +1736,28 @@
     if (!grid || !meta) return;
     var expected = Math.max(5, Math.min(60, parseInt(($('liveExpectedCount') && $('liveExpectedCount').value) || '36', 10) || 36));
 
+    // 여러 기수가 동시에 선택된 경우 서로 다른 기수의 1번 교육생이 합쳐지지 않도록 대표(최다) 기수 1개 기준으로 표시
+    var cohortGroups = {};
+    (cohortRecords || []).forEach(function (r) {
+      var ck = r.cohortKey || 'default';
+      if (!cohortGroups[ck]) cohortGroups[ck] = { label: r.cohortLabel || ck, list: [] };
+      cohortGroups[ck].list.push(r);
+    });
+    var groupKeys = Object.keys(cohortGroups);
+    var scopedRecords = cohortRecords || [];
+    var scopePrefix = '';
+    if (groupKeys.length > 1) {
+      groupKeys.sort(function (a, b) { return cohortGroups[b].list.length - cohortGroups[a].list.length; });
+      var primary = cohortGroups[groupKeys[0]];
+      scopedRecords = primary.list;
+      scopePrefix = '<strong style="color:#0369a1;">[' + escHtml(primary.label) + ' 기준 · 전체 조회 시 대표 기수 표시]</strong> ';
+    } else if (groupKeys.length === 1) {
+      scopePrefix = '<strong style="color:#0f172a;">[' + escHtml(cohortGroups[groupKeys[0]].label) + ']</strong> ';
+    }
+
     var byNo = {};
     var maxSeenNo = 0;
-    (cohortRecords || []).forEach(function (r) {
+    scopedRecords.forEach(function (r) {
       var n = parseInt(r.studentNo, 10);
       if (!n || n <= 0) return;
       if (n > maxSeenNo) maxSeenNo = n;
@@ -1538,7 +1781,7 @@
     }
     grid.innerHTML = html;
     var nowTime = new Date().toTimeString().slice(0, 8);
-    meta.innerHTML = '정원 <strong>' + limit + '명</strong> 기준 · 전·후 완료 <strong style="color:#15803d;">' + cntBoth + '명</strong> · 사전만 완료 <strong style="color:#1d4ed8;">' + cntPreOnly + '명</strong> · 사후만 완료 <strong style="color:#0f766e;">' + cntPostOnly + '명</strong> · 미제출 <strong style="color:#b91c1c;">' + cntNone + '명</strong> (갱신 ' + nowTime + ')';
+    meta.innerHTML = scopePrefix + '정원 <strong>' + limit + '명</strong> 기준 · 전·후 완료 <strong style="color:#15803d;">' + cntBoth + '명</strong> · 사전만 완료 <strong style="color:#1d4ed8;">' + cntPreOnly + '명</strong> · 사후만 완료 <strong style="color:#0f766e;">' + cntPostOnly + '명</strong> · 미제출 <strong style="color:#b91c1c;">' + cntNone + '명</strong> (갱신 ' + nowTime + ')';
   }
 
   /**
@@ -1568,7 +1811,10 @@
     var preAnt = avgOf(preList, function (r) { return r.summary && typeof r.summary.scoringPointsTotal === 'number' ? r.summary.scoringPointsTotal : null; });
     var postAnt = avgOf(postList, function (r) { return r.summary && typeof r.summary.scoringPointsTotal === 'number' ? r.summary.scoringPointsTotal : null; });
 
-    var cohortTitle = cFlt !== 'all' ? cFlt : (vFlt !== 'all' ? Sync.getVehicleMeta(vFlt).name + ' 전체 기수' : '전 차종 통합 기수');
+    var matchedCohortRec = cFlt !== 'all' ? deduped.find(function (r) { return r.cohortKey === cFlt; }) : null;
+    var cohortTitle = cFlt !== 'all'
+      ? ((matchedCohortRec && matchedCohortRec.cohortLabel) || cFlt)
+      : (vFlt !== 'all' ? Sync.getVehicleMeta(vFlt).name + ' 전체 기수' : '전 차종 통합 기수');
     var todayStr = Sync.getTodayIso();
 
     // 연령대별 집계
@@ -1581,7 +1827,7 @@
     var ageRowsHtml = Object.keys(ageBuckets).sort().map(function (ag) {
       var p1 = ageBuckets[ag].pre.length ? (ageBuckets[ag].pre.reduce(function (a, b) { return a + b; }, 0) / ageBuckets[ag].pre.length).toFixed(1) + '점 (' + ageBuckets[ag].pre.length + '명)' : '-';
       var p2 = ageBuckets[ag].post.length ? (ageBuckets[ag].post.reduce(function (a, b) { return a + b; }, 0) / ageBuckets[ag].post.length).toFixed(1) + '점 (' + ageBuckets[ag].post.length + '명)' : '-';
-      return '<tr><td><strong>' + ag + '</strong></td><td>' + p1 + '</td><td>' + p2 + '</td></tr>';
+      return '<tr><td><strong>' + escHtml(ag) + '</strong></td><td>' + p1 + '</td><td>' + p2 + '</td></tr>';
     }).join('');
 
     // 취약 문항 TOP 3 추출
@@ -1600,7 +1846,7 @@
 
     var weakHtml = weakTop3.length
       ? weakTop3.map(function (w, idx) {
-          return '<li style="margin-bottom:5px;"><strong>' + (idx + 1) + '위:</strong> ' + w.label + ' — 평균 인지율 <strong style="color:#b91c1c;">' + w.pct + '%</strong> (' + w.n + '명)</li>';
+          return '<li style="margin-bottom:5px;"><strong>' + (idx + 1) + '위:</strong> ' + escHtml(w.label) + ' — 평균 인지율 <strong style="color:#b91c1c;">' + w.pct + '%</strong> (' + w.n + '명)</li>';
         }).join('')
       : '<li>데이터가 없습니다.</li>';
 
@@ -1612,8 +1858,8 @@
             '<h2 style="margin:3px 0 0; font-size:22px; font-weight:900;">위험예측훈련 기수 종합 결과보고서</h2>' +
           '</div>' +
           '<div style="text-align:right; font-size:12.5px; color:#475569;">' +
-            '<div><strong>대상 기수:</strong> ' + cohortTitle + '</div>' +
-            '<div><strong>출력 일자:</strong> ' + todayStr + '</div>' +
+            '<div><strong>대상 기수:</strong> ' + escHtml(cohortTitle) + '</div>' +
+            '<div><strong>출력 일자:</strong> ' + escHtml(todayStr) + '</div>' +
           '</div>' +
         '</div>' +
         '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px;">' +
@@ -1644,31 +1890,63 @@
           '<tbody>' + (ageRowsHtml || '<tr><td colspan="3">집계된 데이터가 없습니다.</td></tr>') + '</tbody>' +
         '</table>' +
         '<div style="font-size:12px; color:#64748b; text-align:right; border-top:1px solid #e2e8f0; padding-top:8px;">' +
-          '본 보고서는 TS 화성교통안전체험교육센터 위험예측훈련 시스템(HPT v15.0 · Part 1 동적 반응 / Part 2 위험 탐색 분리 집계)에서 자동 생성되었습니다.' +
+          '본 보고서는 TS 화성교통안전체험교육센터 위험예측훈련 시스템(HPT v' + escHtml(cfg.VERSION || '15.2.0') + ' · Part 1 동적 반응 / Part 2 위험 탐색 분리 집계)에서 자동 생성되었습니다.' +
         '</div>' +
       '</div>';
 
     $('cohortReportModal').classList.add('open');
   }
 
-  function getCurrentEditQuestion() {
+  function getCurrentRawQuestion() {
     var list = (state.bank.vehicles && state.bank.vehicles[state.edVehicle]) || [];
     return list[state.edQIdx] || null;
+  }
+
+  function getCurrentEditQuestion() {
+    var base = getCurrentRawQuestion();
+    if (!base) return null;
+    if (state.edForm === 'post') {
+      if (!base.postVariant || typeof base.postVariant !== 'object') {
+        base.postVariant = {
+          title: base.title || '',
+          env: JSON.parse(JSON.stringify(base.env || { weather: 'day', speedKmh: 40 })),
+          situation: base.situation || '',
+          precursor: base.precursor || '',
+          explanation: base.explanation || ''
+        };
+        if (base.type === 'reaction') {
+          base.postVariant.onsetSec = base.onsetSec || 1.5;
+          base.postVariant.cueActor = JSON.parse(JSON.stringify(base.cueActor || { kind: 'ped_phone', preX: 0.5, preY: 0.55, postX: 0.5, postY: 0.55, label: base.title || '' }));
+        } else {
+          base.postVariant.hazards = JSON.parse(JSON.stringify(base.hazards || []));
+        }
+      }
+      var pv = base.postVariant;
+      if (!pv.type) pv.type = base.type;
+      if (pv.no == null) pv.no = base.no;
+      if (!pv.hazardZone && base.hazardZone) pv.hazardZone = base.hazardZone;
+      return pv;
+    }
+    return base;
   }
 
   function renderEditorQuestionList() {
     var wrap = $('editorQuestionList');
     wrap.innerHTML = '';
     var list = (state.bank.vehicles && state.bank.vehicles[state.edVehicle]) || [];
-    list.forEach(function (q, idx) {
+    list.forEach(function (rawQ, idx) {
+      var q = state.edForm === 'post' && Sync.resolveQuestionForPhase
+        ? Sync.resolveQuestionForPhase(rawQ, 'post')
+        : rawQ;
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'q-list-item' + (idx === state.edQIdx ? ' active' : '');
       btn.innerHTML =
-        '<div style="font-size:12px;font-weight:800;color:' + (q.type === 'reaction' ? '#b45309' : '#6d28d9') + ';">' +
-          q.no + '번 · ' + (q.type === 'reaction' ? '⚡ 인지반응' : '🎯 위치탐색 (' + (q.hazards || []).length + '곳)') +
+        '<div style="font-size:12px;font-weight:800;color:' + (rawQ.type === 'reaction' ? '#b45309' : '#6d28d9') + ';">' +
+          rawQ.no + '번 · ' + (state.edForm === 'post' ? '[Form B] ' : '[Form A] ') +
+          (rawQ.type === 'reaction' ? '⚡ 인지반응' : '🎯 위치탐색 (' + (q.hazards || []).length + '곳)') +
         '</div>' +
-        '<div style="font-size:13px;font-weight:700;margin-top:2px;">' + q.title + '</div>';
+        '<div style="font-size:13px;font-weight:700;margin-top:2px;">' + escHtml(q.title) + '</div>';
       btn.addEventListener('click', function () {
         state.edQIdx = idx;
         state.edHotspotIdx = 0;
@@ -1680,28 +1958,29 @@
   }
 
   function renderEditorDetail() {
+    var rawQ = getCurrentRawQuestion();
     var q = getCurrentEditQuestion();
-    if (!q) return;
+    if (!q || !rawQ) return;
 
-    $('edTitle').value = q.title || '';
-    $('edWeather').value = (q.env && q.env.weather) || 'day';
-    $('edSpeed').value = (q.env && q.env.speedKmh) || 40;
+    $('edTitle').value = q.title || rawQ.title || '';
+    $('edWeather').value = (q.env && q.env.weather) || (rawQ.env && rawQ.env.weather) || 'day';
+    $('edSpeed').value = (q.env && q.env.speedKmh) || (rawQ.env && rawQ.env.speedKmh) || 40;
     if ($('edVideoUrl')) $('edVideoUrl').value = (q.media && q.media.videoUrl) || q.videoUrl || '';
-    if ($('edSituation')) $('edSituation').value = q.situation || '';
-    if ($('edPrecursor')) $('edPrecursor').value = q.precursor || '';
-    $('edExplanation').value = q.explanation || '';
+    if ($('edSituation')) $('edSituation').value = q.situation || rawQ.situation || '';
+    if ($('edPrecursor')) $('edPrecursor').value = q.precursor || rawQ.precursor || '';
+    $('edExplanation').value = q.explanation || rawQ.explanation || '';
 
-    if (q.type === 'reaction') {
+    if (rawQ.type === 'reaction') {
       $('edReactionFields').style.display = 'grid';
       $('edHotspotFields').style.display = 'none';
-      $('edOnsetSec').value = q.onsetSec || 3.0;
-      $('edReactionZone').value = q.hazardZone || 'front';
-      $('edCueLabel').value = (q.cueActor && q.cueActor.label) || '';
-      $('editorCanvasHint').textContent = '💡 위 미리보기 화면을 클릭하면 돌발 위험이 출현하는 목표 지점이 즉시 변경됩니다.';
+      $('edOnsetSec').value = q.onsetSec || rawQ.onsetSec || 1.5;
+      $('edReactionZone').value = q.hazardZone || rawQ.hazardZone || 'front';
+      $('edCueLabel').value = (q.cueActor && q.cueActor.label) || (rawQ.cueActor && rawQ.cueActor.label) || '';
+      $('editorCanvasHint').textContent = '💡 위 미리보기 화면을 클릭하면 돌발 위험이 출현하는 목표 지점이 즉시 변경됩니다. (' + (state.edForm === 'post' ? '교육 후 Form B 편집 중' : '교육 전 Form A 편집 중') + ')';
     } else {
       $('edReactionFields').style.display = 'none';
       $('edHotspotFields').style.display = 'block';
-      $('editorCanvasHint').textContent = '💡 아래 위험 목록에서 항목을 고른 뒤 위 미리보기 화면을 클릭하면 해당 위험 위치(x, y)가 이동합니다.';
+      $('editorCanvasHint').textContent = '💡 아래 위험 목록에서 항목을 고른 뒤 위 미리보기 화면을 클릭하면 해당 위험 위치(x, y)가 이동합니다. (' + (state.edForm === 'post' ? '교육 후 Form B 편집 중' : '교육 전 Form A 편집 중') + ')';
       renderHotspotRows(q);
     }
 
@@ -1733,7 +2012,7 @@
           '<span style="font-size:12px;color:#64748b;">좌표(' + Math.round(hz.x * 100) + '%, ' + Math.round(hz.y * 100) + '%)</span>' +
           '<button type="button" class="btn-danger" data-rm="' + idx + '" style="margin-left:auto; padding:4px 9px; font-size:12px;">삭제</button>' +
         '</div>' +
-        '<input type="text" data-lbl="' + idx + '" value="' + String(hz.label || '').replace(/"/g, '&quot;') + '" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" />';
+        '<input type="text" data-lbl="' + idx + '" value="' + escHtml(hz.label || '') + '" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" />';
 
       box.querySelector('[data-sel]').addEventListener('click', function () {
         state.edHotspotIdx = idx;
@@ -1751,7 +2030,7 @@
       });
       box.querySelector('[data-rm]').addEventListener('click', function () {
         if ((q.hazards || []).length <= 1) {
-          alert('최소 1개 이상의 위험 요소가 필요합니다.');
+          showAdminToast('최소 1개 이상의 위험 요소가 필요합니다.', 'warn');
           return;
         }
         q.hazards.splice(idx, 1);
@@ -1765,15 +2044,18 @@
   }
 
   function syncCurrentQuestionFromInputs() {
+    var rawQ = getCurrentRawQuestion();
     var q = getCurrentEditQuestion();
-    if (!q) return;
+    if (!q || !rawQ) return;
     q.title = $('edTitle').value;
     q.env = q.env || {};
     q.env.weather = $('edWeather').value;
     q.env.speedKmh = Number($('edSpeed').value) || 40;
     if ($('edVideoUrl')) {
       var vUrlVal = $('edVideoUrl').value.trim();
-      if (vUrlVal) {
+      if (vUrlVal && !isSafeMediaUrl(vUrlVal)) {
+        showAdminToast('허용되지 않는 URL 형식입니다. (http/https 또는 상대 경로만 지원)', 'danger');
+      } else if (vUrlVal) {
         q.media = Object.assign({}, q.media || {}, { type: 'video', videoUrl: vUrlVal });
         if (Scene.preloadVideo) Scene.preloadVideo(vUrlVal);
       } else {
@@ -1785,9 +2067,10 @@
     if ($('edPrecursor')) q.precursor = $('edPrecursor').value;
     q.explanation = $('edExplanation').value;
 
-    if (q.type === 'reaction') {
-      q.onsetSec = Number($('edOnsetSec').value) || 3.0;
+    if (rawQ.type === 'reaction') {
+      q.onsetSec = Number($('edOnsetSec').value) || 1.5;
       q.hazardZone = $('edReactionZone').value;
+      if (state.edForm === 'pre') rawQ.hazardZone = q.hazardZone;
       if (q.cueActor) q.cueActor.label = $('edCueLabel').value;
     }
     renderEditorQuestionList();
@@ -1795,9 +2078,12 @@
   }
 
   function redrawEditorCanvas() {
-    var q = getCurrentEditQuestion();
-    if (!q) return;
-    Scene.renderScene($('editorCanvas'), state.edVehicle, q, {
+    var rawQ = getCurrentRawQuestion();
+    if (!rawQ) return;
+    var previewQ = state.edForm === 'post' && Sync.resolveQuestionForPhase
+      ? Sync.resolveQuestionForPhase(rawQ, 'post')
+      : rawQ;
+    Scene.renderScene($('editorCanvas'), state.edVehicle, previewQ, {
       elapsedSec: 4.5,
       editorMode: true
     });
