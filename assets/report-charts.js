@@ -547,7 +547,24 @@
         '</details>';
     }
 
-    return headerHtml + prePostHtml + buildHwaseongPrescriptionCard() + kpiCardsHtml + zoneChartsHtml + qChartsHtml + tipsHtml;
+    // 모바일에서도 스크롤 없이 3초 만에 확인하는 핵심 3줄 요약 카드
+    var scoreDeltaTxt = (preRec && preRec.summary)
+      ? (' (교육 전 대비 ' + ((sum.totalScore - preRec.summary.totalScore) >= 0 ? '+' : '') + (sum.totalScore - preRec.summary.totalScore) + '점)')
+      : '';
+    var weakLineTxt = weakRate >= 100
+      ? '전 시야 영역 100% 포착 — 우수한 방어운전 시선 습관 유지'
+      : (esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ') 집중 확인 필요');
+    var quickSummaryHtml =
+      '<div class="quick-summary-card">' +
+        '<div class="qs-title">📌 한눈에 보는 나의 핵심 요약</div>' +
+        '<ul class="qs-list">' +
+          '<li><strong>종합 점수:</strong> <span style="color:' + scoreColor + ';font-weight:900;">' + sum.totalScore + '점</span>' + esc(scoreDeltaTxt) + ' · 평균 반응 <strong>' + (hasRt ? rtSec + '초' : '미인지') + '</strong></li>' +
+          '<li><strong>취약 시야:</strong> ' + weakLineTxt + '</li>' +
+          '<li><strong>인지 성향:</strong> <strong>' + esc(style.label) + '</strong> — ' + esc(style.desc || '') + '</li>' +
+        '</ul>' +
+      '</div>';
+
+    return headerHtml + quickSummaryHtml + prePostHtml + buildHwaseongPrescriptionCard() + kpiCardsHtml + zoneChartsHtml + qChartsHtml + tipsHtml;
   }
 
   window.ReportCharts = {

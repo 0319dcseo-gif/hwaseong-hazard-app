@@ -210,6 +210,54 @@ test('HazardScoring evaluates reaction windows, anti-cheat, and Part 2 floor cla
   assert.equal(sPerfect.totalScore, 100);
 });
 
+test('Human-factors helpers handle birth-year conversion, pre-test blind mode, and mobile hotspot tolerance', () => {
+  const sb = createBrowserSandbox();
+  loadScriptInSandbox(sb, 'config.js');
+  loadScriptInSandbox(sb, 'assets/default-questions.js');
+  loadScriptInSandbox(sb, 'assets/storage-sync.js');
+  loadScriptInSandbox(sb, 'assets/trainee-app.js');
+
+  const Scoring = sb.window.HazardScoring;
+
+  // 1) Birth-year vs direct age parsing
+  const birth66 = Scoring.parseAgeOrBirthYear('1966', 2026);
+  assert.equal(birth66.valid, true);
+  assert.equal(birth66.age, 60);
+  assert.equal(birth66.ageGroup, '60대');
+  assert.equal(birth66.convertedFromBirthYear, 1966);
+
+  const directAge = Scoring.parseAgeOrBirthYear('54세', 2026);
+  assert.equal(directAge.valid, true);
+  assert.equal(directAge.age, 54);
+  assert.equal(directAge.ageGroup, '50대');
+  assert.equal(directAge.convertedFromBirthYear, null);
+
+  const emptyAge = Scoring.parseAgeOrBirthYear('', 2026);
+  assert.equal(emptyAge.valid, false);
+  assert.equal(emptyAge.errorType, 'empty');
+
+  const outOfRange = Scoring.parseAgeOrBirthYear('12', 2026);
+  assert.equal(outOfRange.valid, false);
+  assert.equal(outOfRange.errorType, 'range');
+
+  // 2) Pre-test blind feedback rule
+  assert.equal(Scoring.shouldHidePreFeedback('pre', false, false, { showFeedbackOnPre: false }), true);
+  assert.equal(Scoring.shouldHidePreFeedback('pre', false, false, { showFeedbackOnPre: true }), false);
+  assert.equal(Scoring.shouldHidePreFeedback('pre', true, false, { showFeedbackOnPre: false }), false);
+  assert.equal(Scoring.shouldHidePreFeedback('pre', false, true, { showFeedbackOnPre: false }), false);
+  assert.equal(Scoring.shouldHidePreFeedback('post', false, false, { showFeedbackOnPre: false }), false);
+
+  // 3) Mobile fat-finger hotspot tolerance bonus
+  const desktopR = Scoring.computeHotspotHitTolerance(0.09, 3, false);
+  const mobileR = Scoring.computeHotspotHitTolerance(0.09, 3, true);
+  assert.ok(mobileR > desktopR, `mobile hit radius (${mobileR}) should exceed desktop (${desktopR})`);
+  assert.ok(Math.abs((mobileR - desktopR) - 0.015) < 0.001);
+
+  // 4) Viewport allows accessibility pinch-zoom (no user-scalable=no)
+  const idxHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.equal(idxHtml.includes('user-scalable=no'), false, 'index.html must not block user pinch-zoom');
+});
+
 test('loadDemoDataset generates all 4 vehicle types with separated reaction/scan metrics', () => {
   const sb = createBrowserSandbox();
   loadScriptInSandbox(sb, 'config.js');
