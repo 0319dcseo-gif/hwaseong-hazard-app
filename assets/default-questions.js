@@ -3,8 +3,8 @@
  */
 (function () {
   window.DEFAULT_QUESTION_BANK = {
-  "version": "15.1.0",
-  "updatedAt": "2026-12-15",
+  "version": "15.2.0",
+  "updatedAt": "2026-12-16",
   "vehicles": {
     "bus": [
       {
@@ -141,15 +141,15 @@
             "turnSignal": "right",
             "speedKmh": 25
           },
-          "onsetSec": 1,
+          "onsetSec": 0.8,
           "situation": "야간 시속 25km/h · 교차로 우회전 진입 중 (우측 깜빡이 ON)",
           "precursor": "교차로 우회전 진입 중 우측 횡단보도 방면에서 전동킥보드가 직진 접근하며 내륜차 진로와 겹치는 순간을 포착하세요.",
           "cueActor": {
             "kind": "mirror_kickboard_right",
-            "preX": 0.75,
-            "preY": 0.5,
-            "postX": 0.75,
-            "postY": 0.5,
+            "preX": 0.9,
+            "preY": 0.53,
+            "postX": 0.9,
+            "postY": 0.53,
             "label": "야간 우측 사이드미러 사각으로 진입하는 전동킥보드",
             "burstSec": 0.48
           },
@@ -161,9 +161,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q2_post.mp4",
-            "durationSec": 4.5
+            "durationSec": 3.58
           },
-          "durationSec": 4.5
+          "durationSec": 3.58
         },
         "media": {
           "type": "video",
@@ -182,16 +182,16 @@
           "turnSignal": "left",
           "speedKmh": 15
         },
-        "durationSec": 4.7,
-        "onsetSec": 1.9,
+        "durationSec": 5,
+        "onsetSec": 2.8,
         "hazardZone": "mirror",
         "riskType": "visible",
         "cueActor": {
           "kind": "mirror_bus_passenger",
-          "preX": 0.52,
-          "preY": 0.22,
-          "postX": 0.52,
-          "postY": 0.22,
+          "preX": 0.53,
+          "preY": 0.2,
+          "postX": 0.53,
+          "postY": 0.2,
           "label": "차내 룸미러에 포착된 중문(하차문) 부근 이동·끼임 위험 승객",
           "burstSec": 0.48
         },
@@ -250,7 +250,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/bus_q3.mp4",
-          "durationSec": 4.7
+          "durationSec": 5
         }
       },
       {
@@ -347,15 +347,15 @@
           "speedKmh": 30
         },
         "durationSec": 5.5,
-        "onsetSec": 2.5,
+        "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "child_from_van",
-          "preX": 0.62,
-          "preY": 0.6,
-          "postX": 0.62,
-          "postY": 0.6,
+          "preX": 0.58,
+          "preY": 0.58,
+          "postX": 0.58,
+          "postY": 0.58,
           "label": "정차 학원 승합차 앞에서 갑자기 뛰어나오는 어린이",
           "burstSec": 0.48
         },
@@ -444,9 +444,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.62,
-            "y": 0.52,
-            "r": 0.105,
+            "x": 0.725,
+            "y": 0.575,
+            "r": 0.11,
             "zone": "right_blind",
             "riskType": "latent",
             "actor": "ped_curb",
@@ -454,8 +454,8 @@
           },
           {
             "id": "h2",
-            "x": 0.87,
-            "y": 0.46,
+            "x": 0.81,
+            "y": 0.395,
             "r": 0.105,
             "zone": "mirror",
             "riskType": "latent",
@@ -615,7 +615,7 @@
         "type": "hotspot",
         "title": "정차 화물차 사각 보행자 · 전동킥보드 · 우측 미러 이륜차 탐색",
         "env": {
-          "weather": "night",
+          "weather": "day",
           "road": "alley",
           "turnSignal": "none",
           "speedKmh": 30
@@ -625,7 +625,7 @@
           {
             "id": "h1",
             "x": 0.43,
-            "y": 0.55,
+            "y": 0.58,
             "r": 0.105,
             "zone": "left_blind",
             "riskType": "visible",
@@ -634,18 +634,18 @@
           },
           {
             "id": "h2",
-            "x": 0.64,
-            "y": 0.54,
-            "r": 0.105,
+            "x": 0.68,
+            "y": 0.61,
+            "r": 0.11,
             "zone": "front",
             "riskType": "visible",
             "actor": "kickboard_dark",
-            "label": "전방 우측 무등화 전동킥보드"
+            "label": "전방 우측 전동킥보드"
           },
           {
             "id": "h3",
-            "x": 0.9,
-            "y": 0.43,
+            "x": 0.885,
+            "y": 0.435,
             "r": 0.105,
             "zone": "mirror",
             "riskType": "latent",
@@ -655,7 +655,7 @@
         ],
         "explanation": "정차 대형차 주변에서는 전방 좌우 사각지대와 우측 미러 접근 이륜차를 동시에 확인해야 합니다.",
         "situation": "야간 시속 30km/h · 상가·이면도로 직진 주행 중",
-        "precursor": "주차 트럭 뒤 보행자, 우측 무등화 전동킥보드, 우측 사이드미러 배달 오토바이 3곳을 차례로 찾으세요.",
+        "precursor": "주차 트럭 뒤 보행자, 우측 전동킥보드, 우측 사이드미러 배달 오토바이 3곳을 차례로 찾으세요.",
         "pptRef": "화성센터 시가지 상황(3) · 이면도로·아파트 입구 사각지대",
         "factorTags": [
           "주차 화물차 뒤 은폐 보행자",
@@ -784,9 +784,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.36,
-              "y": 0.47,
-              "r": 0.105,
+              "x": 0.265,
+              "y": 0.405,
+              "r": 0.115,
               "zone": "front",
               "riskType": "visible",
               "actor": "yellow_van",
@@ -794,9 +794,9 @@
             },
             {
               "id": "h2",
-              "x": 0.74,
-              "y": 0.62,
-              "r": 0.105,
+              "x": 0.71,
+              "y": 0.61,
+              "r": 0.115,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "dog_child_dash",
@@ -804,9 +804,9 @@
             },
             {
               "id": "h3",
-              "x": 0.88,
-              "y": 0.19,
-              "r": 0.11,
+              "x": 0.81,
+              "y": 0.215,
+              "r": 0.105,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "under_mirror_child",
@@ -972,16 +972,16 @@
           "turnSignal": "none",
           "speedKmh": 85
         },
-        "durationSec": 6.5,
-        "onsetSec": 2.2,
+        "durationSec": 8,
+        "onsetSec": 2.5,
         "hazardZone": "front",
         "riskType": "latent",
         "cueActor": {
           "kind": "falling_cargo",
-          "preX": 0.52,
-          "preY": 0.5,
-          "postX": 0.52,
-          "postY": 0.5,
+          "preX": 0.58,
+          "preY": 0.48,
+          "postX": 0.58,
+          "postY": 0.48,
           "label": "선행 화물차 적재함에서 도로로 떨어지는 대형 박스",
           "burstSec": 0.48
         },
@@ -1040,7 +1040,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/truck_q1.mp4",
-          "durationSec": 6.5
+          "durationSec": 8
         }
       },
       {
@@ -1054,16 +1054,16 @@
           "turnSignal": "none",
           "speedKmh": 80
         },
-        "durationSec": 4.5,
-        "onsetSec": 0.9,
+        "durationSec": 8,
+        "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "merging_car_right",
-          "preX": 0.64,
-          "preY": 0.48,
-          "postX": 0.64,
-          "postY": 0.48,
+          "preX": 0.55,
+          "preY": 0.55,
+          "postX": 0.55,
+          "postY": 0.55,
           "label": "가속차로 끝단에서 화물차 우측 사각으로 급진입하는 승용차",
           "burstSec": 0.48
         },
@@ -1122,7 +1122,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/truck_q2.mp4",
-          "durationSec": 4.5
+          "durationSec": 8
         }
       },
       {
@@ -1213,16 +1213,16 @@
           "turnSignal": "right",
           "speedKmh": 10
         },
-        "durationSec": 5.5,
-        "onsetSec": 1.2,
+        "durationSec": 8,
+        "onsetSec": 1,
         "hazardZone": "mirror",
         "riskType": "latent",
         "cueActor": {
           "kind": "under_mirror_worker",
-          "preX": 0.8,
-          "preY": 0.3,
-          "postX": 0.8,
-          "postY": 0.3,
+          "preX": 0.65,
+          "preY": 0.42,
+          "postX": 0.65,
+          "postY": 0.42,
           "label": "전방 하단 사각거울(언더미러)에 나타난 범퍼 앞 보행 작업자",
           "burstSec": 0.48
         },
@@ -1276,7 +1276,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/truck_q4.mp4",
-          "durationSec": 5.5
+          "durationSec": 8
         }
       },
       {
@@ -1568,9 +1568,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.66,
-            "y": 0.43,
-            "r": 0.105,
+            "x": 0.72,
+            "y": 0.49,
+            "r": 0.11,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "road_cones",
@@ -1578,9 +1578,9 @@
           },
           {
             "id": "h2",
-            "x": 0.46,
-            "y": 0.41,
-            "r": 0.105,
+            "x": 0.51,
+            "y": 0.465,
+            "r": 0.095,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "car_oncoming",
@@ -1588,16 +1588,9 @@
           },
           {
             "id": "h3",
-            "x": 0.06,
-            "y": 0.45,
-            "r": 0.11,
-            "altPoints": [
-              {
-                "x": 0.17,
-                "y": 0.48,
-                "r": 0.11
-              }
-            ],
+            "x": 0.142,
+            "y": 0.422,
+            "r": 0.105,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_truck_left",
@@ -1855,8 +1848,8 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.77,
-              "y": 0.49,
+              "x": 0.79,
+              "y": 0.55,
               "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
@@ -1865,9 +1858,9 @@
             },
             {
               "id": "h2",
-              "x": 0.67,
-              "y": 0.43,
-              "r": 0.105,
+              "x": 0.7,
+              "y": 0.48,
+              "r": 0.085,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "shoulder_driver_step",
@@ -1875,9 +1868,9 @@
             },
             {
               "id": "h3",
-              "x": 0.11,
-              "y": 0.43,
-              "r": 0.11,
+              "x": 0.115,
+              "y": 0.42,
+              "r": 0.105,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "mirror_truck_left",
@@ -1885,9 +1878,9 @@
             },
             {
               "id": "h4",
-              "x": 0.48,
-              "y": 0.44,
-              "r": 0.105,
+              "x": 0.62,
+              "y": 0.48,
+              "r": 0.09,
               "zone": "front",
               "riskType": "visible",
               "actor": "road_cones",
@@ -1964,15 +1957,15 @@
             "turnSignal": "right",
             "speedKmh": 35
           },
-          "onsetSec": 3.7,
+          "onsetSec": 1,
           "situation": "야간 시속 35km/h · 승객 손짓 보고 우측 차로 변경 시도 중",
           "precursor": "야간 버스정류장 부근 승객에게 다가가려 우측 깜빡이를 켠 순간, 우측 사이드미러 사각에서 전동킥보드가 빠르게 올라옵니다.",
           "cueActor": {
             "kind": "mirror_kickboard_right",
-            "preX": 0.7,
-            "preY": 0.52,
-            "postX": 0.7,
-            "postY": 0.52,
+            "preX": 0.92,
+            "preY": 0.44,
+            "postX": 0.92,
+            "postY": 0.44,
             "label": "우측 사이드미러 사각으로 올라오는 전동킥보드",
             "burstSec": 0.48
           },
@@ -1984,9 +1977,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/taxi_q1_post.mp4",
-            "durationSec": 7
+            "durationSec": 5
           },
-          "durationSec": 7
+          "durationSec": 5
         },
         "media": {
           "type": "video",
@@ -2332,8 +2325,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.62,
-            "y": 0.51,
+            "x": 0.44,
+            "y": 0.45,
             "r": 0.105,
             "zone": "front",
             "riskType": "latent",
@@ -2342,9 +2335,9 @@
           },
           {
             "id": "h2",
-            "x": 0.94,
-            "y": 0.65,
-            "r": 0.115,
+            "x": 0.91,
+            "y": 0.61,
+            "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -2512,9 +2505,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.39,
-            "y": 0.52,
-            "r": 0.105,
+            "x": 0.32,
+            "y": 0.47,
+            "r": 0.12,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "cutin_sedan",
@@ -2522,8 +2515,8 @@
           },
           {
             "id": "h2",
-            "x": 0.72,
-            "y": 0.49,
+            "x": 0.675,
+            "y": 0.425,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -2532,9 +2525,9 @@
           },
           {
             "id": "h3",
-            "x": 0.92,
-            "y": 0.54,
-            "r": 0.12,
+            "x": 0.95,
+            "y": 0.605,
+            "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -2562,9 +2555,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.24,
-              "y": 0.5,
-              "r": 0.105,
+              "x": 0.28,
+              "y": 0.51,
+              "r": 0.12,
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "mirror_truck_left",
@@ -2572,8 +2565,8 @@
             },
             {
               "id": "h2",
-              "x": 0.49,
-              "y": 0.48,
+              "x": 0.585,
+              "y": 0.47,
               "r": 0.105,
               "zone": "front",
               "riskType": "visible",
@@ -2582,9 +2575,9 @@
             },
             {
               "id": "h3",
-              "x": 0.75,
-              "y": 0.5,
-              "r": 0.105,
+              "x": 0.74,
+              "y": 0.51,
+              "r": 0.11,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "open_door_taxi",
@@ -2622,8 +2615,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.48,
-            "y": 0.48,
+            "x": 0.47,
+            "y": 0.41,
             "r": 0.105,
             "zone": "front",
             "riskType": "visible",
@@ -2632,16 +2625,9 @@
           },
           {
             "id": "h2",
-            "x": 0.76,
-            "y": 0.53,
+            "x": 0.87,
+            "y": 0.59,
             "r": 0.105,
-            "altPoints": [
-              {
-                "x": 0.9,
-                "y": 0.56,
-                "r": 0.11
-              }
-            ],
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -2649,9 +2635,9 @@
           },
           {
             "id": "h3",
-            "x": 0.94,
-            "y": 0.52,
-            "r": 0.115,
+            "x": 0.92,
+            "y": 0.41,
+            "r": 0.11,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "ped_curb",
@@ -2799,9 +2785,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.21,
-              "y": 0.5,
-              "r": 0.105,
+              "x": 0.31,
+              "y": 0.47,
+              "r": 0.115,
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "mirror_truck_left",
@@ -2809,8 +2795,8 @@
             },
             {
               "id": "h2",
-              "x": 0.5,
-              "y": 0.5,
+              "x": 0.515,
+              "y": 0.445,
               "r": 0.105,
               "zone": "front",
               "riskType": "visible",
@@ -2819,9 +2805,9 @@
             },
             {
               "id": "h3",
-              "x": 0.67,
-              "y": 0.51,
-              "r": 0.105,
+              "x": 0.635,
+              "y": 0.48,
+              "r": 0.11,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "open_door_taxi",
@@ -2829,8 +2815,8 @@
             },
             {
               "id": "h4",
-              "x": 0.87,
-              "y": 0.51,
+              "x": 0.755,
+              "y": 0.48,
               "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
@@ -3043,16 +3029,16 @@
           "turnSignal": "none",
           "speedKmh": 95
         },
-        "durationSec": 4.6,
-        "onsetSec": 1,
+        "durationSec": 6.5,
+        "onsetSec": 2.5,
         "hazardZone": "front",
         "riskType": "latent",
         "cueActor": {
           "kind": "tunnel_stopped_car",
-          "preX": 0.59,
-          "preY": 0.45,
-          "postX": 0.59,
-          "postY": 0.45,
+          "preX": 0.62,
+          "preY": 0.4,
+          "postX": 0.62,
+          "postY": 0.4,
           "label": "앞차가 빠진 직후 드러난 차로 통제 사인카·라바콘",
           "burstSec": 0.48
         },
@@ -3079,15 +3065,15 @@
             "turnSignal": "none",
             "speedKmh": 80
           },
-          "onsetSec": 1.2,
+          "onsetSec": 2.4,
           "situation": "주간 시속 80km/h · 갓길 사고차량 및 안전삼각대 구간 접근 중",
           "precursor": "선행 승용차가 급히 좌측으로 피하자 정면 차로에 비상등을 켠 채 멈춰 선 고장 사고차량과 경고 중인 운전자가 나타납니다.",
           "cueActor": {
             "kind": "shoulder_driver_step",
-            "preX": 0.5,
-            "preY": 0.46,
-            "postX": 0.5,
-            "postY": 0.46,
+            "preX": 0.6,
+            "preY": 0.54,
+            "postX": 0.6,
+            "postY": 0.54,
             "label": "갓길 사고차 주변에서 갑자기 나오는 사람",
             "burstSec": 0.52
           },
@@ -3111,14 +3097,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/gen_q3_post.mp4",
-            "durationSec": 4.1
+            "durationSec": 4.79
           },
-          "durationSec": 4.1
+          "durationSec": 4.79
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q3.mp4",
-          "durationSec": 4.6
+          "durationSec": 6.5
         }
       },
       {
@@ -3295,8 +3281,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.73,
-            "y": 0.51,
+            "x": 0.77,
+            "y": 0.41,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -3305,8 +3291,8 @@
           },
           {
             "id": "h2",
-            "x": 0.945,
-            "y": 0.64,
+            "x": 0.935,
+            "y": 0.59,
             "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
@@ -3475,8 +3461,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.13,
-            "y": 0.43,
+            "x": 0.115,
+            "y": 0.61,
             "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
@@ -3485,9 +3471,9 @@
           },
           {
             "id": "h2",
-            "x": 0.51,
-            "y": 0.37,
-            "r": 0.105,
+            "x": 0.535,
+            "y": 0.45,
+            "r": 0.11,
             "zone": "front",
             "riskType": "visible",
             "actor": "stopped_brake_car",
@@ -3495,9 +3481,9 @@
           },
           {
             "id": "h3",
-            "x": 0.85,
-            "y": 0.43,
-            "r": 0.105,
+            "x": 0.795,
+            "y": 0.47,
+            "r": 0.12,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "merging_car_right",
@@ -3695,9 +3681,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.11,
-            "y": 0.59,
-            "r": 0.11,
+            "x": 0.165,
+            "y": 0.695,
+            "r": 0.105,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_truck_left",
@@ -3705,9 +3691,9 @@
           },
           {
             "id": "h2",
-            "x": 0.48,
-            "y": 0.41,
-            "r": 0.125,
+            "x": 0.655,
+            "y": 0.455,
+            "r": 0.095,
             "zone": "front",
             "riskType": "visible",
             "actor": "bus_front_ped",
@@ -3715,9 +3701,9 @@
           },
           {
             "id": "h3",
-            "x": 0.74,
-            "y": 0.47,
-            "r": 0.105,
+            "x": 0.925,
+            "y": 0.625,
+            "r": 0.1,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "road_cones",
@@ -3725,8 +3711,8 @@
           },
           {
             "id": "h4",
-            "x": 0.78,
-            "y": 0.27,
+            "x": 0.855,
+            "y": 0.165,
             "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
@@ -4095,8 +4081,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.52,
-            "y": 0.5,
+            "x": 0.505,
+            "y": 0.52,
             "r": 0.105,
             "zone": "front",
             "riskType": "visible",
@@ -4105,9 +4091,9 @@
           },
           {
             "id": "h2",
-            "x": 0.92,
-            "y": 0.68,
-            "r": 0.115,
+            "x": 0.955,
+            "y": 0.645,
+            "r": 0.11,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",

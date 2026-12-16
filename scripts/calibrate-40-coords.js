@@ -13,26 +13,27 @@ const dqPath = path.join(root, 'assets', 'default-questions.js');
 const CALIBRATION_A = {
   bus_q1: { onsetSec: 1.7, durationSec: 4.6, cueX: 0.82, cueY: 0.56 },
   bus_q2: { onsetSec: 2.0, durationSec: 6.8, cueX: 0.93, cueY: 0.48 },
-  bus_q3: { onsetSec: 1.9, durationSec: 4.7, cueX: 0.52, cueY: 0.22,
+  bus_q3: { onsetSec: 2.8, durationSec: 5.0, cueX: 0.53, cueY: 0.20,
     title: '정류장 출발 직전 차내 룸미러 승객 낙상 사고',
     precursor: '전방 노선버스 정차 직후 상단 차내 룸미러 속 하차문 부근에서 승객이 균형을 잃고 넘어지는 순간을 포착하세요.',
     explanation: '출발 직전 차내 룸미러로 하차문 부근 승객 착석·넘어짐 여부를 확인해야 2차 인사사고를 막을 수 있습니다.' },
   bus_q4: { onsetSec: 1.8, durationSec: 4.9, cueX: 0.51, cueY: 0.52 },
-  bus_q5: { onsetSec: 2.5, durationSec: 5.5, cueX: 0.62, cueY: 0.60,
+  bus_q5: { onsetSec: 2.0, durationSec: 5.5, cueX: 0.58, cueY: 0.58,
     title: '어린이보호구역 노면 위 어린이 돌발 횡단',
     precursor: '스쿨존 적색 노면 도로 우측에서 어린이가 차도로 갑자기 뛰어나오는 움직임을 포착하세요.',
     explanation: '어린이보호구역 서행 구간에서는 보도 경계 어린이가 방향을 틀어 차도로 뛰어드는 순간 즉시 정지해야 합니다.' },
-  bus_q6: { hazards: { h1: { x: 0.62, y: 0.52, r: 0.105 }, h2: { x: 0.87, y: 0.46, r: 0.105 } } },
+  bus_q6: { hazards: { h1: { x: 0.725, y: 0.575, r: 0.11 }, h2: { x: 0.81, y: 0.395, r: 0.105 } } },
   bus_q7: { hazards: { h1: { x: 0.63, y: 0.54, r: 0.105 }, h2: { x: 0.94, y: 0.48, r: 0.105 } } },
   bus_q8: {
     title: '정차 화물차 사각 보행자 · 전동킥보드 · 우측 미러 이륜차 탐색',
-    precursor: '주차 트럭 뒤 보행자, 우측 무등화 전동킥보드, 우측 사이드미러 배달 오토바이 3곳을 차례로 찾으세요.',
+    env: { weather: 'day' },
+    precursor: '주차 트럭 뒤 보행자, 우측 전동킥보드, 우측 사이드미러 배달 오토바이 3곳을 차례로 찾으세요.',
     explanation: '정차 대형차 주변에서는 전방 좌우 사각지대와 우측 미러 접근 이륜차를 동시에 확인해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.43, y: 0.55, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'truck_hidden_ped', label: '주차 트럭 뒤 보행자' },
-      { id: 'h2', x: 0.64, y: 0.54, r: 0.105, zone: 'front', riskType: 'visible', actor: 'kickboard_dark', label: '전방 우측 무등화 전동킥보드' },
-      { id: 'h3', x: 0.90, y: 0.43, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사이드미러 배달 오토바이' }
+      { id: 'h1', x: 0.43, y: 0.58, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'truck_hidden_ped', label: '주차 트럭 뒤 보행자' },
+      { id: 'h2', x: 0.68, y: 0.61, r: 0.11, zone: 'front', riskType: 'visible', actor: 'kickboard_dark', label: '전방 우측 전동킥보드' },
+      { id: 'h3', x: 0.885, y: 0.435, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사이드미러 배달 오토바이' }
     ]
   },
   bus_q9: {
@@ -59,10 +60,10 @@ const CALIBRATION_A = {
     ]
   },
 
-  truck_q1: { onsetSec: 2.2, durationSec: 6.5, cueX: 0.52, cueY: 0.50 },
-  truck_q2: { onsetSec: 0.9, durationSec: 4.5, cueX: 0.64, cueY: 0.48 },
+  truck_q1: { onsetSec: 2.5, durationSec: 8.0, cueX: 0.58, cueY: 0.48 },
+  truck_q2: { onsetSec: 2.0, durationSec: 8.0, cueX: 0.55, cueY: 0.55 },
   truck_q3: { onsetSec: 2.0, durationSec: 6.0, cueX: 0.52, cueY: 0.54 },
-  truck_q4: { onsetSec: 1.2, durationSec: 5.5, cueX: 0.80, cueY: 0.30 },
+  truck_q4: { onsetSec: 1.0, durationSec: 8.0, cueX: 0.65, cueY: 0.42 },
   truck_q5: { onsetSec: 2.0, durationSec: 5.5, cueX: 0.67, cueY: 0.54 },
   truck_q6: { hazards: { h1: { x: 0.42, y: 0.54, r: 0.105 }, h2: { x: 0.11, y: 0.46, r: 0.105 } } },
   truck_q7: { hazards: { h1: { x: 0.78, y: 0.31, r: 0.105 }, h2: { x: 0.705, y: 0.63, r: 0.105 } } },
@@ -72,9 +73,9 @@ const CALIBRATION_A = {
     explanation: '편도 1차로 공사 구간 통과 시 전방 공사물과 대향차 침범, 좌측 사각 추월차를 동시에 살펴야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.66, y: 0.43, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'road_cones', label: '우측 도로공사 라바콘·신호수' },
-      { id: 'h2', x: 0.46, y: 0.41, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'car_oncoming', label: '중앙선 침범 마주 오는 SUV' },
-      { id: 'h3', x: 0.06, y: 0.45, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러 추월 승용차' }
+      { id: 'h1', x: 0.72, y: 0.49, r: 0.11, zone: 'right_blind', riskType: 'visible', actor: 'road_cones', label: '우측 도로공사 라바콘·신호수' },
+      { id: 'h2', x: 0.51, y: 0.465, r: 0.095, zone: 'left_blind', riskType: 'visible', actor: 'car_oncoming', label: '중앙선 침범 마주 오는 SUV' },
+      { id: 'h3', x: 0.142, y: 0.422, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러·창밖 추월 승용차' }
     ]
   },
   truck_q9: {
@@ -108,17 +109,20 @@ const CALIBRATION_A = {
   taxi_q3: { onsetSec: 2.3, durationSec: 5.5, cueX: 0.63, cueY: 0.51 },
   taxi_q4: { onsetSec: 2.7, durationSec: 5.8, cueX: 0.32, cueY: 0.51 },
   taxi_q5: { onsetSec: 1.9, durationSec: 5.2, cueX: 0.77, cueY: 0.51 },
-  taxi_q6: { hazards: { h1: { x: 0.62, y: 0.51, r: 0.105 }, h2: { x: 0.94, y: 0.65, r: 0.115 } } },
+  taxi_q6: {
+    title: '정류장 정차 버스 앞 무단횡단 & 우측 미러 이륜차 탐색',
+    hazards: { h1: { x: 0.44, y: 0.45, r: 0.105 }, h2: { x: 0.91, y: 0.61, r: 0.11 } }
+  },
   taxi_q7: { hazards: { h1: { x: 0.68, y: 0.56, r: 0.105 }, h2: { x: 0.37, y: 0.55, r: 0.105 } } },
   taxi_q8: {
     title: '급끼어들기 택시 · 스마트폰 보행자 · 우측 사각 오토바이 탐색',
     precursor: '전방 급끼어들기 택시, 우측 연석 스마트폰 보행자, 우측 사각·미러 오토바이 3곳을 차례로 찾으세요.',
-    explanation: '도심 야간 합류 구간에서는 급차선변경 차량과 우측 보도 보행자, 우측 미러 이륜차를 동시에 확인해야 합니다.',
+    explanation: '도심 합류 구간에서는 급차선변경 차량과 우측 보도 보행자, 우측 미러 이륜차를 동시에 확인해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.39, y: 0.52, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'cutin_sedan', label: '전방 급끼어들기 주황색 택시' },
-      { id: 'h2', x: 0.72, y: 0.49, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'ped_phone', label: '우측 연석 스마트폰 보행자' },
-      { id: 'h3', x: 0.92, y: 0.54, r: 0.12, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사각·미러 추월 오토바이' }
+      { id: 'h1', x: 0.32, y: 0.47, r: 0.12, zone: 'left_blind', riskType: 'visible', actor: 'cutin_sedan', label: '전방 급끼어들기 주황색 택시' },
+      { id: 'h2', x: 0.675, y: 0.425, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'ped_phone', label: '우측 연석 스마트폰 보행자' },
+      { id: 'h3', x: 0.95, y: 0.605, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사각·미러 추월 오토바이' }
     ]
   },
   taxi_q9: {
@@ -127,15 +131,15 @@ const CALIBRATION_A = {
     explanation: '교차로 황색신호 전환 시 선행차 급정거와 우측 미러 이륜차, 횡단보도 진입 보행자를 동시에 예측해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.48, y: 0.48, r: 0.105, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '황색신호 급정거 선행 승용차' },
-      { id: 'h2', x: 0.76, y: 0.53, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사각·미러 추월 오토바이' },
-      { id: 'h3', x: 0.94, y: 0.52, r: 0.115, zone: 'right_blind', riskType: 'visible', actor: 'ped_curb', label: '우측 횡단보도 진입 보행자' }
+      { id: 'h1', x: 0.47, y: 0.41, r: 0.105, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '황색신호 급정거 선행 승용차' },
+      { id: 'h2', x: 0.87, y: 0.59, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사각·미러 추월 오토바이' },
+      { id: 'h3', x: 0.92, y: 0.41, r: 0.11, zone: 'right_blind', riskType: 'visible', actor: 'ped_curb', label: '우측 횡단보도 진입 보행자' }
     ]
   },
   taxi_q10: {
     title: '룸미러 후방 접근차 · 빗물 포트홀 · 우산 보행자 · 우측 오토바이 탐색',
     precursor: '룸미러 후방 접근차, 전방 빗물 포트홀, 우측 우산 보행자, 우측 사각 배달 오토바이 4곳을 모두 찾으세요.',
-    explanation: '빗길 야간 주행 시 후방 추종차와 노면 포트홀, 우측 보행자와 배달 오토바이를 함께 살펴야 합니다.',
+    explanation: '빗길 주행 시 후방 추종차와 노면 포트홀, 우측 보행자와 배달 오토바이를 함께 살펴야 합니다.',
     timeLimitSec: 35,
     hazards: [
       { id: 'h1', x: 0.46, y: 0.22, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'cutin_sedan', label: '룸미러 후방 근접 추종 차량' },
@@ -146,13 +150,17 @@ const CALIBRATION_A = {
   },
 
   gen_q1: { onsetSec: 1.2, durationSec: 5.0, cueX: 0.82, cueY: 0.43 },
-  gen_q2: { onsetSec: 1.5, durationSec: 5.0, cueX: 0.55, cueY: 0.50 },
-  gen_q3: { onsetSec: 1.0, durationSec: 4.6, cueX: 0.59, cueY: 0.45 },
+  gen_q2: { onsetSec: 1.5, durationSec: 5.0, cueX: 0.55, cueY: 0.50,
+    cueLabel: '정차 어린이 통학버스 앞에서 차도로 뛰어나오는 어린이' },
+  gen_q3: { onsetSec: 2.5, durationSec: 6.5, cueX: 0.62, cueY: 0.40 },
   gen_q4: { onsetSec: 2.3, durationSec: 5.5, cueX: 0.51, cueY: 0.49 },
   gen_q5: { onsetSec: 1.0, durationSec: 5.5, cueX: 0.58, cueY: 0.45,
     precursor: '빗길 교차로 전방 우측 인도에서 노란 우산을 쓴 보행자가 횡단보도로 뛰어드는 순간을 포착하세요.',
     explanation: '빗길에는 운전자의 전방 시야와 제동거리가 불리해지므로 횡단보도 부근 보행자 진입 시 즉시 감속해야 합니다.' },
-  gen_q6: { hazards: { h1: { x: 0.73, y: 0.51, r: 0.105 }, h2: { x: 0.945, y: 0.64, r: 0.11 } } },
+  gen_q6: {
+    explanation: '우회전 시 전방 횡단보도 보행자 보호(일시정지)와 우측 사이드미러 사각 이륜차·킥보드 확인이 필수입니다.',
+    hazards: { h1: { x: 0.77, y: 0.41, r: 0.105 }, h2: { x: 0.935, y: 0.59, r: 0.11 } }
+  },
   gen_q7: { hazards: { h1: { x: 0.56, y: 0.62, r: 0.105 }, h2: { x: 0.745, y: 0.60, r: 0.105 } } },
   gen_q8: {
     title: '좌측 미러 추월 SUV · 전방 급감속 SUV · 우측 합류차 탐색',
@@ -160,9 +168,9 @@ const CALIBRATION_A = {
     explanation: '고속도로 분기점에서는 전방 급감속 차량과 우측 합류차, 좌측 추월 차량을 동시에 경계해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.13, y: 0.43, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사각·미러 추월 SUV' },
-      { id: 'h2', x: 0.51, y: 0.37, r: 0.105, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '전방 비상등 급감속 SUV' },
-      { id: 'h3', x: 0.85, y: 0.43, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'merging_car_right', label: '우측 안전지대 침범 합류차' }
+      { id: 'h1', x: 0.115, y: 0.61, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사각·미러 추월 SUV' },
+      { id: 'h2', x: 0.535, y: 0.45, r: 0.11, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '전방 비상등 급감속 SUV' },
+      { id: 'h3', x: 0.795, y: 0.47, r: 0.12, zone: 'right_blind', riskType: 'visible', actor: 'merging_car_right', label: '우측 안전지대 침범 합류차' }
     ]
   },
   gen_q9: {
@@ -182,10 +190,10 @@ const CALIBRATION_A = {
     explanation: '악천후 정류장 구간에서는 버스 앞 보행자와 우측 공사 구간, 좌·후방 접근 차량을 동시에 파악해야 합니다.',
     timeLimitSec: 35,
     hazards: [
-      { id: 'h1', x: 0.11, y: 0.59, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러 고속 접근차' },
-      { id: 'h2', x: 0.48, y: 0.41, r: 0.125, zone: 'front', riskType: 'visible', actor: 'bus_front_ped', label: '정차 시내버스 앞 우산 보행자' },
-      { id: 'h3', x: 0.74, y: 0.47, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'road_cones', label: '우측 차로 도로공사 라바콘' },
-      { id: 'h4', x: 0.78, y: 0.27, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'cutin_sedan', label: '룸미러 후방 근접 추종 SUV' }
+      { id: 'h1', x: 0.165, y: 0.695, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러 고속 접근차' },
+      { id: 'h2', x: 0.655, y: 0.455, r: 0.095, zone: 'front', riskType: 'visible', actor: 'bus_front_ped', label: '정차 시내버스 앞 우산 보행자' },
+      { id: 'h3', x: 0.925, y: 0.625, r: 0.10, zone: 'right_blind', riskType: 'visible', actor: 'road_cones', label: '우측 차로 도로공사 라바콘' },
+      { id: 'h4', x: 0.855, y: 0.165, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'cutin_sedan', label: '룸미러 후방 근접 추종 SUV' }
     ]
   }
 };
@@ -193,7 +201,7 @@ const CALIBRATION_A = {
 // 2. Form B (교육 후 동형 변형 · 40종) 시각 검수 좌표·타이밍 (v13.3 실제 위험 행동 시작 onsetSec 전수 보정)
 const CALIBRATION_B = {
   bus_q1: { onsetSec: 1.5, durationSec: 6.0, cueX: 0.80, cueY: 0.56 },
-  bus_q2: { onsetSec: 1.0, durationSec: 4.5, cueX: 0.75, cueY: 0.50,
+  bus_q2: { onsetSec: 0.8, durationSec: 3.58, cueX: 0.90, cueY: 0.53,
     title: '교차로 우회전 시 우측 사각 PM(전동킥보드) 충돌 위험',
     precursor: '교차로 우회전 진입 중 우측 횡단보도 방면에서 전동킥보드가 직진 접근하며 내륜차 진로와 겹치는 순간을 포착하세요.',
     explanation: '대형버스 우회전 시 핸들을 꺾기 전 우측 사이드미러로 직진 전동킥보드·이륜차를 확인해 먼저 정지해야 합니다.' },
@@ -219,9 +227,9 @@ const CALIBRATION_B = {
     explanation: '스쿨존 통학버스 부근에서는 전방 정차차량, 보도 돌발 이동, 전면 범퍼 아래 언더미러 사각을 동시에 확인해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.36, y: 0.47, r: 0.105, zone: 'front', riskType: 'visible', actor: 'yellow_van', label: '전방 정차 어린이 통학버스' },
-      { id: 'h2', x: 0.74, y: 0.62, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'dog_child_dash', label: '우측 보도 어린이와 반려견' },
-      { id: 'h3', x: 0.88, y: 0.19, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'under_mirror_child', label: '우상단 언더미러 앞 어린이' }
+      { id: 'h1', x: 0.265, y: 0.405, r: 0.115, zone: 'front', riskType: 'visible', actor: 'yellow_van', label: '전방 정차 어린이 통학버스' },
+      { id: 'h2', x: 0.71, y: 0.61, r: 0.115, zone: 'right_blind', riskType: 'visible', actor: 'dog_child_dash', label: '우측 보도 어린이와 반려견' },
+      { id: 'h3', x: 0.81, y: 0.215, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'under_mirror_child', label: '우상단 언더미러 앞 어린이' }
     ]
   },
   bus_q10: {
@@ -263,7 +271,7 @@ const CALIBRATION_B = {
     hazards: [
       { id: 'h1', x: 0.81, y: 0.72, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'handcart_vendor', label: '우측 빗길 손수레 상인' },
       { id: 'h2', x: 0.42, y: 0.67, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'door_opening_car', label: '좌측 정차 승용차 문열림' },
-      { id: 'h3', x: 0.83, y: 0.22, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'under_mirror_worker', label: '우상단 언더미러 우산 보행자' }
+      { id: 'h3', x: 0.85, y: 0.23, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'under_mirror_worker', label: '우상단 언더미러 우산 보행자' }
     ]
   },
   truck_q10: {
@@ -272,14 +280,14 @@ const CALIBRATION_B = {
     explanation: '고속도로 갓길 사고·공사 동시 구간에서는 우측 고장차·운전자와 전방 공사물, 좌측 미러 추월차를 동시에 살펴야 합니다.',
     timeLimitSec: 35,
     hazards: [
-      { id: 'h1', x: 0.77, y: 0.49, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'shoulder_car', label: '우측 갓길 고장차·안전삼각대' },
-      { id: 'h2', x: 0.67, y: 0.43, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'shoulder_driver_step', label: '갓길 차로 경계 고장차 운전자' },
-      { id: 'h3', x: 0.11, y: 0.43, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러 고속 추월차' },
-      { id: 'h4', x: 0.48, y: 0.44, r: 0.105, zone: 'front', riskType: 'visible', actor: 'road_cones', label: '전방 차로 도로공사 라바콘' }
+      { id: 'h1', x: 0.79, y: 0.55, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'shoulder_car', label: '우측 갓길 고장차·안전삼각대' },
+      { id: 'h2', x: 0.70, y: 0.48, r: 0.085, zone: 'right_blind', riskType: 'visible', actor: 'shoulder_driver_step', label: '갓길 차로 경계 고장차 운전자' },
+      { id: 'h3', x: 0.115, y: 0.42, r: 0.105, zone: 'mirror', riskType: 'latent', actor: 'mirror_truck_left', label: '좌측 사이드미러 고속 추월차' },
+      { id: 'h4', x: 0.62, y: 0.48, r: 0.09, zone: 'front', riskType: 'visible', actor: 'road_cones', label: '전방 차로 도로공사 라바콘' }
     ]
   },
 
-  taxi_q1: { onsetSec: 3.7, durationSec: 7.0, cueX: 0.70, cueY: 0.52 },
+  taxi_q1: { onsetSec: 1.0, durationSec: 5.0, cueX: 0.92, cueY: 0.44 },
   taxi_q2: { onsetSec: 1.3, durationSec: 4.8, cueX: 0.72, cueY: 0.47 },
   taxi_q3: { onsetSec: 3.4, durationSec: 5.5, cueX: 0.62, cueY: 0.50 },
   taxi_q4: { onsetSec: 1.2, durationSec: 4.6, cueX: 0.31, cueY: 0.52 },
@@ -292,9 +300,9 @@ const CALIBRATION_B = {
     explanation: '야간 교차로 진출 시 좌측 A필러 사각 차량과 전방 보행자, 우측 정차 택시 승객 하차를 동시에 확인해야 합니다.',
     timeLimitSec: 30,
     hazards: [
-      { id: 'h1', x: 0.24, y: 0.50, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'mirror_truck_left', label: '좌측 A필러 사각 침범 승용차' },
-      { id: 'h2', x: 0.49, y: 0.48, r: 0.105, zone: 'front', riskType: 'visible', actor: 'luggage_ped', label: '전방 횡단보도 보행자' },
-      { id: 'h3', x: 0.75, y: 0.50, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'open_door_taxi', label: '우측 정차 택시 승객 하차·개문' }
+      { id: 'h1', x: 0.28, y: 0.51, r: 0.12, zone: 'left_blind', riskType: 'visible', actor: 'mirror_truck_left', label: '좌측 A필러 사각 침범 승용차' },
+      { id: 'h2', x: 0.585, y: 0.47, r: 0.105, zone: 'front', riskType: 'visible', actor: 'luggage_ped', label: '전방 횡단보도 보행자' },
+      { id: 'h3', x: 0.74, y: 0.51, r: 0.11, zone: 'right_blind', riskType: 'visible', actor: 'open_door_taxi', label: '우측 정차 택시 승객 하차·개문' }
     ]
   },
   taxi_q9: {
@@ -314,20 +322,24 @@ const CALIBRATION_B = {
     explanation: '빗길 야간 도로공사·승하차 혼재 구간에서는 전방 바리케이드와 우측 개문·보행자, 좌측 추월 SUV를 동시에 살펴야 합니다.',
     timeLimitSec: 35,
     hazards: [
-      { id: 'h1', x: 0.21, y: 0.50, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'mirror_truck_left', label: '좌측 사각 추월 검은색 SUV' },
-      { id: 'h2', x: 0.50, y: 0.50, r: 0.105, zone: 'front', riskType: 'visible', actor: 'road_cones', label: '전방 빗길 도로공사 바리케이드' },
-      { id: 'h3', x: 0.67, y: 0.51, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'open_door_taxi', label: '우측 정차 택시 뒷문 열림' },
-      { id: 'h4', x: 0.87, y: 0.51, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'drunk_ped', label: '우측 택시 앞 차도 진입 보행자' }
+      { id: 'h1', x: 0.31, y: 0.47, r: 0.115, zone: 'left_blind', riskType: 'visible', actor: 'mirror_truck_left', label: '좌측 사각 추월 검은색 SUV' },
+      { id: 'h2', x: 0.515, y: 0.445, r: 0.105, zone: 'front', riskType: 'visible', actor: 'road_cones', label: '전방 빗길 도로공사 바리케이드' },
+      { id: 'h3', x: 0.635, y: 0.48, r: 0.11, zone: 'right_blind', riskType: 'visible', actor: 'open_door_taxi', label: '우측 정차 택시 뒷문 열림' },
+      { id: 'h4', x: 0.755, y: 0.48, r: 0.105, zone: 'right_blind', riskType: 'visible', actor: 'drunk_ped', label: '우측 택시 앞 차도 진입 보행자' }
     ]
   },
 
   gen_q1: { onsetSec: 0.8, durationSec: 4.3, cueX: 0.62, cueY: 0.40 },
   gen_q2: { onsetSec: 2.6, durationSec: 6.0, cueX: 0.72, cueY: 0.55 },
-  gen_q3: { onsetSec: 1.2, durationSec: 4.1, cueX: 0.50, cueY: 0.46 },
+  gen_q3: { onsetSec: 2.4, durationSec: 4.79, cueX: 0.60, cueY: 0.54 },
   gen_q4: { onsetSec: 2.7, durationSec: 6.0, cueX: 0.50, cueY: 0.52 },
   gen_q5: { onsetSec: 2.3, durationSec: 4.7, cueX: 0.72, cueY: 0.50 },
   gen_q6: { hazards: { h1: { x: 0.69, y: 0.47, r: 0.105 }, h2: { x: 0.94, y: 0.64, r: 0.115 } } },
-  gen_q7: { hazards: { h1: { x: 0.69, y: 0.46, r: 0.11 }, h2: { x: 0.38, y: 0.55, r: 0.105 } } },
+  gen_q7: {
+    title: '스쿨존 횡단보도 보행자 & 정차 차량 사각 탐색',
+    situation: '어린이보호구역 횡단보도 서행 접근 중',
+    hazards: { h1: { x: 0.69, y: 0.46, r: 0.11 }, h2: { x: 0.38, y: 0.55, r: 0.105 } }
+  },
   gen_q8: {
     title: '빗길 미끄럼 소형차 · 룸미러 대형화물차 · 갓길 고장차 탐색',
     precursor: '전방 좌측 빗길 소형차, 룸미러 후방 대형화물차, 우측 갓길 고장차·삼각대 3곳을 차례로 찾으세요.',
@@ -359,7 +371,7 @@ const CALIBRATION_B = {
       { id: 'h1', x: 0.29, y: 0.45, r: 0.105, zone: 'left_blind', riskType: 'visible', actor: 'car_oncoming', label: '중앙선 침범 마주 오는 승용차' },
       { id: 'h2', x: 0.68, y: 0.44, r: 0.11, zone: 'front', riskType: 'visible', actor: 'bus_front_ped', label: '정차 버스 앞 무단횡단 보행자' },
       { id: 'h3', x: 0.71, y: 0.23, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'cutin_sedan', label: '룸미러 후방 근접 추종 SUV' },
-      { id: 'h4', x: 0.91, y: 0.44, r: 0.11, zone: 'right_blind', riskType: 'visible', actor: 'kickboard_right_cross', label: '우측 경계 진입 전동킥보드' }
+      { id: 'h4', x: 0.91, y: 0.50, r: 0.115, zone: 'right_blind', riskType: 'visible', actor: 'kickboard_right_cross', label: '우측 경계 진입 전동킥보드' }
     ]
   }
 };
@@ -429,8 +441,8 @@ const CALIBRATION_EXAMPLES = {
       precursor: '전방 정지선 앞에서 브레이크등을 켠 흰 세단과 우측 사이드미러 속 전동킥보드 2곳을 함께 찾아 터치하세요.',
       explanation: '[연습 체험] 황색신호에서는 선행차 급정지와 우측 사각 이륜차·킥보드를 동시에 파악해 안전하게 정지해야 합니다.',
       hazards: [
-        { id: 'h1', x: 0.52, y: 0.50, r: 0.105, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '황색신호 정지선 앞 급제동 흰 세단' },
-        { id: 'h2', x: 0.92, y: 0.68, r: 0.115, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사이드미러 속 갓길 직진 전동킥보드' }
+        { id: 'h1', x: 0.505, y: 0.52, r: 0.105, zone: 'front', riskType: 'visible', actor: 'stopped_brake_car', label: '황색신호 정지선 앞 급제동 흰 세단' },
+        { id: 'h2', x: 0.955, y: 0.645, r: 0.11, zone: 'mirror', riskType: 'latent', actor: 'mirror_moto_right', label: '우측 사이드미러 속 갓길 직진 전동킥보드' }
       ]
     }
   ],
@@ -473,9 +485,11 @@ let cntA = 0, cntB = 0, cntEx = 0;
         if (q.cueActor) {
           q.cueActor.preX = calA.cueX; q.cueActor.preY = calA.cueY;
           q.cueActor.postX = calA.cueX; q.cueActor.postY = calA.cueY;
+          if (calA.cueLabel) q.cueActor.label = calA.cueLabel;
         }
       } else if (q.type === 'hotspot') {
         q.media = { type: 'image', imageUrl: './images/' + q.id + '.jpg' };
+        if (calA.env) q.env = Object.assign({}, q.env || {}, calA.env);
         if (calA.title) q.title = calA.title;
         if (calA.precursor) q.precursor = calA.precursor;
         if (calA.explanation) q.explanation = calA.explanation;
@@ -508,6 +522,7 @@ let cntA = 0, cntB = 0, cntEx = 0;
       } else if (q.type === 'hotspot') {
         pv.media = { type: 'image', imageUrl: './images/' + q.id + '_post.jpg' };
         if (calB.title) pv.title = calB.title;
+        if (calB.situation) pv.situation = calB.situation;
         if (calB.precursor) pv.precursor = calB.precursor;
         if (calB.explanation) pv.explanation = calB.explanation;
         if (calB.timeLimitSec) pv.timeLimitSec = calB.timeLimitSec;
@@ -604,6 +619,8 @@ function cleanV14Copy(str) {
   return String(str || '')
     .replace(/^\[[^\]]+\]\s*/g, '')
     .replace(/\[(?:사후\s*동형|연습\s*체험|예시[^\]]*)\]\s*/g, '')
+    .replace(/화성센터\s*시가지\s*상황\([^)]*\)(?:·\([^)]*\))*\s*:?\s*/g, '')
+    .replace(/^(?:[:：·\-]\s*)+/, '')
     .replace(/[👀💡🎯💥🚨⚠️✅🟢🟡🟠🔴⏱️🚌🚛🚕🚗🎬📽️🔒]/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -632,17 +649,18 @@ function cleanV14Copy(str) {
     q.explanation = cleanV14Copy(q.explanation);
     if (q.postVariant) {
       if (calB.title) q.postVariant.title = calB.title;
+      if (calB.situation) q.postVariant.situation = calB.situation;
       if (calB.precursor) q.postVariant.precursor = calB.precursor;
       if (calB.explanation) q.postVariant.explanation = calB.explanation;
-      q.postVariant.title = cleanV14Copy(q.postVariant.title);
-      q.postVariant.precursor = cleanV14Copy(q.postVariant.precursor);
-      q.postVariant.explanation = cleanV14Copy(q.postVariant.explanation);
+      q.postVariant.title = cleanV14Copy(q.postVariant.title || q.title);
+      q.postVariant.precursor = cleanV14Copy(q.postVariant.precursor || q.precursor);
+      q.postVariant.explanation = cleanV14Copy(q.postVariant.explanation || q.explanation);
     }
   });
 });
 
-bank.version = '15.0.0';
-bank.updatedAt = '2026-12-15';
+bank.version = '15.2.0';
+bank.updatedAt = '2026-12-16';
 
 fs.writeFileSync(qPath, JSON.stringify(bank, null, 2), 'utf8');
 const dqContent =
