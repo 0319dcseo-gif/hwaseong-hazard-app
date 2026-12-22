@@ -2045,17 +2045,17 @@
   function drawBrakeSuccessOverlay(ctx, banner) {
     if (!banner) return;
     ctx.save();
-    var bw = 256, bh = 58;
-    var bx = (W - bw) / 2, by = 14;
-    ctx.fillStyle = 'rgba(22, 163, 74, 0.92)';
-    rr(ctx, bx, by, bw, bh, 14); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+    var bw = 320, bh = 74;
+    var bx = (W - bw) / 2, by = 48;
+    ctx.fillStyle = 'rgba(22, 163, 74, 0.94)';
+    rr(ctx, bx, by, bw, bh, 16); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-    ctx.font = '900 18px sans-serif';
-    ctx.fillText(banner.title || '즉각 위험 인지', W / 2, by + 25);
-    ctx.font = '800 13.5px sans-serif';
+    ctx.font = '900 22px sans-serif';
+    ctx.fillText(banner.title || '즉각 위험 인지', W / 2, by + 32);
+    ctx.font = '800 15px sans-serif';
     ctx.fillStyle = '#dcfce7';
-    ctx.fillText(banner.sub || '', W / 2, by + 46);
+    ctx.fillText(banner.sub || '', W / 2, by + 57);
     ctx.restore();
   }
 
@@ -2109,28 +2109,23 @@
       var hazardAlertActive = false;
       var onset = Number(state && state.effectiveOnsetSec ? state.effectiveOnsetSec : (question.onsetSec || 1.65));
 
-      var renderSeq = (canvas._hptRenderSeq || 0) + 1;
-      canvas._hptRenderSeq = renderSeq;
-
-      // [v15.2 하이브리드 미디어 엔진] 1순위: 관리자 커스텀 사진/실사 MP4 영상 -> 2순위: 실사 운전석 사진 -> 미설정·오류 시 3D/2D 자동 폴백
+      // [v12.1 하이브리드 미디어 엔진] 1순위: 실사 MP4 영상 -> 2순위: 실사 운전석 사진 -> 미설정·오류 시 3D 자동 폴백!
       var videoUrl = (question.media && question.media.videoUrl) || question.videoUrl || '';
-      var imageUrl = question.customImageUrl || (question.media && question.media.imageUrl) || question.imageUrl || '';
-      var allowPlayWhileReveal = !!(state && state.allowPlayWhileReveal);
+      var imageUrl = (question.media && question.media.imageUrl) || question.imageUrl || question.customImageUrl || '';
       var videoDrawn = false;
       var photoDrawn = false;
       var mediaPending = false;
       if (videoUrl && typeof document !== 'undefined') {
         var vRec = getOrCreateVideoMedia(videoUrl, function () {
-          if (canvas._hptRenderSeq !== renderSeq) return;
           try { window.SceneEngine.renderScene(canvas, vehicleId, question, state); } catch (e) {}
         }, true);
         if (vRec && !vRec.failed && vRec.el && (vRec.el.readyState >= 2 || vRec.hasFrame)) {
           var vEl = vRec.el;
           var dur = (isFinite(vEl.duration) && vEl.duration > 0.2) ? vEl.duration : 10;
           var targetT = Math.max(0, Math.min(dur - 0.05, elapsed));
-          var wantPlay = !isPaused && !braking && !crashed && !editorMode && (!reveal || allowPlayWhileReveal) && targetT < dur - 0.12;
+          var wantPlay = !isPaused && !braking && !crashed && !editorMode && !reveal && targetT < dur - 0.12;
           if (wantPlay) {
-            if (Math.abs((vEl.currentTime || 0) - targetT) > 0.15) {
+            if (Math.abs((vEl.currentTime || 0) - targetT) > 0.45) {
               try { vEl.currentTime = targetT; } catch (e) {}
             }
             if (vEl.paused) {
@@ -2138,7 +2133,7 @@
             }
           } else {
             if (!vEl.paused) { try { vEl.pause(); } catch (e) {} }
-            if ((isPaused || editorMode || !vRec.hasFrame) && Math.abs((vEl.currentTime || 0) - targetT) > 0.06) {
+            if ((isPaused || editorMode || !vRec.hasFrame) && Math.abs((vEl.currentTime || 0) - targetT) > 0.08) {
               try { vEl.currentTime = targetT; } catch (e) {}
             }
           }
@@ -2222,7 +2217,6 @@
         // 실사 영상 프레임 렌더링 또는 로딩 대기 중 (3D 깜빡임 방지)
       } else if (imageUrl && typeof Image !== 'undefined') {
         var ld = getOrCreateImageMedia(imageUrl, function () {
-          if (canvas._hptRenderSeq !== renderSeq) return;
           try { window.SceneEngine.renderScene(canvas, vehicleId, question, state); } catch (e) {}
         });
         if (ld && !ld._failed && ld.complete && ld.naturalWidth > 0) {
@@ -2709,19 +2703,15 @@
         drawCleanDriverCabin(ctx, vehicleId, question, elapsed, mirrors, hazardAlertActive, crashed);
         if (!crashed) drawDrivingContextHud(ctx, vehicleId, question, elapsed);
       } else {
-        // 미디어 미설정/오프라인 시 2D 운전석 스키매틱 폴백 (외부 Three.js CDN 의존 없이 즉시 렌더링)
-        var skyG = ctx.createLinearGradient(0, 0, 0, H * 0.55);
-        skyG.addColorStop(0, '#1e3a5f');
-        skyG.addColorStop(1, '#93c5fd');
-        ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H * 0.52);
-        ctx.fillStyle = '#334155'; ctx.fillRect(0, H * 0.52, W, H * 0.48);
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 4; ctx.setLineDash([20, 18]);
-        ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.52); ctx.lineTo(W * 0.5, H); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(15,23,42,0.72)'; rr(ctx, W / 2 - 220, H / 2 - 24, 440, 48, 12); ctx.fill();
-        ctx.fillStyle = '#f8fafc'; ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('실사 미디어 미지정 — 기본 2D 운전석 좌표 미리보기 모드', W / 2, H / 2 + 6);
-        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('3D 주행 시뮬레이터를 불러오는 중입니다...', W / 2, H / 2); ctx.textAlign = 'left';
+        if (!waitTimer) {
+          waitTimer = setTimeout(function () {
+            waitTimer = null;
+            window.SceneEngine.renderScene(canvas, vehicleId, question, state);
+          }, 180);
+        }
       }
 
       // 제동 성공 시: 연기·효과음 없이 깔끔한 [✅ 제동 성공! + 반응시간] 배지 표시!

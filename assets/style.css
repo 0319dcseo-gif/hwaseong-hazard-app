@@ -771,13 +771,12 @@ button, input, select, textarea {
   font-size: 14px;
 }
 
-/* Print QR Poster, Cohort PDF Report & Student Individual Report */
+/* Print QR Poster & Cohort PDF Report */
 @media print {
   body * { visibility: hidden; }
-  .no-print, .no-print * { display: none !important; visibility: hidden !important; }
-  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster,
-  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster * { visibility: visible; }
-  body:not(.printing-cohort-report):not(.printing-student-report) #printablePoster {
+  body:not(.printing-cohort-report) #printablePoster,
+  body:not(.printing-cohort-report) #printablePoster * { visibility: visible; }
+  body:not(.printing-cohort-report) #printablePoster {
     position: fixed;
     inset: 0;
     border: none !important;
@@ -794,71 +793,7 @@ button, input, select, textarea {
     background: #fff !important;
     padding: 12px !important;
   }
-  body.printing-student-report #studentDetailModal,
-  body.printing-student-report #modalStudentBody,
-  body.printing-student-report #modalStudentBody * { visibility: visible; }
-  body.printing-student-report #studentDetailModal {
-    position: static !important;
-    display: block !important;
-    background: #fff !important;
-    padding: 0 !important;
-  }
-  body.printing-student-report #studentDetailModal .modal-card {
-    max-width: 100% !important;
-    max-height: none !important;
-    overflow: visible !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-  body.printing-student-report #modalStudentBody {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    background: #fff !important;
-    padding: 10px !important;
-  }
 }
-
-/* 보고서 3대 핵심 KPI 균형 그리드 (데스크톱 3열 1행, 모바일 1열) */
-body.result-wide-mode .entry-shell {
-  max-width: 960px;
-}
-
-.report-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-@media (max-width: 760px) {
-  .report-kpi-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* 관리자 비차단 플로팅 알림 토스트 */
-.admin-toast {
-  position: fixed;
-  top: 72px;
-  right: 20px;
-  z-index: 300;
-  max-width: 440px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 800;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-}
-.admin-toast.ok { background: #f0fdf4; border-color: #16a34a; color: #166534; }
-.admin-toast.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
-.admin-toast.danger { background: #fef2f2; border-color: #dc2626; color: #991b1b; }
-.admin-toast.info { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
 
 /* 실시간 강의실 출석번호 관제 타일 그리드 */
 .seat-grid {
@@ -1649,9 +1584,8 @@ body.quiz-fullscreen-mode #questionFeedbackBox.feedback-side-panel {
 
 .feedback-next-btn {
   flex: 1;
-  font-size: 15px;
-  padding: 10px 12px;
-  white-space: nowrap;
+  font-size: 15.5px;
+  padding: 10px 14px;
 }
 
 /* 가로모드 (네이티브 가로 + CSS 90° 강제 가로): 좌측 68% 시뮬레이션 + 우측 30% 컴팩트 해설 패널 */
@@ -1743,226 +1677,361 @@ body.quiz-fullscreen-mode #quizLiveToast {
 
 body.quiz-fullscreen-mode.force-css-landscape #quizLiveToast {
   position: absolute;
-  top: auto;
-  bottom: calc(100% + 4px);
+  top: 44px;
   left: 50%;
   transform: translateX(-50%);
   width: min(86%, 480px);
   z-index: 60;
   pointer-events: none;
   margin: 0 !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
-#syncStatusBanner:empty {
-  display: none;
+/* ======================================================================
+   v16.0.0 실전 교육장 UX · 1~36 좌석 선택판 · 확인증 · 강사 4단계 흐름 · 초대형 QR
+   ====================================================================== */
+.entry-seat-picker-wrap {
+  margin-top: 10px;
+  padding: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
 }
-
-/* ==================================================================
- * v15.3 현장 휴먼에러 방지 UX 보강 스타일 (상황 칩·준비 호흡·Part 2 조작·확대·핵심 요약)
- * ================================================================== */
-.hud-quota-badge {
-  background: rgba(30, 41, 59, 0.9);
-  border: 1.5px solid #94a3b8;
-  color: #fde68a;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 4px 9px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.hud-quota-badge.ready {
-  background: #14532d;
-  border-color: #4ade80;
-  color: #dcfce7;
-}
-
-.stage-sit-chip {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  max-width: calc(100% - 20px);
-  background: rgba(15, 23, 42, 0.72);
-  color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 999px;
-  padding: 4px 11px;
-  font-size: 12.5px;
-  font-weight: 800;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  z-index: 12;
-  backdrop-filter: blur(4px);
-}
-
-/* 데스크톱에서는 상단 #quizContextBanner가 보이므로 중복 표시 방지 */
-@media (min-width: 901px) and (min-height: 541px) {
-  body:not(.force-css-landscape) .stage-sit-chip {
-    display: none !important;
-  }
-}
-
-.quiz-prep-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  background: rgba(15, 23, 42, 0.84);
-  backdrop-filter: blur(5px);
+.entry-seat-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
-  text-align: center;
-}
-
-.quiz-prep-card {
-  max-width: 520px;
-  width: 100%;
-  background: rgba(30, 41, 59, 0.94);
-  border: 2px solid #38bdf8;
-  border-radius: 16px;
-  padding: 16px 20px;
-  color: #f8fafc;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-
-.quiz-prep-badge {
-  display: inline-block;
-  background: #0284c7;
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 900;
-  padding: 3px 10px;
-  border-radius: 999px;
+  gap: 6px;
+  flex-wrap: wrap;
   margin-bottom: 8px;
 }
-
-.quiz-prep-title {
-  font-size: 18px;
-  font-weight: 900;
-  color: #fef08a;
-  line-height: 1.35;
-  margin-bottom: 6px;
+.entry-seat-legend {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+.entry-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 5px;
+}
+.entry-seat-btn {
+  appearance: none;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 800;
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  touch-action: manipulation;
+}
+.entry-seat-btn.pre-waiting {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.entry-seat-btn.already-done::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: #94a3b8;
+}
+.entry-seat-btn.selected {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.35);
+}
+@media (max-width: 420px) {
+  .entry-seat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .entry-seat-btn { min-height: 38px; font-size: 14px; }
 }
 
-.quiz-prep-desc {
+.entry-confirm-card { max-width: 430px; }
+.entry-confirm-body {
+  background: #eff6ff;
+  border: 2px solid #93c5fd;
+  border-radius: 12px;
+  padding: 16px 12px;
+  text-align: center;
+}
+.confirm-summary-line { font-size: 19px; color: #0f172a; margin-bottom: 4px; }
+.confirm-summary-sub { font-size: 15px; color: #334155; }
+
+.completion-stamp-card {
+  max-width: 520px;
+  margin: 0 auto 10px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ecfdf5, #dcfce7);
+  border: 3px solid #16a34a;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(22, 163, 74, 0.14);
+}
+.stamp-check-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stamp-big-no { font-size: 30px; font-weight: 900; color: #14532d; }
+.stamp-phase-pill {
+  background: #15803d;
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 17px;
+  font-weight: 900;
+}
+.stamp-meta-row {
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: #166534;
 }
-
-@keyframes brakeFlashAnim {
-  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.85); }
-  50% { transform: scale(1.02); box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+.stamp-sync-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 800;
 }
+.stamp-sync-pill.ok { background: #16a34a; color: #fff; }
+.stamp-sync-pill.info { background: #dbeafe; color: #1d4ed8; }
+.stamp-sync-pill.warn { background: #fef3c7; color: #92400e; }
 
-.brake-pressed-flash {
-  animation: brakeFlashAnim 0.28s ease-out;
-}
-
-.btn-example-highlight {
-  background: #fffbeb !important;
-  border: 2.5px solid #f59e0b !important;
-  color: #92400e !important;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
-}
-
-/* Part 2 하단 컴팩트 컨트롤: 사진 하단을 덜 가리고 취소 오터치를 방지 */
-.hotspot-controls {
+.classroom-flow-bar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #0f172a;
+  padding: 10px 14px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+.flow-step-btn {
+  flex: 1 1 0;
+  min-width: 150px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-
-.hotspot-controls .hs-tool-btn {
-  flex: 0 0 auto;
-  padding: 9px 12px;
-  font-size: 13px;
+  border: 1.5px solid #334155;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 14px;
   font-weight: 800;
+  padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.82);
-  color: #e2e8f0;
-  border: 1.5px solid rgba(148, 163, 184, 0.55);
-  white-space: nowrap;
+  cursor: pointer;
 }
-
-.hotspot-controls .hs-tool-btn.active-zoom {
-  background: #0284c7;
-  border-color: #7dd3fc;
-  color: #ffffff;
+.flow-step-btn:hover { background: #2563eb; border-color: #60a5fa; }
+.flow-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: #38bdf8;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 900;
 }
+.flow-arrow { color: #64748b; font-weight: 900; font-size: 18px; }
 
-.hotspot-controls .hs-submit-btn {
-  flex: 1 1 auto;
+.live-missing-banner {
+  background: #fef2f2;
+  border: 2px solid #f87171;
+  color: #991b1b;
+  border-radius: 10px;
   padding: 10px 14px;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.live-overflow-seats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(51, 65, 85, 0.92);
-  border: 1.5px solid #94a3b8;
-  color: #f8fafc;
-  white-space: nowrap;
-  transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  background: #fef2f2;
+  border: 1px dashed #ef4444;
+  font-size: 12.5px;
 }
-
-@keyframes submitReadyPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
-  50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
-}
-
-.hotspot-controls .hs-submit-btn.hs-submit-ready {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
-  border: 2px solid #86efac !important;
-  color: #ffffff !important;
-  animation: submitReadyPulse 1.4s infinite;
-}
-
-/* Part 2 노안·작은 화면용 확대 보기 */
-.quiz-stage-area.hs-zoom-scroll {
-  overflow: auto !important;
-  align-items: flex-start !important;
-  justify-content: flex-start !important;
-  -webkit-overflow-scrolling: touch;
-}
-
-.viewport-wrap.hs-zoomed {
-  width: 165% !important;
-  max-width: none !important;
-  flex-shrink: 0;
-}
-
-/* 모바일 결과지 상단 3줄 핵심 요약 카드 */
-.quick-summary-card {
-  background: #ffffff;
-  border: 2px solid #2563eb;
-  border-radius: 14px;
-  padding: 13px 15px;
-  margin-bottom: 14px;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
-}
-
-.quick-summary-card .qs-title {
-  font-size: 14.5px;
+.seat-tile-btn { cursor: pointer; position: relative; font-family: inherit; }
+.seat-tile-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14); }
+.seat-tile-btn.is-dup { border-color: #dc2626 !important; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2); }
+.seat-dup-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-style: normal;
+  background: #dc2626;
+  color: #fff;
+  font-size: 9.5px;
   font-weight: 900;
-  color: #1e3a8a;
-  margin-bottom: 7px;
+  padding: 1px 4px;
+  border-radius: 99px;
+}
+.seat-edit-row {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #f8fafc;
+}
+.seat-edit-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.seat-edit-inputs label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.seat-edit-inputs input, .seat-edit-inputs select {
+  padding: 6px 8px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: 800;
+  width: 78px;
 }
 
-.quick-summary-card .qs-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13.5px;
-  color: #1e293b;
-  line-height: 1.6;
+.weak-top3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
-
-.quick-summary-card .qs-list li {
-  margin-bottom: 2px;
+@media (max-width: 768px) { .weak-top3-grid { grid-template-columns: 1fr; } }
+.weak-top3-card {
+  text-align: left;
+  border: 1.5px solid #fecaca;
+  background: #fff5f5;
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
 }
+.weak-top3-card:hover { background: #fee2e2; border-color: #ef4444; }
+.weak-rank { font-size: 12px; font-weight: 900; color: #b91c1c; margin-bottom: 4px; }
+.weak-title { font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 6px; line-height: 1.35; }
+.weak-metrics { font-size: 12.5px; color: #475569; font-weight: 700; }
 
+.qr-fs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: #0f172a;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 28px;
+}
+.qr-fs-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.qr-fs-layout {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  flex-wrap: wrap;
+}
+.qr-fs-code-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 24px;
+  padding: 26px 32px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+.qr-fs-canvas-box {
+  display: inline-block;
+  padding: 14px;
+  background: #ffffff;
+  border: 4px solid #0f172a;
+  border-radius: 16px;
+}
+.qr-fs-status-panel {
+  min-width: 280px;
+  max-width: 390px;
+}
+.qr-fs-live-count { font-size: 56px; font-weight: 900; color: #4ade80; line-height: 1.1; }
+.qr-fs-live-meta { font-size: 17px; color: #cbd5e1; margin-top: 6px; font-weight: 700; }
+
+.outcome-slide-card {
+  max-width: 1040px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+}
+.outcome-slide-stage { padding: 8px 4px; }
+.slide-hero { text-align: center; margin-bottom: 20px; }
+.slide-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 720px) { .slide-kpi-row { grid-template-columns: 1fr; } }
+.slide-kpi-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+.sk-lbl { font-size: 14px; color: #94a3b8; font-weight: 700; }
+.sk-val { font-size: 28px; font-weight: 900; color: #38bdf8; margin: 6px 0; }
+.sk-sub { font-size: 13.5px; color: #86efac; font-weight: 700; }
+.slide-zones-box {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+.slide-zone-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 70px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.slide-zone-row:last-child { margin-bottom: 0; }
+.slide-zone-label { font-weight: 800; color: #e2e8f0; }
+.slide-zone-bars { display: flex; flex-direction: column; gap: 4px; }
+.slide-bar {
+  min-width: 56px;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+.slide-bar.pre { background: #64748b; }
+.slide-bar.post { background: #16a34a; }
+.slide-zone-diff { font-weight: 900; color: #4ade80; text-align: right; }

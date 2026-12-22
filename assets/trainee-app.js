@@ -33,58 +33,22 @@
     hotspotClicks: [],
     lastSavedRecord: null,
     hasConfirmedLandscape: false,
-    preferCcwLandscape: true,
     pendingAfterRotate: null,
-    triedExamplePart1: false,
-    isHotspotZoomed: false,
-    prepTimerId: null,
     _advancing: false,
     _submitting: false,
     _hotspotConfirmWarned: false
   };
 
-  var DRAFT_STORAGE_KEY = 'hwaseong_hpt_draft_v1';
-  var LAST_RESULT_KEY = 'hwaseong_hpt_last_result_v1';
-  var DRAFT_TTL_MS = 30 * 60 * 1000;
-  var LAST_RESULT_TTL_MS = 24 * 60 * 60 * 1000;
-
-  function triggerHaptic(pattern) {
-    try {
-      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        navigator.vibrate(pattern || 28);
-      }
-    } catch (e) {}
-  }
-
-  function formatKoreanDate(iso) {
-    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
-    var p = iso.split('-');
-    return p[0] + '년 ' + parseInt(p[1], 10) + '월 ' + parseInt(p[2], 10) + '일';
-  }
-
-  function escHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   /**
-   * [v15.2 실제 위험 행동 시작 시점(onsetSec) 기준 + 비종료 다중 클릭 측정]
-   * - 위험 시작 전(t < onsetSec) 클릭 시: maxEarly 허용 범위 내 '예비 주의(pre_alert)' 기록, 초과 시 무효 처리
-   * - 실제 위험 행동 시작 이후(t >= onsetSec) 첫 클릭 시: 순수 반응시간(delta = t - onsetSec)으로 5->1점 정밀 채점
-   * - Anti-Cheat: 0.50초 내 4회 이상 연타 또는 한 문항 내 6회 이상 무작위 난사 시 무효 처리
+   * [v13.3 실제 위험 행동 시작 시점(onsetSec) 기준 + 비종료 다중 클릭 측정]
+   * - 위험 시작 전(t < onsetSec) 클릭 시: 실격이나 5점 종료 없이 '예비 주의(pre_alert)'만 기록하고 영상 계속 재생!
+   * - 실제 위험 행동 시작 이후(t >= onsetSec) 첫 클릭 시: 순수 반응시간(delta = t - onsetSec)으로 5->1점 정밀 채점!
+   * - Anti-Cheat: 0.50초 내 4회 이상 연타 또는 한 문항 내 6회 이상 무작위 난사 시에만 무효 처리
    */
   function evaluateReactionScoringWindow(nowElapsed, onsetSec, speedKmh, clickTimes, earlyCount, maxEarly) {
-    if (nowElapsed < 0.25) {
-      return { status: 'too_early', nextEarly: earlyCount || 0 };
-    }
-
     var allClicks = clickTimes || [];
     var recentBurst = allClicks.filter(function (t) { return nowElapsed - t <= 0.50; }).length;
-    if (recentBurst >= 4 || allClicks.length >= 6) {
+    if (recentBurst >= 4 || allClicks.length >= 5) {
       return {
         status: 'anticheat',
         points: 0,
@@ -98,13 +62,16 @@
       };
     }
 
-    var maxAllowed = (typeof maxEarly === 'number' && isFinite(maxEarly) && maxEarly >= 0) ? Math.floor(maxEarly) : 2;
+    if (nowElapsed < 0.25) {
+      return { status: 'too_early', nextEarly: earlyCount || 0 };
+    }
+
     var elapsedRounded = Number(nowElapsed.toFixed(2));
     var onsetRounded = Number((onsetSec || 0).toFixed(2));
     var curEarly = earlyCount || 0;
     if (nowElapsed < onsetSec) {
       var nextEarly = curEarly + 1;
-      if (nextEarly > maxAllowed) {
+      if (nextEarly >= 3) {
         return {
           status: 'anticheat',
           points: 0,
@@ -125,12 +92,11 @@
         elapsedAtClickSec: elapsedRounded,
         onsetSec: onsetRounded,
         leadSec: leadSec,
-        nextEarly: nextEarly,
-        maxAllowed: maxAllowed
+        nextEarly: nextEarly
       };
     }
 
-    if (curEarly > maxAllowed) {
+    if (curEarly >= 3) {
       return {
         status: 'anticheat',
         points: 0,
@@ -146,8 +112,8 @@
 
     var mps = (speedKmh || 45) / 3.6;
     var deltaSec = Math.max(0, nowElapsed - onsetSec);
+    var deltaRounded = Number(deltaSec.toFixed(2));
     var reactionMs = Math.max(120, Math.round(deltaSec * 1000));
-    var deltaRounded = Number((reactionMs / 1000).toFixed(2));
     var distM = Number((mps * (reactionMs / 1000)).toFixed(1));
     var rawPts = 1;
     var rawGrade = '후행 인지 · 주의 (1점)';
@@ -164,11 +130,11 @@
     }
 
     var cappedByPreAlerts = false;
-    if (maxAllowed >= 2 && curEarly >= maxAllowed) {
+    if (curEarly === 2) {
       var cappedPts = Math.min(rawPts, 3);
       if (cappedPts < rawPts) {
         rawPts = cappedPts;
-        rawGrade = '인지 기록 (사전 ' + curEarly + '회 · ' + cappedPts + '점 제한)';
+        rawGrade = '인지 기록 (사전 2회 · ' + cappedPts + '점 제한)';
         rawPrecursor = false;
         cappedByPreAlerts = true;
       }
@@ -189,24 +155,20 @@
     };
   }
 
-  function computeSessionScores(scoringPointsTotal, hsHits, hsTotal, falseTotal) {
-    var reactionScore = (Math.max(0, scoringPointsTotal || 0) / 25) * 50;
-    var rawHotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, (falseTotal || 0) * 2.5) : 0;
-    var clampedHotspotScore = Math.max(0, rawHotspotScore);
-    var part1Score = Math.round(reactionScore);
-    var part2Score = Math.round(clampedHotspotScore);
-    var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + clampedHotspotScore)));
-    return {
-      reactionScore: reactionScore,
-      hotspotScore: clampedHotspotScore,
-      part1Score: part1Score,
-      part2Score: part2Score,
-      totalScore: totalScore
-    };
+  function normalizeAgeOrBirthYear(raw, refYear) {
+    var digits = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+    if (!digits) return null;
+    var n = parseInt(digits, 10);
+    var yr = parseInt(refYear, 10) || new Date().getFullYear();
+    if (digits.length === 4 && n >= 1920 && n <= yr - 14) {
+      return yr - n;
+    }
+    if (isFinite(n) && n >= 15 && n <= 99) return n;
+    return null;
   }
 
   function computeAgeGroupFromAge(ageVal) {
-    var n = parseInt(String(ageVal || '').replace(/[^0-9]/g, ''), 10);
+    var n = normalizeAgeOrBirthYear(ageVal);
     if (!isFinite(n) || n <= 0) return '';
     if (n < 40) return '20·30대';
     if (n < 50) return '40대';
@@ -215,56 +177,10 @@
     return '70대 이상';
   }
 
-  function parseAgeOrBirthYear(rawInput, refYear) {
-    var digits = String(rawInput == null ? '' : rawInput).replace(/[^0-9]/g, '');
-    if (!digits) {
-      return { valid: false, errorType: 'empty', age: null, ageGroup: '', convertedFromBirthYear: null };
-    }
-    var curYear = (typeof refYear === 'number' && isFinite(refYear) && refYear >= 2000)
-      ? refYear
-      : new Date().getFullYear();
-    var num = parseInt(digits, 10);
-    var convertedFromBirthYear = null;
-    if (digits.length === 4 && num >= 1920 && num <= curYear - 15) {
-      convertedFromBirthYear = num;
-      num = curYear - num;
-    }
-    if (!isFinite(num) || num < 15 || num > 99) {
-      return { valid: false, errorType: 'range', age: null, ageGroup: '', convertedFromBirthYear: convertedFromBirthYear };
-    }
-    return {
-      valid: true,
-      errorType: null,
-      age: num,
-      ageGroup: computeAgeGroupFromAge(num) || '50대',
-      convertedFromBirthYear: convertedFromBirthYear
-    };
-  }
-
-  function shouldHidePreFeedback(phase, isPracticeMode, isTestMode, settings) {
-    if (isPracticeMode || isTestMode) return false;
-    if (phase === 'pre') return !(settings && settings.showFeedbackOnPre);
-    return false;
-  }
-
-  function computeHotspotHitTolerance(baseR, hazardCount, isMobileCompact) {
-    var r = baseR || 0.105;
-    var tol = hazardCount >= 4
-      ? Math.min(Math.max(r, 0.096), 0.115)
-      : (hazardCount === 3 ? Math.min(Math.max(r, 0.095), 0.11) : Math.max(r, 0.105));
-    if (isMobileCompact) {
-      tol = Math.min(0.14, tol + 0.015);
-    }
-    return tol;
-  }
-
   // 자동 검증 및 공용 참조용 export
   window.HazardScoring = {
+    normalizeAgeOrBirthYear: normalizeAgeOrBirthYear,
     computeAgeGroupFromAge: computeAgeGroupFromAge,
-    parseAgeOrBirthYear: parseAgeOrBirthYear,
-    shouldHidePreFeedback: shouldHidePreFeedback,
-    computeHotspotHitTolerance: computeHotspotHitTolerance,
-    computeSessionScores: computeSessionScores,
     evaluateReactionScoringWindow: evaluateReactionScoringWindow,
     mapCanvasTouchCoords: function (clientX, clientY, rect, isForcedCssLandscape, isCcw) {
       var rawX, rawY;
@@ -312,11 +228,13 @@
     }
 
     renderVehicleButtons();
+    renderEntrySeatGrid();
     bindEntryEvents();
     applyUrlPresets();
     updateAgePreview();
-    renderDraftResumeBanner();
-    renderLastResultRecall();
+    checkResumeDraftBanner();
+    checkAutoMatchPreBanner();
+    refreshEntrySeatStatus();
 
     // 원격 설정/문항 비동기 동기화 및 미전송 큐 플러시
     Sync.syncRemoteConfigAndQuestions().then(function () {
@@ -324,8 +242,178 @@
       if (!state.settings.requireAgeGroup && $('ageFieldBox')) {
         $('ageFieldBox').style.display = 'none';
       }
+      refreshEntrySeatStatus();
     });
     Sync.flushPendingQueue();
+  }
+
+  var seatFetchTimer = null;
+  function getActiveCohortKeyFromInputs() {
+    var cNo = Sync.normalizeNumberInput(els.cohortInput && els.cohortInput.value);
+    if (cNo === '' || cNo === '0') return '';
+    return Sync.buildCohortKey(state.year, state.vehicleId, cNo);
+  }
+
+  function renderEntrySeatGrid() {
+    var grid = $('entrySeatGrid');
+    if (!grid) return;
+    var curNo = Sync.normalizeNumberInput(els.studentNoInput && els.studentNoInput.value);
+    var seats = state.cohortSeatStatus || {};
+    var isPost = state.phase === 'post';
+    var html = '';
+    var preWaitCount = 0;
+    for (var i = 1; i <= 36; i++) {
+      var k = String(i);
+      var st = seats[k] || { pre: false, post: false };
+      var cls = 'entry-seat-btn';
+      var title = i + '번';
+      if (curNo === k) cls += ' selected';
+      if (isPost && st.pre && !st.post) {
+        cls += ' pre-waiting';
+        title += ' (오전 제출 · 사후 대기)';
+        preWaitCount++;
+      } else if ((isPost && st.post) || (!isPost && st.pre)) {
+        cls += ' already-done';
+        title += ' (이미 제출됨)';
+      }
+      html += '<button type="button" class="' + cls + '" data-seat-no="' + i + '" title="' + title + '">' + i + '</button>';
+    }
+    grid.innerHTML = html;
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-seat-no]'), function (btn) {
+      btn.addEventListener('click', function () {
+        if (els.studentNoInput && els.studentNoInput.readOnly) return;
+        var chosen = btn.getAttribute('data-seat-no');
+        els.studentNoInput.value = chosen;
+        state.studentNo = chosen;
+        renderEntrySeatGrid();
+        checkExistingSubmissionHint();
+      });
+    });
+    var legend = $('entrySeatLegend');
+    if (legend) {
+      if (isPost && preWaitCount > 0) {
+        legend.innerHTML = '<span style="color:#059669;font-weight:800;">초록 테두리: 오전 제출 완료(' + preWaitCount + '명)</span> · 회색 점: 제출됨';
+      } else {
+        legend.textContent = '숫자를 누르거나 위 칸에 직접 입력';
+      }
+    }
+  }
+
+  function refreshEntrySeatStatus() {
+    if (seatFetchTimer) clearTimeout(seatFetchTimer);
+    seatFetchTimer = setTimeout(function () {
+      var ck = getActiveCohortKeyFromInputs();
+      if (!ck || !Sync.fetchCohortSeatStatus) {
+        state.cohortSeatStatus = {};
+        renderEntrySeatGrid();
+        return;
+      }
+      Sync.fetchCohortSeatStatus(ck).then(function (res) {
+        if (res && res.seats) {
+          state.cohortSeatStatus = res.seats;
+          renderEntrySeatGrid();
+          checkExistingSubmissionHint();
+        }
+      });
+    }, 260);
+  }
+
+  function checkResumeDraftBanner() {
+    var banner = $('resumeDraftBanner');
+    var txt = $('resumeDraftText');
+    if (!banner || !txt || !Sync.getQuizDraft) return;
+    var draft = Sync.getQuizDraft();
+    if (!draft || !Array.isArray(draft.results) || !draft.qIndex || draft.qIndex >= 10) {
+      banner.style.display = 'none';
+      return;
+    }
+    var vMeta = Sync.getVehicleMeta(draft.vehicleId);
+    var phTxt = draft.phase === 'post' ? '교육 후' : '교육 전';
+    txt.innerHTML = '<strong>진행 중이던 훈련 기록이 있습니다!</strong><br>' +
+      vMeta.shortName + ' ' + draft.cohortNo + '기 · <strong>' + draft.studentNo + '번</strong> (' + phTxt + ') — <strong>' + (draft.qIndex + 1) + '/10번 문항부터</strong> 바로 이어서 풀 수 있습니다.';
+    banner.style.display = 'block';
+  }
+
+  function resumeFromSavedDraft() {
+    var draft = Sync.getQuizDraft && Sync.getQuizDraft();
+    if (!draft) {
+      checkResumeDraftBanner();
+      return;
+    }
+    state.vehicleId = draft.vehicleId || state.vehicleId;
+    state.phase = draft.phase || state.phase;
+    state.year = draft.year || state.year;
+    state.eduDate = draft.eduDate || state.eduDate;
+    state.cohortNo = String(draft.cohortNo || '');
+    state.studentNo = String(draft.studentNo || '');
+    state.age = draft.age || '';
+    state.ageGroup = draft.ageGroup || computeAgeGroupFromAge(draft.age) || '50대';
+    state.isTestMode = !!draft.isTestMode;
+    state.settings = Sync.getEffectiveSettings();
+
+    var bank = Sync.getEffectiveQuestionBank();
+    var qList = (bank.vehicles && bank.vehicles[state.vehicleId]) || [];
+    state.questions = qList.map(function (q) {
+      return Sync.resolveQuestionForPhase ? Sync.resolveQuestionForPhase(q, state.phase) : JSON.parse(JSON.stringify(q));
+    });
+    state.results = Array.isArray(draft.results) ? draft.results.slice(0) : [];
+    state.qIndex = Math.max(0, Math.min(state.questions.length - 1, Number(draft.qIndex || 0)));
+    state.isPracticeMode = false;
+    state.resumeRealPartAfterPractice = 0;
+    state.hasConfirmedLandscape = false;
+    state._advancing = false;
+    state._submitting = false;
+    if ($('resumeDraftBanner')) $('resumeDraftBanner').style.display = 'none';
+    preloadSessionMedia(bank);
+
+    var targetQ = state.questions[state.qIndex];
+    if (targetQ && targetQ.type === 'hotspot' && state.qIndex === 5) {
+      showPartGuide(2);
+    } else {
+      enterQuizWithAutoRotate(function () {
+        startCurrentQuestion();
+      });
+    }
+  }
+
+  function checkAutoMatchPreBanner() {
+    var banner = $('autoMatchPreBanner');
+    var txt = $('autoMatchPreText');
+    if (!banner || !txt || !Sync.getTraineeProfile) return;
+    if (state.phase !== 'post') {
+      banner.style.display = 'none';
+      return;
+    }
+    var prof = Sync.getTraineeProfile();
+    if (!prof || !prof.studentNo || !prof.cohortNo) {
+      banner.style.display = 'none';
+      return;
+    }
+    var curCohort = Sync.normalizeNumberInput(els.cohortInput && els.cohortInput.value);
+    var matchesCourse = (prof.vehicleId === state.vehicleId && prof.eduDate === state.eduDate);
+    var matchesCohort = (curCohort !== '' && String(prof.cohortNo) === curCohort && prof.vehicleId === state.vehicleId);
+    if (!matchesCourse && !matchesCohort) {
+      banner.style.display = 'none';
+      return;
+    }
+    if (els.cohortInput && !els.cohortInput.value && !els.cohortInput.readOnly) {
+      els.cohortInput.value = String(prof.cohortNo);
+      state.cohortNo = String(prof.cohortNo);
+    }
+    if (els.studentNoInput && !els.studentNoInput.value && !els.studentNoInput.readOnly) {
+      els.studentNoInput.value = String(prof.studentNo);
+      state.studentNo = String(prof.studentNo);
+    }
+    if (els.ageInput && !els.ageInput.value && prof.age) {
+      els.ageInput.value = String(prof.age);
+      updateAgePreview();
+    }
+    renderEntrySeatGrid();
+    var vMeta = Sync.getVehicleMeta(prof.vehicleId);
+    txt.innerHTML = '<strong>오전(교육 전) 기록 자동 연결!</strong><br>' +
+      vMeta.shortName + ' ' + prof.cohortNo + '기 · <strong>' + prof.studentNo + '번</strong>' +
+      (prof.age ? ' · ' + prof.age + '세(' + (prof.ageGroup || '') + ')' : '') + ' 정보로 바로 교육 후를 시작할 수 있습니다.';
+    banner.style.display = 'block';
   }
 
   function renderVehicleButtons() {
@@ -345,6 +433,8 @@
           b.classList.toggle('active', b.getAttribute('data-vehicle') === v.id);
         });
         checkExistingSubmissionHint();
+        refreshEntrySeatStatus();
+        checkAutoMatchPreBanner();
       });
       els.vehicleGrid.appendChild(btn);
     });
@@ -366,12 +456,9 @@
       state.year = parseInt(pDate.slice(0, 4), 10);
       if (els.eduDateInput) {
         els.eduDateInput.value = pDate;
-        if (pLock) {
-          els.eduDateInput.readOnly = true;
-          if ($('dateFieldBox')) $('dateFieldBox').style.display = 'none';
-        }
+        if (pLock) els.eduDateInput.readOnly = true;
       }
-      applied.push(formatKoreanDate(pDate));
+      applied.push(pDate);
     } else if (pYear && pYear.length === 4) {
       state.year = parseInt(pYear, 10);
     }
@@ -392,7 +479,7 @@
       applied.push(pCohort + '기');
       if (pLock) {
         els.cohortInput.readOnly = true;
-        if ($('cohortFieldBox')) $('cohortFieldBox').style.display = 'none';
+        $('cohortFieldBox').style.opacity = '0.8';
       }
     }
     if (pStudent) {
@@ -406,162 +493,12 @@
     }
 
     if (applied.length > 0) {
-      // 강의실 QR로 들어온 교육생은 상단 관리자 버튼 오터치 방지
-      if ($('adminLinkBtn')) $('adminLinkBtn').style.display = 'none';
-      els.presetBanner.style.display = 'block';
+      els.presetBanner.style.display = 'flex';
       els.presetBanner.innerHTML =
-        '<div><strong>강의실 QR 자동 설정 완료</strong><br>' +
-        '<span style="font-weight:800; color:#14532d;">' + escHtml(applied.join(' · ')) + '</span><br>' +
-        (pStudent ? '본인의 <strong>나이(또는 출생연도)</strong>를 입력하고 바로 시작하세요.' : '본인의 <strong>교육생 번호</strong>와 <strong>나이(또는 출생연도)</strong>만 입력하고 바로 시작하세요.') + '</div>';
+        '<div><strong>강의실 QR 자동 입력 완료:</strong> [' + applied.join(' · ') + ']<br>' +
+        (pStudent ? '본인의 <strong>나이</strong>를 입력한 뒤 바로 시작하세요!' : '본인의 <strong>교육생 번호(출석번호)</strong>와 나이를 입력하고 바로 시작하세요!') + '</div>';
       setTimeout(function () { (pStudent && els.ageInput ? els.ageInput : els.studentNoInput).focus(); }, 150);
     }
-  }
-
-  function saveSessionDraft() {
-    if (state.isPracticeMode || !state.questions || !state.questions.length) return;
-    if (state.results.length <= 0 || state.results.length >= state.questions.length) return;
-    try {
-      var draft = {
-        savedAt: Date.now(),
-        eduDate: state.eduDate,
-        year: state.year,
-        vehicleId: state.vehicleId,
-        phase: state.phase,
-        cohortNo: state.cohortNo,
-        studentNo: state.studentNo,
-        age: state.age,
-        ageGroup: state.ageGroup,
-        isTestMode: state.isTestMode,
-        qIndex: state.results.length,
-        results: state.results
-      };
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-    } catch (e) {}
-  }
-
-  function loadSessionDraft() {
-    try {
-      var raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (!raw) return null;
-      var d = JSON.parse(raw);
-      if (!d || !Array.isArray(d.results) || !d.results.length || d.results.length >= 10) return null;
-      if (!d.savedAt || (Date.now() - d.savedAt) > DRAFT_TTL_MS) {
-        localStorage.removeItem(DRAFT_STORAGE_KEY);
-        return null;
-      }
-      return d;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function clearSessionDraft() {
-    try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
-    if ($('draftResumeBanner')) $('draftResumeBanner').style.display = 'none';
-  }
-
-  function renderDraftResumeBanner() {
-    var box = $('draftResumeBanner');
-    if (!box) return;
-    var draft = loadSessionDraft();
-    if (!draft) {
-      box.style.display = 'none';
-      return;
-    }
-    var vMeta = Sync.getVehicleMeta(draft.vehicleId);
-    var phTxt = draft.phase === 'post' ? '교육 후' : '교육 전';
-    box.style.display = 'block';
-    box.innerHTML =
-      '<div style="display:flex; flex-direction:column; gap:8px;">' +
-        '<div><strong>📌 중단된 훈련 기록이 남아 있습니다</strong><br>' +
-        '<span style="font-size:13.5px;">' + escHtml(vMeta.name) + ' · ' + escHtml(draft.cohortNo) + '기 · ' + escHtml(draft.studentNo) + '번 (' + phTxt + ') — <strong>' + draft.results.length + ' / 10문항 완료</strong></span></div>' +
-        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-          '<button type="button" id="resumeDraftBtn" class="btn-primary" style="flex:1; padding:9px 12px; font-size:14px;">' + (draft.results.length + 1) + '번부터 이어서 풀기 ▶</button>' +
-          '<button type="button" id="discardDraftBtn" class="btn-secondary" style="padding:9px 12px; font-size:13.5px;">새로 시작</button>' +
-        '</div>' +
-      '</div>';
-    if ($('resumeDraftBtn')) {
-      $('resumeDraftBtn').addEventListener('click', function () {
-        resumeFromDraft(draft);
-      });
-    }
-    if ($('discardDraftBtn')) {
-      $('discardDraftBtn').addEventListener('click', function () {
-        clearSessionDraft();
-      });
-    }
-  }
-
-  function resumeFromDraft(draft) {
-    var bank = Sync.getEffectiveQuestionBank();
-    var qList = (bank.vehicles && bank.vehicles[draft.vehicleId]) || [];
-    if (!qList.length) { clearSessionDraft(); return; }
-    state.eduDate = draft.eduDate || Sync.getTodayIso();
-    state.year = draft.year || new Date().getFullYear();
-    state.vehicleId = draft.vehicleId;
-    state.phase = draft.phase || 'pre';
-    state.cohortNo = draft.cohortNo;
-    state.studentNo = draft.studentNo;
-    state.age = draft.age || '';
-    state.ageGroup = draft.ageGroup || '50대';
-    state.isTestMode = !!draft.isTestMode;
-    state.settings = Sync.getEffectiveSettings();
-    state.questions = qList.map(function (q) {
-      return Sync.resolveQuestionForPhase ? Sync.resolveQuestionForPhase(q, state.phase) : JSON.parse(JSON.stringify(q));
-    });
-    state.isPracticeMode = false;
-    state.resumeRealPartAfterPractice = 0;
-    state.results = draft.results.slice();
-    state.qIndex = Math.min(state.results.length, state.questions.length - 1);
-    state.hasConfirmedLandscape = false;
-    state._advancing = false;
-    state._submitting = false;
-    preloadSessionMedia(bank);
-    var curQ = state.questions[state.qIndex];
-    if (curQ && curQ.type === 'hotspot' && state.qIndex === 5) {
-      showPartGuide(2);
-    } else {
-      enterQuizWithAutoRotate(function () { startCurrentQuestion(); });
-    }
-  }
-
-  function saveLastResultRecall(record) {
-    if (!record || !record.submissionId) return;
-    try {
-      localStorage.setItem(LAST_RESULT_KEY, JSON.stringify({
-        savedAt: Date.now(),
-        record: record
-      }));
-    } catch (e) {}
-  }
-
-  function loadLastResultRecall() {
-    try {
-      var raw = localStorage.getItem(LAST_RESULT_KEY);
-      if (!raw) return null;
-      var obj = JSON.parse(raw);
-      if (!obj || !obj.record || !obj.savedAt || (Date.now() - obj.savedAt) > LAST_RESULT_TTL_MS) {
-        localStorage.removeItem(LAST_RESULT_KEY);
-        return null;
-      }
-      return obj.record;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function renderLastResultRecall() {
-    var box = $('lastResultRecallBox');
-    var btn = $('openLastResultBtn');
-    if (!box || !btn) return;
-    var rec = loadLastResultRecall();
-    if (!rec) {
-      box.style.display = 'none';
-      return;
-    }
-    var vMeta = Sync.getVehicleMeta(rec.vehicleId);
-    btn.textContent = '📄 방금 완료한 내 결과지 다시 보기 (' + vMeta.shortName + ' ' + rec.cohortNo + '기 · ' + rec.studentNo + '번 · ' + rec.summary.totalScore + '점)';
-    box.style.display = 'block';
   }
 
   function setPhase(phase) {
@@ -569,6 +506,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('.phase-btn'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-phase') === phase);
     });
+    checkAutoMatchPreBanner();
+    renderEntrySeatGrid();
     checkExistingSubmissionHint();
   }
 
@@ -598,58 +537,51 @@
 
     els.cohortInput.addEventListener('input', function () {
       els.cohortInput.value = els.cohortInput.value.replace(/[^0-9]/g, '');
+      refreshEntrySeatStatus();
+      checkAutoMatchPreBanner();
       checkExistingSubmissionHint();
     });
 
     els.studentNoInput.addEventListener('input', function () {
       els.studentNoInput.value = els.studentNoInput.value.replace(/[^0-9]/g, '');
+      renderEntrySeatGrid();
       checkExistingSubmissionHint();
     });
 
-    // 상단 관리자 링크 오터치 방지 (2회 연속 클릭 시 이동)
-    if ($('adminLinkBtn')) {
-      $('adminLinkBtn').addEventListener('click', function (ev) {
-        if (!state._adminLinkArmed) {
-          ev.preventDefault();
-          state._adminLinkArmed = true;
-          var t = $('entryAdminToast');
-          if (t) {
-            t.textContent = '관리자 전용 메뉴입니다. 담당자라면 우측 상단 [관리자]를 한 번 더 누르세요.';
-            t.style.display = 'block';
-          }
-          clearTimeout(state._adminLinkTimer);
-          state._adminLinkTimer = setTimeout(function () {
-            state._adminLinkArmed = false;
-            if (t) t.style.display = 'none';
-          }, 3000);
-        }
+    if ($('resumeDraftBtn')) {
+      $('resumeDraftBtn').addEventListener('click', resumeFromSavedDraft);
+    }
+    if ($('discardDraftBtn')) {
+      $('discardDraftBtn').addEventListener('click', function () {
+        if (Sync.clearQuizDraft) Sync.clearQuizDraft();
+        if ($('resumeDraftBanner')) $('resumeDraftBanner').style.display = 'none';
       });
     }
-
-    if ($('openLastResultBtn')) {
-      $('openLastResultBtn').addEventListener('click', function () {
-        var rec = loadLastResultRecall();
-        if (!rec) return;
-        state.lastSavedRecord = rec;
-        showScreen('result');
-        var syncBanner = $('syncStatusBanner');
-        if (syncBanner) {
-          syncBanner.className = 'banner ok';
-          syncBanner.innerHTML = '<strong>최근 완료한 결과지를 다시 불러왔습니다.</strong> (' + escHtml(rec.cohortLabel) + ' · ' + escHtml(rec.studentNo) + '번)';
-        }
-        if (rec.phase === 'post') {
-          Sync.fetchStudentPreRecord(rec.cohortKey, rec.studentNo).then(function (preRec) {
-            renderReportUI(rec, preRec);
-          });
-        } else {
-          renderReportUI(rec, null);
-        }
+    if ($('autoMatchStartBtn')) {
+      $('autoMatchStartBtn').addEventListener('click', function () {
+        tryStartSession(false);
       });
     }
-
-    if ($('printMyResultBtn')) {
-      $('printMyResultBtn').addEventListener('click', function () {
-        window.print();
+    if ($('autoMatchEditBtn')) {
+      $('autoMatchEditBtn').addEventListener('click', function () {
+        if ($('autoMatchPreBanner')) $('autoMatchPreBanner').style.display = 'none';
+        if (els.studentNoInput) els.studentNoInput.focus();
+      });
+    }
+    if ($('entryConfirmCancelBtn')) {
+      $('entryConfirmCancelBtn').addEventListener('click', function () {
+        if ($('entryConfirmModal')) $('entryConfirmModal').classList.remove('open');
+        state._pendingStartValidated = false;
+        if (els.studentNoInput && !els.studentNoInput.readOnly) els.studentNoInput.focus();
+      });
+    }
+    if ($('entryConfirmOkBtn')) {
+      $('entryConfirmOkBtn').addEventListener('click', function () {
+        if ($('entryConfirmModal')) $('entryConfirmModal').classList.remove('open');
+        if (state._pendingStartValidated) {
+          state._pendingStartValidated = false;
+          launchValidatedSession();
+        }
       });
     }
 
@@ -681,58 +613,18 @@
 
     if ($('quizBackBtn')) {
       $('quizBackBtn').addEventListener('click', function () {
-        if (!state.isPracticeMode && (state.qIndex > 0 || state.results.length > 0) && !state._backConfirmArmed) {
-          state._backConfirmArmed = true;
-          var toast = $('quizLiveToast');
-          if (toast) {
-            toast.className = 'banner warn';
-            toast.textContent = '⚠️ 진행 내역이 초기화됩니다. 처음 화면으로 돌아가려면 [← 뒤로] 버튼을 한 번 더 누르세요.';
-            toast.style.display = 'block';
-          }
-          clearTimeout(state._backConfirmTimer);
-          state._backConfirmTimer = setTimeout(function () {
-            state._backConfirmArmed = false;
-            if (!state.qFinished && toast) toast.style.display = 'none';
-          }, 3500);
-          return;
+        if (!state.isPracticeMode && (state.qIndex > 0 || state.results.length > 0)) {
+          if (!confirm('지금까지 푼 진행 내역이 초기화됩니다. 처음 화면으로 돌아가시겠습니까?')) return;
+          if (Sync.clearQuizDraft) Sync.clearQuizDraft();
         }
-        state._backConfirmArmed = false;
-        clearTimeout(state._backConfirmTimer);
         cancelLoop();
-        clearSessionDraft();
         state.isPracticeMode = false;
         state._advancing = false;
         state._submitting = false;
         showScreen('entry');
+        checkResumeDraftBanner();
       });
     }
-
-    // 안드로이드 뒤로가기 제스처 실수 방어
-    window.addEventListener('popstate', function () {
-      if (els.screenQuiz && els.screenQuiz.style.display !== 'none' && !state.isPracticeMode) {
-        if (!state._popBackArmed) {
-          state._popBackArmed = true;
-          try { history.pushState({ hptQuiz: true }, ''); } catch (e) {}
-          var toast = $('quizLiveToast');
-          if (toast) {
-            toast.className = 'banner warn';
-            toast.textContent = '⚠️ 훈련 중 뒤로가기가 눌렸습니다. 종료하려면 한 번 더 뒤로가기를 누르세요. (진행 기록은 임시 저장됩니다)';
-            toast.style.display = 'block';
-          }
-          saveSessionDraft();
-          clearTimeout(state._popBackTimer);
-          state._popBackTimer = setTimeout(function () {
-            state._popBackArmed = false;
-            if (!state.qFinished && toast) toast.style.display = 'none';
-          }, 3000);
-          return;
-        }
-        state._popBackArmed = false;
-        cancelLoop();
-        saveSessionDraft();
-        showScreen('entry');
-      }
-    });
 
     if ($('replayCrashBtn')) {
       $('replayCrashBtn').addEventListener('click', function () {
@@ -740,8 +632,6 @@
           startCurrentQuestion();
           return;
         }
-        var curQ = state.questions[state.qIndex];
-        if (!curQ || curQ.type !== 'reaction') return;
         setFeedbackVisible(false);
         playCalmReplaySequence(state.lastHitMap || {}, function () {
           redrawCurrentScene(true, state.lastHitMap || {});
@@ -778,27 +668,13 @@
 
     function toggleCssLandscapeDirection() {
       if (!document.body.classList.contains('force-css-landscape')) return;
-      state.preferCcwLandscape = !state.preferCcwLandscape;
-      document.body.classList.toggle('force-css-landscape-ccw', state.preferCcwLandscape);
+      document.body.classList.toggle('force-css-landscape-ccw');
     }
     if ($('rotateFlipBtn')) {
       $('rotateFlipBtn').addEventListener('click', toggleCssLandscapeDirection);
     }
     if ($('quizFlipRotateBtn')) {
       $('quizFlipRotateBtn').addEventListener('click', toggleCssLandscapeDirection);
-    }
-
-    if ($('hotspotZoomBtn')) {
-      $('hotspotZoomBtn').addEventListener('click', function () {
-        state.isHotspotZoomed = !state.isHotspotZoomed;
-        var stage = document.querySelector('.quiz-stage-area');
-        var wrap = $('viewportWrap');
-        if (stage) stage.classList.toggle('hs-zoom-scroll', state.isHotspotZoomed);
-        if (wrap) wrap.classList.toggle('hs-zoomed', state.isHotspotZoomed);
-        $('hotspotZoomBtn').textContent = state.isHotspotZoomed ? '🔍 축소' : '🔍 확대';
-        $('hotspotZoomBtn').classList.toggle('active-zoom', state.isHotspotZoomed);
-        triggerHaptic(18);
-      });
     }
 
     // 실제 기기 회전/크기 변화 감지 시 가상 CSS 90도 회전 자동 동기화
@@ -910,9 +786,27 @@
     });
 
     window.addEventListener('beforeunload', function (e) {
-      if (els.screenQuiz && els.screenQuiz.style.display !== 'none' && !state.isPracticeMode && !state.qFinished) {
+      if (els.screenQuiz && els.screenQuiz.style.display === 'block' && !state.qFinished) {
         e.preventDefault();
         e.returnValue = '';
+      }
+    });
+
+    // 안드로이드 뒤로가기 버튼 오조작 방어
+    window.addEventListener('popstate', function () {
+      var inQuiz = els.screenQuiz && els.screenQuiz.style.display === 'flex';
+      if (!inQuiz || state.isPracticeMode) return;
+      var ok = confirm('현재 훈련 풀이 중입니다. 정말 나가시겠습니까?\n(확인 시 진행 중인 문항은 자동 저장되어 이어풀기 가능합니다.)');
+      if (!ok) {
+        try {
+          if (window.history && window.history.pushState) {
+            window.history.pushState({ hptQuiz: true }, '');
+          }
+        } catch (he) {}
+      } else {
+        cancelLoop();
+        showScreen('entry');
+        checkResumeDraftBanner();
       }
     });
   }
@@ -939,22 +833,19 @@
 
   function updateAgePreview() {
     if (!els.ageInput) return;
-    var parsed = parseAgeOrBirthYear(els.ageInput.value, state.year);
-    if (parsed.valid) {
-      state.age = parsed.age;
-      state.ageGroup = parsed.ageGroup;
-      if (els.autoAgeGroupBadge) {
-        els.autoAgeGroupBadge.textContent = parsed.convertedFromBirthYear
-          ? ('→ ' + parsed.age + '세 (' + parsed.ageGroup + ')')
-          : parsed.ageGroup;
-        els.autoAgeGroupBadge.style.display = 'inline-block';
+    var raw = els.ageInput.value.replace(/[^0-9]/g, '');
+    var resolvedAge = normalizeAgeOrBirthYear(raw);
+    var grp = resolvedAge ? computeAgeGroupFromAge(resolvedAge) : '';
+    var isBirth = (raw.length === 4 && resolvedAge !== null);
+    state.age = resolvedAge ? String(resolvedAge) : '';
+    if (grp) state.ageGroup = grp;
+    if (els.autoAgeGroupBadge) {
+      if (isBirth) {
+        els.autoAgeGroupBadge.textContent = resolvedAge + '세 · ' + grp;
+      } else {
+        els.autoAgeGroupBadge.textContent = grp ? grp : '';
       }
-    } else {
-      state.age = '';
-      if (els.autoAgeGroupBadge) {
-        els.autoAgeGroupBadge.textContent = '';
-        els.autoAgeGroupBadge.style.display = 'none';
-      }
+      els.autoAgeGroupBadge.style.display = grp ? 'inline-block' : 'none';
     }
   }
 
@@ -973,7 +864,7 @@
       els.duplicateBanner.className = 'banner warn';
       els.duplicateBanner.style.display = 'block';
       els.duplicateBanner.innerHTML =
-        '<strong>' + escHtml(dup.cohortLabel) + ' ' + escHtml(sNo) + '번</strong> 교육생의 <strong>[' + phaseName + ']</strong> 제출 기록이 이미 있습니다. ' +
+        '<strong>' + dup.cohortLabel + ' ' + sNo + '번</strong> 교육생의 <strong>[' + phaseName + ']</strong> 제출 기록이 이미 있습니다. ' +
         (state.phase === 'pre'
           ? '교육이 끝난 뒤에는 <strong>[교육 후]</strong>를 선택해 진행해 주세요.'
           : '다시 진행하면 최신 기록으로 업데이트됩니다.');
@@ -985,7 +876,7 @@
         els.duplicateBanner.className = 'banner info';
         els.duplicateBanner.style.display = 'block';
         els.duplicateBanner.innerHTML =
-          '해당 번호(<strong>' + escHtml(sNo) + '번</strong>)의 교육 전 기록이 이 기기에 없습니다. 출석번호가 맞는지 한 번 더 확인해 주세요.';
+          '해당 번호(<strong>' + sNo + '번</strong>)의 교육 전 기록이 이 기기에 없습니다. 출석번호가 맞는지 한 번 더 확인해 주세요.';
       } else {
         els.duplicateBanner.style.display = 'none';
       }
@@ -1001,7 +892,8 @@
     }
     var cNo = Sync.normalizeNumberInput(els.cohortInput.value);
     var sNo = Sync.normalizeNumberInput(els.studentNoInput.value);
-    var parsedAge = parseAgeOrBirthYear(els.ageInput ? els.ageInput.value : '', state.year);
+    var ageRaw = els.ageInput ? els.ageInput.value.replace(/[^0-9]/g, '') : '';
+    var ageNum = parseInt(ageRaw, 10);
 
     if (cNo === '') {
       showEntryError('교육기수를 숫자로 입력해 주세요. (예: 48)');
@@ -1014,18 +906,20 @@
       return;
     }
     if (state.settings.requireAgeGroup !== false && els.ageInput) {
-      if (!parsedAge.valid) {
-        showEntryError(parsedAge.errorType === 'empty'
-          ? '나이 또는 출생연도 4자리를 입력해 주세요. (예: 54 또는 1972)'
-          : '나이는 15세~99세(또는 출생연도 4자리)로 입력해 주세요. (예: 54 또는 1972)');
+      var convAge = normalizeAgeOrBirthYear(ageRaw);
+      if (!ageRaw || !convAge) {
+        showEntryError('나이(예: 54) 또는 출생연도 4자리(예: 1972)를 입력해 주세요.');
         els.ageInput.focus();
         return;
       }
-      state.age = parsedAge.age;
-      state.ageGroup = parsedAge.ageGroup;
-    } else if (parsedAge.valid) {
-      state.age = parsedAge.age;
-      state.ageGroup = parsedAge.ageGroup;
+      state.age = convAge;
+      state.ageGroup = computeAgeGroupFromAge(convAge) || '50대';
+    } else if (ageRaw) {
+      var optAge = normalizeAgeOrBirthYear(ageRaw);
+      if (optAge) {
+        state.age = optAge;
+        state.ageGroup = computeAgeGroupFromAge(optAge) || state.ageGroup;
+      }
     }
 
     state.isTestMode = (cNo === '0');
@@ -1049,6 +943,42 @@
     state.studentNo = sNo;
     state.settings = Sync.getEffectiveSettings();
 
+    // 1탭 최종 확인 + 중복 번호 2단계 경고 모달 표시
+    var confirmModal = $('entryConfirmModal');
+    if (confirmModal) {
+      var vMeta = Sync.getVehicleMeta(state.vehicleId);
+      var phaseTxt = state.phase === 'post' ? '교육 후' : '교육 전';
+      var cKey = Sync.buildCohortKey(state.year, state.vehicleId, cNo);
+      var localDup = findExistingLocalRecord(cKey, sNo, state.phase);
+      var seatSt = (state.cohortSeatStatus && state.cohortSeatStatus[String(sNo)]) || null;
+      var hasDup = !!(localDup || (seatSt && (state.phase === 'post' ? seatSt.post : seatSt.pre)));
+      if ($('entryConfirmTitle')) $('entryConfirmTitle').textContent = hasDup ? '⚠️ 이미 제출된 번호입니다!' : '입력 정보가 맞나요?';
+      if ($('entryConfirmBody')) {
+        $('entryConfirmBody').innerHTML =
+          '<div class="confirm-summary-line"><strong>' + vMeta.shortName + ' ' + cNo + '기</strong> · <strong style="color:#1d4ed8; font-size:22px;">' + sNo + '번</strong></div>' +
+          '<div class="confirm-summary-sub">' + (state.age ? state.age + '세 (' + state.ageGroup + ')' : state.ageGroup) + ' · <strong>' + phaseTxt + '</strong></div>';
+      }
+      var dupWarnEl = $('entryConfirmDupWarn');
+      if (dupWarnEl) {
+        if (hasDup) {
+          dupWarnEl.style.display = 'block';
+          dupWarnEl.innerHTML = '<strong>' + sNo + '번</strong>의 <strong>[' + phaseTxt + ']</strong> 제출 기록이 이미 있습니다.<br>옆자리 번호를 잘못 선택하셨다면 <strong>[수정하기]</strong>를 눌러주세요.<br>본인 재응시가 맞다면 <strong>[네, 맞습니다]</strong>를 누르세요.';
+        } else {
+          dupWarnEl.style.display = 'none';
+        }
+      }
+      if ($('entryConfirmOkBtn')) {
+        $('entryConfirmOkBtn').textContent = hasDup ? '재응시 시작하기 ▶' : '네, 맞습니다 ▶';
+      }
+      state._pendingStartValidated = true;
+      confirmModal.classList.add('open');
+      return;
+    }
+
+    launchValidatedSession();
+  }
+
+  function launchValidatedSession() {
     var bank = Sync.getEffectiveQuestionBank();
     var qList = (bank.vehicles && bank.vehicles[state.vehicleId]) || [];
     if (!qList.length) {
@@ -1068,6 +998,8 @@
     state._advancing = false;
     state._submitting = false;
     state._hotspotConfirmWarned = false;
+    if (Sync.clearQuizDraft) Sync.clearQuizDraft();
+    if ($('resumeDraftBanner')) $('resumeDraftBanner').style.display = 'none';
 
     // 안내 화면을 읽는 동안 현재 과정의 예시 + Q1~Q10 경량 미디어를 백그라운드 선제 캐싱!
     preloadSessionMedia(bank);
@@ -1082,7 +1014,7 @@
     function pushQMedia(obj) {
       if (!obj) return;
       var vu = (obj.media && obj.media.videoUrl) || obj.videoUrl || '';
-      var iu = obj.customImageUrl || (obj.media && obj.media.imageUrl) || obj.imageUrl || '';
+      var iu = (obj.media && obj.media.imageUrl) || obj.imageUrl || obj.customImageUrl || '';
       if (vu && !seenUrl[vu]) { seenUrl[vu] = true; items.push({ type: 'video', url: vu }); }
       if (iu && !seenUrl[iu]) { seenUrl[iu] = true; items.push({ type: 'image', url: iu }); }
     }
@@ -1138,7 +1070,7 @@
     }
     var isPortrait = window.innerHeight > window.innerWidth;
     document.body.classList.toggle('force-css-landscape', isPortrait);
-    document.body.classList.toggle('force-css-landscape-ccw', isPortrait && state.preferCcwLandscape);
+    if (!isPortrait) document.body.classList.remove('force-css-landscape-ccw');
     if ($('rotateFlipBtn')) $('rotateFlipBtn').style.display = isPortrait ? 'inline-block' : 'none';
     if ($('quizFlipRotateBtn')) $('quizFlipRotateBtn').style.display = isPortrait ? 'inline-block' : 'none';
     updateRotateGateCopy(isPortrait);
@@ -1151,8 +1083,8 @@
     if (isForcedCss) {
       titleEl.textContent = '화면을 가로로 전환했습니다';
       descEl.innerHTML =
-        '스마트폰 <strong>윗부분(카메라)이 왼쪽으로 가도록</strong> 눕혀 잡으시면 바로 보입니다.<br>' +
-        '반대 방향이 편하시면 아래 <strong>[화면 방향 뒤집기]</strong>를 눌러주세요.';
+        '화면 회전 잠금을 푸실 필요 없이 <strong>가로 화면</strong>으로 전환했습니다.<br>' +
+        '스마트폰을 <strong>옆으로 편하게 눕혀 잡으신 뒤</strong> 아래 확인 버튼을 눌러주세요.';
     } else {
       titleEl.textContent = '가로 화면 준비 완료';
       descEl.innerHTML =
@@ -1187,7 +1119,6 @@
       $('quizTimerPill').className = 'timer-pill';
     }
     showScreen('quiz');
-    try { history.pushState({ hptQuiz: true }, ''); } catch (e) {}
     // 1. 네이티브 전체화면 + 가로 고정 시도 (Android Chrome / 삼성인터넷에서 실제 자동 회전!)
     try {
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -1212,11 +1143,9 @@
     // 2. 회전잠금·iOS 등 세로 상태 기기에는 즉시 CSS 자동 90° 가로 회전 적용
     syncCssLandscapeFallback();
 
-    // 3. 데스크톱 넓은 가로 화면(900px 이상 가로)이나 이미 가로 확인을 마친 경우 바로 시작, 모바일·세로 화면에서만 확인 게이트 표시
-    var isDesktopLandscape = window.innerWidth >= 900 && window.innerWidth > window.innerHeight && !document.body.classList.contains('force-css-landscape');
+    // 3. 이미 이번 훈련에서 가로 화면을 확인했으면(예: PART 2 전환) 바로 진행, 처음이면 어른용 확인 게이트 표시!
     var gate = $('rotateGateOverlay');
-    if (!gate || state.hasConfirmedLandscape || isDesktopLandscape) {
-      state.hasConfirmedLandscape = true;
+    if (!gate || state.hasConfirmedLandscape) {
       if (gate) gate.style.display = 'none';
       if (typeof onReady === 'function') onReady();
       return;
@@ -1254,16 +1183,19 @@
       } catch (e) {}
     }
 
+    if (isQuiz && !state.isPracticeMode) {
+      try {
+        if (window.history && window.history.pushState) {
+          window.history.pushState({ hptQuiz: true }, '');
+        }
+      } catch (he) {}
+    }
+
     els.screenEntry.style.display = name === 'entry' ? 'block' : 'none';
     els.screenGuide.style.display = name === 'guide' ? 'block' : 'none';
     els.screenQuiz.style.display = isQuiz ? 'flex' : 'none';
     els.screenPreComplete.style.display = name === 'pre_complete' ? 'block' : 'none';
     els.screenResult.style.display = name === 'result' ? 'block' : 'none';
-    document.body.classList.toggle('result-wide-mode', name === 'result');
-    if (name === 'entry') {
-      renderDraftResumeBanner();
-      renderLastResultRecall();
-    }
     window.scrollTo(0, 0);
   }
 
@@ -1271,25 +1203,14 @@
     state._advancing = false;
     state.currentGuidePartNo = partNo;
     var vMeta = Sync.getVehicleMeta(state.vehicleId);
-    var hidePre = shouldHidePreFeedback(state.phase, false, state.isTestMode, state.settings);
     if ($('guideTryExampleBtn')) {
-      var exBtn = $('guideTryExampleBtn');
-      exBtn.style.display = partNo === 1 ? 'inline-block' : 'none';
-      if (partNo === 1) {
-        if (state.triedExamplePart1) {
-          exBtn.textContent = '✓ 예시 체험 완료 (다시 해보기)';
-          exBtn.classList.remove('btn-example-highlight');
-        } else {
-          exBtn.textContent = '★ 처음이라면 먼저! 예시 1회 체험 (30초)';
-          exBtn.classList.add('btn-example-highlight');
-        }
-      }
+      $('guideTryExampleBtn').style.display = partNo === 1 ? 'inline-block' : 'none';
     }
     if ($('guideIdentityStrip')) {
       var cLbl = Sync.formatCohortLabel(state.year, state.vehicleId, state.cohortNo);
       var phaseTxt = state.phase === 'post' ? '교육 후' : '교육 전';
-      var idMsg = '현재 응시 정보: <strong>' + escHtml(cLbl) + ' · ' + escHtml(state.studentNo) + '번</strong>' +
-        (state.age ? ' (' + escHtml(state.age) + '세 · ' + escHtml(state.ageGroup) + ')' : '') + ' · <strong>' + phaseTxt + '</strong>';
+      var idMsg = '현재 응시 정보: <strong>' + cLbl + ' · ' + state.studentNo + '번</strong>' +
+        (state.age ? ' (' + state.age + '세 · ' + state.ageGroup + ')' : '') + ' · <strong>' + phaseTxt + '</strong>';
       if (state.phase === 'post' && state.cohortNo !== '0') {
         var cKey = Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo);
         var hasLocalPre = !!findExistingLocalRecord(cKey, state.studentNo, 'pre');
@@ -1300,7 +1221,6 @@
       $('guideIdentityStrip').innerHTML = idMsg;
       $('guideIdentityStrip').style.display = 'block';
     }
-    var maxEarlyCfg = Number(state.settings.maxEarlyClicksAllowed ?? 2);
     if (partNo === 1) {
       $('guideBadge').className = 'q-badge reaction';
       $('guideBadge').textContent = vMeta.name + ' · PART 1 (1~5번)';
@@ -1308,13 +1228,10 @@
       $('guideDesc').innerHTML =
         '사람·차량이 <strong>단순히 보일 때가 아니라</strong>,<br>' +
         '실제로 차도로 움직이거나·화물이 낙하하거나·위험하게 접근하는 순간 <strong>[위험 인지]</strong> 버튼을 누르세요.';
-      var feedbackRuleLine = hidePre
-        ? '• <strong>교육 전(사전진단)</strong>은 정확한 측정을 위해 문항별 점수·해설을 숨기며, 터치 시 <strong>[접수 완료]</strong> 표시 후 다음 문항으로 이동합니다.'
-        : '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 구역에서 인지가 늦었는지</strong>를 바로 알려드립니다.';
       $('guideTipBox').innerHTML =
         '<div><strong>확인 사항</strong><br>' +
-        '• 위험 시작 전 조기 터치는 예비 주의로 안내되며, <strong>반복 사전 클릭(' + (maxEarlyCfg + 1) + '회 이상) 시 무효 처리</strong>됩니다.<br>' +
-        feedbackRuleLine + '<br>' +
+        '• <strong>조금 일찍 눌러도 실격되지 않고 영상이 계속 재생</strong>되니, 실제 위험 움직임이 시작될 때 한 번 더 눌러주세요.<br>' +
+        '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 구역에서 인지가 늦었는지</strong>를 알려드립니다.<br>' +
         '• <strong>전방 도로</strong>뿐 아니라 <strong>좌·우 사이드미러·룸미러·언더미러</strong>에서도 위험이 시작됩니다.' +
         '</div>';
     } else {
@@ -1325,16 +1242,15 @@
         '문항마다 <strong>2곳(6~7번) · 3곳(8~9번) · 4곳(10번)</strong>의 위험을 손가락으로 직접 터치하세요.<br>' +
         '전방 도로, 사각지대, 사이드·룸미러를 함께 살펴보세요.';
       $('guideTipBox').innerHTML =
-        '<div><strong>조작 방법 (중요!)</strong><br>' +
-        '• <strong>위험을 모두 터치한 뒤 반드시 아래 초록색 [선택 완료] 버튼</strong>을 눌러야 다음 문항으로 넘어갑니다.<br>' +
-        '• 작은 미러·보행자가 잘 안 보이면 <strong>[🔍 확대]</strong> 버튼을 눌러 크게 보실 수 있습니다.<br>' +
-        '• 잘못 찍었으면 <strong>[↩ 되돌리기]</strong>를 누르거나 찍은 번호를 다시 누르면 지워집니다.</div>';
+        '<div><strong>조작 방법</strong><br>' +
+        '• 잘못 찍었으면 <strong>[취소]</strong>를 누르거나 찍은 번호를 다시 누르면 지워집니다.<br>' +
+        '• 핵심 위험을 모두 찾은 뒤 <strong>[선택 완료]</strong>를 누르세요.</div>';
     }
     showScreen('guide');
     if (window.SoundFX) {
       window.SoundFX.speak(partNo === 1
         ? '파트 일, 실제 위험 인지 시점 측정입니다. 준비되시면 아래 시작하기 버튼을 눌러주세요.'
-        : '파트 이, 화면 속 핵심 위험 위치를 손가락으로 직접 터치한 뒤 선택 완료 버튼을 눌러주세요.');
+        : '파트 이, 화면 속 핵심 위험 두 곳을 손가락으로 직접 터치해 주세요.');
     }
   }
 
@@ -1346,11 +1262,6 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
-    if (state.prepTimerId) {
-      clearTimeout(state.prepTimerId);
-      state.prepTimerId = null;
-    }
-    if ($('quizPrepOverlay')) $('quizPrepOverlay').style.display = 'none';
   }
 
   function startCurrentQuestion() {
@@ -1377,7 +1288,7 @@
     state.mediaWaitStartPerf = performance.now();
     // 실사 영상(MP4) / 실사 사진(JPG·PNG) 즉시 로드 및 0초 리셋 (+ 다음 2문항 선제 프리로드)
     var vUrl = (q.media && q.media.videoUrl) || q.videoUrl || '';
-    var iUrl = q.customImageUrl || (q.media && q.media.imageUrl) || q.imageUrl || '';
+    var iUrl = (q.media && q.media.imageUrl) || q.imageUrl || q.customImageUrl || '';
     if (vUrl && Scene.resetVideoToStart) Scene.resetVideoToStart(vUrl);
     else if (vUrl && Scene.preloadVideo) Scene.preloadVideo(vUrl, true);
     if (iUrl && Scene.preloadImage) Scene.preloadImage(iUrl);
@@ -1386,7 +1297,7 @@
       var nextQ = state.questions && state.questions[state.qIndex + lookAhead];
       if (!nextQ) continue;
       var nvUrl = (nextQ.media && nextQ.media.videoUrl) || nextQ.videoUrl || '';
-      var niUrl = nextQ.customImageUrl || (nextQ.media && nextQ.media.imageUrl) || nextQ.imageUrl || '';
+      var niUrl = (nextQ.media && nextQ.media.imageUrl) || nextQ.imageUrl || nextQ.customImageUrl || '';
       if (nvUrl) lookAheadItems.push({ type: 'video', url: nvUrl });
       if (niUrl) lookAheadItems.push({ type: 'image', url: niUrl });
     }
@@ -1409,31 +1320,17 @@
     $('nextQuestionBtn').textContent = '다음 문항 →';
     if ($('replayCrashBtn')) {
       $('replayCrashBtn').textContent = state.isPracticeMode ? '다시하기' : '장면 다시보기';
-      $('replayCrashBtn').style.display = (state.isPracticeMode || q.type === 'reaction') ? 'inline-block' : 'none';
     }
     if ($('exitPracticeBtn')) {
       $('exitPracticeBtn').style.display = state.isPracticeMode ? 'inline-block' : 'none';
     }
 
-    // 확대 상태 초기화
-    state.isHotspotZoomed = false;
-    var stageArea = document.querySelector('.quiz-stage-area');
-    if (stageArea) stageArea.classList.remove('hs-zoom-scroll');
-    if ($('viewportWrap')) $('viewportWrap').classList.remove('hs-zoomed');
-    if ($('hotspotZoomBtn')) {
-      $('hotspotZoomBtn').textContent = '🔍 확대';
-      $('hotspotZoomBtn').classList.remove('active-zoom');
-    }
-
-    var sit = q.situation || ((q.env && q.env.speedKmh ? '시속 ' + q.env.speedKmh + 'km/h 주행 중' : '전방 주행 중'));
+    var vMeta = Sync.getVehicleMeta(state.vehicleId);
     if ($('quizContextBanner')) {
+      var sit = q.situation || ((q.env && q.env.speedKmh ? '시속 ' + q.env.speedKmh + 'km/h 주행 중' : '전방 주행 중'));
       $('quizContextBanner').innerHTML =
-        '<span><strong>주행상황:</strong> ' + escHtml(sit) + '</span>' +
+        '<span><strong>주행상황:</strong> ' + sit + '</span>' +
         '<span style="font-size:12.5px; color:#fde68a;">전방 도로 + 좌·우·룸미러 함께 확인</span>';
-    }
-    if ($('quizStageSitChip')) {
-      $('quizStageSitChip').textContent = sit;
-      $('quizStageSitChip').style.display = 'inline-block';
     }
 
     if (q.type === 'reaction') {
@@ -1441,11 +1338,10 @@
       $('quizTypeBadge').textContent = '위험 인지 측정';
       $('quizInstructionText').textContent = '실제로 움직이거나 돌발 위험이 시작되는 순간 [위험 인지]를 누르세요.';
       $('quizClickQuotaText').textContent = '';
-      if ($('quizHudQuotaBadge')) $('quizHudQuotaBadge').style.display = 'none';
       $('reactionControls').style.display = 'block';
       $('hotspotControls').style.display = 'none';
-      $('brakeReactionBtn').disabled = true;
-      $('brakeReactionBtn').textContent = '상황 준비 중...';
+      $('brakeReactionBtn').disabled = false;
+      $('brakeReactionBtn').textContent = '위험 인지 (터치)';
       if (window.SoundFX && !state.isPracticeMode) {
         window.SoundFX.speak((state.qIndex + 1) + '번 문제, 실제 위험 움직임이 시작되면 위험 인지 버튼을 누르세요.');
       }
@@ -1525,12 +1421,9 @@
         state.qElapsedSec = wallElapsed;
       }
 
-      var defSettings = (cfg && cfg.DEFAULT_SETTINGS) || {};
-      var customReactionOverride = state.settings.reactionDurationSec && Number(state.settings.reactionDurationSec) !== Number(defSettings.reactionDurationSec || 5.6);
-      var customHotspotOverride = state.settings.hotspotTimeLimitSec && Number(state.settings.hotspotTimeLimitSec) !== Number(defSettings.hotspotTimeLimitSec || 25);
       var limit = q.type === 'reaction'
-        ? Number((customReactionOverride ? state.settings.reactionDurationSec : q.durationSec) || state.settings.reactionDurationSec || 5.6)
-        : Number((customHotspotOverride ? state.settings.hotspotTimeLimitSec : q.timeLimitSec) || state.settings.hotspotTimeLimitSec || 25);
+        ? Number(q.durationSec || state.settings.reactionDurationSec || 4.8)
+        : Number(q.timeLimitSec || state.settings.hotspotTimeLimitSec || 22);
       var remain = Math.max(0, limit - state.qElapsedSec);
 
       // 연습 체험 모드에서는 시간 초과 실격 없이 영상이 처음부터 자동 반복 재생!
@@ -1581,29 +1474,7 @@
       state.rafId = requestAnimationFrame(tick);
     }
 
-    // Part 1 실전 문항은 영상 시작 전 0.9초 짧은 준비 호흡으로 상황 문구 확인 및 시선 정착을 도움
-    if (q.type === 'reaction' && !state.isPracticeMode && $('quizPrepOverlay')) {
-      var prepOv = $('quizPrepOverlay');
-      if ($('quizPrepBadge')) $('quizPrepBadge').textContent = '문제 ' + (state.qIndex + 1) + ' / ' + totalQ + ' 준비';
-      if ($('quizPrepTitle')) $('quizPrepTitle').textContent = sit;
-      if ($('quizPrepDesc')) $('quizPrepDesc').textContent = '잠시 후 영상이 시작됩니다 · 도로와 미러를 함께 주시하세요';
-      prepOv.style.display = 'flex';
-      if ($('quizTimerPill')) {
-        $('quizTimerPill').textContent = '준비';
-        $('quizTimerPill').className = 'timer-pill';
-      }
-      state.prepTimerId = setTimeout(function () {
-        state.prepTimerId = null;
-        if (state.qFinished) return;
-        prepOv.style.display = 'none';
-        if (vUrl && Scene.resetVideoToStart) Scene.resetVideoToStart(vUrl);
-        state.mediaWaitStartPerf = performance.now();
-        state.qStartPerf = performance.now();
-        state.rafId = requestAnimationFrame(tick);
-      }, 900);
-    } else {
-      state.rafId = requestAnimationFrame(tick);
-    }
+    state.rafId = requestAnimationFrame(tick);
   }
 
   function updateTimerPill(remainSec) {
@@ -1699,31 +1570,21 @@
     cancelLoop();
     state.braking = true;
     state.crashed = false;
-    var hidePre = shouldHidePreFeedback(state.phase, state.isPracticeMode, state.isTestMode, state.settings);
-    if (hidePre) {
-      // 교육 전 비공개 모드: 점수·반응시간 스포일러 없이 안정적인 접수 확인만 표시
-      state.brakeSuccessBanner = {
-        title: '✓ 인지 접수 완료',
-        sub: '다음 문항으로 이동합니다'
-      };
-    } else {
-      var deltaTxt = (sc && typeof sc.deltaSec === 'number') ? ('+' + sc.deltaSec.toFixed(2) + '초') : ('+' + (reactionMs / 1000).toFixed(2) + '초');
-      var ptsTxt = (sc && sc.points) ? (' · ' + sc.points + '점/5점') : '';
-      var titleTxt = (sc && sc.points >= 5)
-        ? '즉각 위험 인지'
-        : ((sc && sc.points === 4) ? '안정 위험 인지' : '위험 인지 기록 (지연)');
-      state.brakeSuccessBanner = {
-        title: titleTxt,
-        sub: deltaTxt + ptsTxt
-      };
-    }
+    var deltaTxt = (sc && typeof sc.deltaSec === 'number') ? ('+' + sc.deltaSec.toFixed(2) + '초') : ('+' + (reactionMs / 1000).toFixed(2) + '초');
+    var ptsTxt = (sc && sc.points) ? (' · ' + sc.points + '점/5점') : '';
+    var titleTxt = (sc && sc.points >= 5)
+      ? '즉각 위험 인지'
+      : ((sc && sc.points === 4) ? '안정 위험 인지' : '위험 인지 기록 (지연)');
+    state.brakeSuccessBanner = {
+      title: titleTxt,
+      sub: deltaTxt + ptsTxt
+    };
 
     var startBrk = performance.now();
-    var holdDur = hidePre ? 0.48 : 0.62;
     function brakeTick(now) {
       var dt = (now - startBrk) / 1000;
       redrawCurrentScene(false, {});
-      if (dt < holdDur) {
+      if (dt < 0.62) {
         state.rafId = requestAnimationFrame(brakeTick);
       } else {
         cancelLoop();
@@ -1741,20 +1602,8 @@
     var q = state.questions[state.qIndex];
     var nowElapsed = (state.qElapsedSec > 0) ? state.qElapsedSec : ((performance.now() - state.qStartPerf) / 1000);
     var onset = Number(state.effectiveOnsetSec || q.onsetSec || 1.45);
-    var maxEarly = Number(state.settings.maxEarlyClicksAllowed ?? 2);
+    var maxEarly = Number(state.settings.maxEarlyClicksAllowed ?? 1);
     var speedKmh = (q.env && q.env.speedKmh) || 45;
-
-    if (nowElapsed < 0.25) {
-      return;
-    }
-
-    // 무음 환경에서도 교육생이 터치 접수를 체감할 수 있도록 햅틱 진동 + 버튼 플래시 제공
-    var brkBtn = $('brakeReactionBtn');
-    if (brkBtn) {
-      brkBtn.classList.remove('brake-pressed-flash');
-      void brkBtn.offsetWidth;
-      brkBtn.classList.add('brake-pressed-flash');
-    }
 
     state.reactionClickTimes.push(nowElapsed);
     var evRes = evaluateReactionScoringWindow(
@@ -1766,16 +1615,14 @@
     }
 
     if (evRes.status === 'pre_alert') {
-      triggerHaptic([35, 35, 35]);
       state.earlyClicks = evRes.nextEarly;
       if (!Array.isArray(state.preAlertTimes)) state.preAlertTimes = [];
       state.preAlertTimes.push(evRes.elapsedAtClickSec);
       var toast = $('quizLiveToast');
       if (toast) {
-        var isLastChance = evRes.nextEarly >= evRes.maxAllowed;
-        toast.className = isLastChance ? 'banner warn' : 'banner info';
-        toast.textContent = isLastChance
-          ? ('사전 클릭 ' + evRes.nextEarly + '회 — 한 번 더 미리 누르면 무효 처리됩니다. 실제 위험 시작 시 1번만 누르세요')
+        toast.className = evRes.nextEarly >= 2 ? 'banner warn' : 'banner info';
+        toast.textContent = evRes.nextEarly >= 2
+          ? '사전 클릭 2회 — 한 번 더 미리 누르면 무효 처리됩니다. 실제 위험 시작 시 1번만 누르세요'
           : '예비 주의 확인 — 실제 위험 움직임이 시작되면 한 번 더 눌러주세요';
         toast.style.display = 'block';
         clearTimeout(state._preAlertToastTimer);
@@ -1787,12 +1634,10 @@
     }
 
     if (evRes.status === 'anticheat') {
-      triggerHaptic([60, 40, 60]);
       finishReactionQuestion(false, null, true, evRes);
       return;
     }
 
-    triggerHaptic(32);
     finishReactionQuestion(evRes.status === 'hit', evRes.reactionMs, false, evRes);
   }
 
@@ -1836,7 +1681,7 @@
       riskType: q.riskType || 'latent'
     };
     state.results.push(rec);
-    saveSessionDraft();
+    persistActiveQuizDraft();
 
     function shortTip(txt) {
       var clean = String(txt || '').replace(/^\[[^\]]+\]\s*/, '').replace(/^교통위험학 핵심 사례:\s*/g, '').replace(/^도로교통법 제\d+조(?: 제\d+항)?:\s*/g, '').replace(/^화성센터[^:]*:\s*/g, '').replace(/^(?:[:：·\-]\s*)+/, '').trim();
@@ -1846,8 +1691,7 @@
     }
 
     var afterAnim = function () {
-      var showFb = !shouldHidePreFeedback(state.phase, state.isPracticeMode, state.isTestMode, state.settings)
-        && (state.isPracticeMode || state.isTestMode || state.phase === 'pre' || !!state.settings.showFeedbackOnPost);
+      var showFb = state.isPracticeMode || state.isTestMode || (state.phase === 'post' && !!state.settings.showFeedbackOnPost);
       if (showFb) {
         state.crashed = false;
         redrawCurrentScene(true, {});
@@ -1858,20 +1702,20 @@
           var deltaDisp = (sc.deltaSec != null ? sc.deltaSec : (reactionMs / 1000)).toFixed(2);
           fbBanner.innerHTML =
             '<div class="fb-compact">' +
-              '<div class="fb-head"><strong>' + escHtml(sc.grade) + '</strong> · +' + escHtml(deltaDisp) + '초</div>' +
-              '<div class="fb-meta">확인 구역: <strong>' + escHtml(zMeta.label) + '</strong></div>' +
-              '<div class="fb-tip">핵심: ' + escHtml(coreTip) + '</div>' +
+              '<div class="fb-head"><strong>' + sc.grade + '</strong> · +' + deltaDisp + '초</div>' +
+              '<div class="fb-meta">확인 구역: <strong>' + zMeta.label + '</strong></div>' +
+              '<div class="fb-tip">핵심: ' + coreTip + '</div>' +
             '</div>';
         } else {
           fbBanner.className = 'banner warn';
           var missTitle = sc.status === 'anticheat'
-            ? (sc.grade || '반복 클릭 감지 (무효)')
+            ? '연속 광클 감지 (무효)'
             : ('시간 내 미인지 (' + zMeta.short + ')');
           fbBanner.innerHTML =
             '<div class="fb-compact">' +
-              '<div class="fb-head"><strong>' + escHtml(missTitle) + '</strong></div>' +
-              '<div class="fb-meta">' + escHtml((q.cueActor && q.cueActor.label) || q.title) + '</div>' +
-              '<div class="fb-tip">핵심: ' + escHtml(coreTip) + '</div>' +
+              '<div class="fb-head"><strong>' + missTitle + '</strong></div>' +
+              '<div class="fb-meta">' + ((q.cueActor && q.cueActor.label) || q.title) + '</div>' +
+              '<div class="fb-tip">핵심: ' + coreTip + '</div>' +
             '</div>';
         }
         if (state.isPracticeMode && state.qIndex === state.questions.length - 1) {
@@ -1881,19 +1725,7 @@
         $('reactionControls').style.display = 'none';
         setFeedbackVisible(true);
       } else {
-        if (!isHit) {
-          var t = $('quizLiveToast');
-          if (t) {
-            t.className = 'banner info';
-            t.textContent = sc.status === 'anticheat'
-              ? '반복 사전 클릭으로 해당 문항이 종료되었습니다 · 다음 문항으로 이동합니다'
-              : '문항 시간이 종료되었습니다 · 다음 문항으로 이동합니다';
-            t.style.display = 'block';
-          }
-          setTimeout(advanceNextStep, 480);
-        } else {
-          setTimeout(advanceNextStep, 120);
-        }
+        setTimeout(advanceNextStep, 180);
       }
     };
 
@@ -1911,21 +1743,12 @@
     var q = state.questions[state.qIndex];
     var targetCnt = (q.hazards || []).length;
     var maxClicks = targetCnt + Number(state.settings.extraHotspotClicksAllowed ?? 1);
-    var curCnt = state.hotspotClicks.length;
-    var remainClicks = Math.max(0, maxClicks - curCnt);
-    $('quizClickQuotaText').textContent = '선택: ' + curCnt + ' / 최대 ' + maxClicks + '회 (여유 ' + remainClicks + '회)';
-    if ($('quizHudQuotaBadge')) {
-      $('quizHudQuotaBadge').textContent = '위험 ' + curCnt + '/' + targetCnt + ' · 최대 ' + maxClicks + '회';
-      $('quizHudQuotaBadge').style.display = 'inline-block';
-      $('quizHudQuotaBadge').classList.toggle('ready', curCnt >= targetCnt);
-    }
+    $('quizClickQuotaText').textContent = '선택: ' + state.hotspotClicks.length + ' / 최대 ' + maxClicks + '회';
     var submitBtn = $('submitSpotsBtn');
     if (submitBtn) {
-      var isReady = curCnt >= targetCnt;
-      submitBtn.classList.toggle('hs-submit-ready', isReady);
-      submitBtn.textContent = !isReady
-        ? (curCnt === 0 ? ('위험 ' + targetCnt + '곳 터치하세요') : (curCnt + '/' + targetCnt + ' 선택 중 · ' + (targetCnt - curCnt) + '곳 더'))
-        : ('✓ ' + curCnt + '곳 완료 · 여기를 눌러 제출 →');
+      submitBtn.textContent = state.hotspotClicks.length < targetCnt
+        ? ('선택 완료 (' + state.hotspotClicks.length + '/' + targetCnt + ')')
+        : (targetCnt + '곳 선택 완료 · 다음으로 →');
     }
   }
 
@@ -1935,26 +1758,14 @@
     var nowMs = Math.round(performance.now() - state.qStartPerf);
     state._hotspotConfirmWarned = false;
 
-    // 이미 찍은 마커 근처를 다시 누르면 취소(토글) 처리 + 명확한 알림
+    // 이미 찍은 마커 근처를 다시 누르면 취소(토글) 처리
     for (var i = 0; i < state.hotspotClicks.length; i++) {
       var prev = state.hotspotClicks[i];
       var dPrev = Math.hypot(nx - prev.x, (ny - prev.y) * (9 / 16));
       if (dPrev < 0.045) {
-        var removedNo = i + 1;
         state.hotspotClicks.splice(i, 1);
-        triggerHaptic([18, 28, 18]);
         updateHotspotQuotaUI();
         redrawCurrentScene();
-        var cancelToast = $('quizLiveToast');
-        if (cancelToast) {
-          cancelToast.className = 'banner info';
-          cancelToast.textContent = '선택한 ' + removedNo + '번 마커를 취소했습니다.';
-          cancelToast.style.display = 'block';
-          clearTimeout(state._preAlertToastTimer);
-          state._preAlertToastTimer = setTimeout(function () {
-            if (!state.qFinished && cancelToast) cancelToast.style.display = 'none';
-          }, 1800);
-        }
         return;
       }
     }
@@ -1962,33 +1773,16 @@
     var targetCnt = (q.hazards || []).length;
     var maxClicks = targetCnt + Number(state.settings.extraHotspotClicksAllowed ?? 1);
     if (state.hotspotClicks.length >= maxClicks) {
-      triggerHaptic([40, 35, 40]);
       var toast = $('quizLiveToast');
-      toast.className = 'banner warn';
       toast.style.display = 'block';
-      toast.textContent = '⚠️ 최대 터치 횟수(' + maxClicks + '회)에 도달했습니다. 수정하려면 기존 번호를 다시 누르거나 [↩ 되돌리기]를 누르세요.';
+      toast.textContent = '⚠️ 최대 터치 횟수(' + maxClicks + '회)에 도달했습니다. 수정하려면 기존 번호를 다시 누르거나 [취소]를 누르세요.';
       return;
     }
 
-    triggerHaptic(22);
+    $('quizLiveToast').style.display = 'none';
     state.hotspotClicks.push({ x: nx, y: ny, timeMs: nowMs });
     updateHotspotQuotaUI();
     redrawCurrentScene();
-
-    var readyToast = $('quizLiveToast');
-    if (readyToast) {
-      if (state.hotspotClicks.length === targetCnt) {
-        readyToast.className = 'banner ok';
-        readyToast.textContent = '✓ ' + targetCnt + '곳 선택 완료! 아래 초록색 [제출] 버튼을 눌러 다음 문항으로 이동하세요.';
-        readyToast.style.display = 'block';
-        clearTimeout(state._preAlertToastTimer);
-        state._preAlertToastTimer = setTimeout(function () {
-          if (!state.qFinished && readyToast) readyToast.style.display = 'none';
-        }, 3200);
-      } else {
-        readyToast.style.display = 'none';
-      }
-    }
   }
 
   function finishHotspotQuestion() {
@@ -2001,23 +1795,24 @@
     var hitMap = {};
     var foundHazards = [];
     var falseClicks = 0;
-    var isMobileCompact = document.body.classList.contains('force-css-landscape') || window.innerWidth <= 900;
 
     state.hotspotClicks.forEach(function (click) {
       var bestHz = null;
       var bestDist = 999;
       hazards.forEach(function (hz) {
         if (hitMap[hz.id]) return;
-        // 16:9 화면비를 고려한 정규화 유클리드 거리 계산 + 모바일 터치 오차 보정
+        // 16:9 화면비를 고려한 정규화 유클리드 거리 계산 + 실사 지면 접지 좌표(_screenX/_screenY) 및 altPoints 병행 판정
         var targetX = typeof hz._screenX === 'number' ? hz._screenX : hz.x;
         var targetY = typeof hz._screenY === 'number' ? hz._screenY : hz.y;
-        var tol = computeHotspotHitTolerance(hz.r, hazards.length, isMobileCompact);
+        var baseR = hz.r || 0.105;
+        var tol = hazards.length >= 4
+          ? Math.min(Math.max(baseR, 0.096), 0.115)
+          : (hazards.length === 3 ? Math.min(Math.max(baseR, 0.095), 0.11) : Math.max(baseR, 0.105));
         var ptsToTest = [{ x: targetX, y: targetY, r: tol }];
         if (Array.isArray(hz.altPoints)) {
           hz.altPoints.forEach(function (ap) {
             if (ap && typeof ap.x === 'number' && typeof ap.y === 'number') {
-              var apR = ap.r ? (isMobileCompact ? Math.min(0.14, ap.r + 0.015) : ap.r) : tol;
-              ptsToTest.push({ x: ap.x, y: ap.y, r: apR });
+              ptsToTest.push({ x: ap.x, y: ap.y, r: ap.r || tol });
             }
           });
         }
@@ -2062,12 +1857,11 @@
       foundHazards: foundHazards,
       missedLabels: missedLabels
     });
-    saveSessionDraft();
+    persistActiveQuizDraft();
 
     state.lastHitMap = hitMap;
-    // 교육전(pre)에는 기본 비공개이지만 관리자 설정(showFeedbackOnPre) 켜짐·연습·0기·교육후에는 즉시 피드백 표시
-    var showFb = !shouldHidePreFeedback(state.phase, state.isPracticeMode, state.isTestMode, state.settings)
-      && (state.isPracticeMode || state.isTestMode || state.phase === 'pre' || !!state.settings.showFeedbackOnPost);
+    // 교육전(pre)에는 정답 유출 방지를 위해 숨기되, 연습 모드 · 0기(테스트 모드) · 교육후에는 즉시 피드백 허용
+    var showFb = state.isPracticeMode || state.isTestMode || (state.phase === 'post' && !!state.settings.showFeedbackOnPost);
     if (showFb) {
       state.crashed = false;
       redrawCurrentScene(true, hitMap);
@@ -2080,8 +1874,8 @@
         '<div class="fb-compact">' +
           '<div class="fb-head"><strong>' + hazards.length + '곳 중 ' + foundHazards.length + '곳 인지</strong>' +
           (falseClicks > 0 ? ' (오선택 ' + falseClicks + '회)' : '') + '</div>' +
-          (missedLabels.length ? '<div class="fb-meta" style="color:#b91c1c;">미인지: ' + escHtml(missedLabels.join(', ')) + '</div>' : '') +
-          '<div class="fb-tip">핵심: ' + escHtml(cleanEx) + '</div>' +
+          (missedLabels.length ? '<div class="fb-meta" style="color:#b91c1c;">미인지: ' + missedLabels.join(', ') + '</div>' : '') +
+          '<div class="fb-tip">핵심: ' + cleanEx + '</div>' +
         '</div>';
       if (state.isPracticeMode && state.qIndex === state.questions.length - 1) {
         $('nextQuestionBtn').textContent = state.resumeRealPartAfterPractice ? '연습 완료 · 본 문항 시작 ▶' : '연습 완료 · 돌아가기 →';
@@ -2103,7 +1897,6 @@
     if (state.qIndex >= state.questions.length) {
       if (state.isPracticeMode) {
         state.isPracticeMode = false;
-        state.triedExamplePart1 = true;
         state.results = [];
         state._advancing = false;
         if (state.resumeRealPartAfterPractice && state.realQuestionsBackup) {
@@ -2166,7 +1959,7 @@
         if (zoneStats[z]) { zoneStats[z].total++; zoneStats[z].reactionTotal++; }
         if (riskStats[rk]) { riskStats[rk].total++; riskStats[rk].reactionTotal++; }
         earlyTotal += res.earlyClicks || 0;
-        if (!res.antiCheatFlag) preAlertTotal += res.preAlertCount || 0;
+        preAlertTotal += res.preAlertCount || 0;
         if (res.antiCheatFlag) antiCheatCount++;
         var pts = typeof res.scoringPoints === 'number' ? res.scoringPoints : (res.hit ? 4 : 0);
         scoringPointsTotal += pts;
@@ -2223,13 +2016,15 @@
       ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
       : null;
 
-    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산) + 위치탐색(50점, 0점 하한 보장으로 Part 1 점수 침식 방지)
-    var scoreObj = computeSessionScores(scoringPointsTotal, hsHits, hsTotal, falseTotal);
+    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산) + 위치탐색(50점)
+    var reactionScore = (scoringPointsTotal / 25) * 50;
+    var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseTotal * 2.5) : 0;
+    var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
     var summary = {
-      totalScore: scoreObj.totalScore,
-      part1Score: scoreObj.part1Score,
-      part2Score: scoreObj.part2Score,
+      totalScore: totalScore,
+      part1Score: Math.round(reactionScore),
+      part2Score: Math.round(Math.max(0, hotspotScore)),
       formType: state.phase === 'post' ? 'FormB' : 'FormA',
       reactionHitCount: rHits,
       avgReactionMs: avgRt,
@@ -2250,7 +2045,7 @@
 
     var cohortKey = Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo);
     var cohortLabel = Sync.formatCohortLabel(state.year, state.vehicleId, state.cohortNo);
-    var bankVer = (Sync.getEffectiveQuestionBank() && Sync.getEffectiveQuestionBank().version) || '15.2.0';
+    var bankVer = (Sync.getEffectiveQuestionBank() && Sync.getEffectiveQuestionBank().version) || '13.4.0';
 
     var record = {
       submissionId: 'HPT-' + cohortKey + '-S' + state.studentNo + '-' + state.phase + '-' + Date.now().toString(36),
@@ -2271,11 +2066,24 @@
       details: state.results
     };
     state.lastSavedRecord = record;
-    clearSessionDraft();
+    if (Sync.clearQuizDraft) Sync.clearQuizDraft();
+    if (!record.isTestMode && Sync.saveTraineeProfile) {
+      Sync.saveTraineeProfile({
+        cohortKey: record.cohortKey,
+        vehicleId: record.vehicleId,
+        cohortNo: record.cohortNo,
+        eduDate: record.eduDate,
+        studentNo: record.studentNo,
+        age: record.age,
+        ageGroup: record.ageGroup,
+        phase: record.phase
+      });
+    }
+    renderCompletionStamp('preCompletionStamp', record, null);
+    renderCompletionStamp('postCompletionStamp', record, null);
 
-    // [핵심] 정규 기수의 교육 전(pre) 완료 시 기본은 스포일러 차단(관리자 설정 showFeedbackOnPre가 켜져 있거나 0기 테스트면 결과지 공개)
-    var hidePreResult = shouldHidePreFeedback(record.phase, false, record.isTestMode, state.settings);
-    if (hidePreResult) {
+    // [핵심] 정규 기수의 교육 전(pre) 완료 시에는 점수·정답 스포일러 없이 제출완료 화면만 표시! (0기 테스트 모드는 즉시 결과지 확인 가능)
+    if (record.phase === 'pre' && !record.isTestMode) {
       $('preCompleteMeta').textContent = Sync.formatStudentCode(record.year, record.cohortNo, record.studentNo) + ' (' + record.cohortLabel + ')';
       var pBanner = $('preSyncStatusBanner');
       pBanner.className = 'banner info';
@@ -2287,10 +2095,7 @@
       return;
     }
 
-    // 결과지 재열람 지원 (실수로 처음 화면으로 나가도 다시 볼 수 있도록 저장)
-    saveLastResultRecall(record);
-
-    // [교육 후(post), 0기 테스트, 또는 showFeedbackOnPre=true] 완료 시: 그래픽 정밀 분석 결과지 렌더링!
+    // [교육 후(post) 또는 0기 테스트] 완료 시: 그래픽 정밀 분석 결과지 렌더링!
     showScreen('result');
     var syncBanner = $('syncStatusBanner');
     syncBanner.className = 'banner info';
@@ -2309,11 +2114,54 @@
     });
   }
 
+  function persistActiveQuizDraft() {
+    if (state.isPracticeMode || !Sync.saveQuizDraft) return;
+    Sync.saveQuizDraft({
+      cohortKey: Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo),
+      vehicleId: state.vehicleId,
+      cohortNo: state.cohortNo,
+      eduDate: state.eduDate,
+      year: state.year,
+      studentNo: state.studentNo,
+      age: state.age || '',
+      ageGroup: state.ageGroup || '',
+      phase: state.phase,
+      isTestMode: !!state.isTestMode,
+      qIndex: state.qIndex + 1,
+      results: state.results,
+      savedAt: Date.now()
+    });
+  }
+
+  function renderCompletionStamp(elId, record, syncRes) {
+    var box = $(elId);
+    if (!box || !record) return;
+    var phTxt = record.phase === 'post' ? '교육 후' : '교육 전';
+    var vMeta = Sync.getVehicleMeta(record.vehicleId);
+    var nowTime = new Date().toTimeString().slice(0, 8);
+    var syncBadge = '<span class="stamp-sync-pill info">저장 확인 중…</span>';
+    if (syncRes) {
+      if (syncRes.ok) {
+        if (syncRes.mode === 'cloud') syncBadge = '<span class="stamp-sync-pill ok">서버 전송 완료 ✓</span>';
+        else if (syncRes.mode === 'test_mode') syncBadge = '<span class="stamp-sync-pill ok">0기 테스트 저장 ✓</span>';
+        else syncBadge = '<span class="stamp-sync-pill ok">기기 저장 완료 ✓</span>';
+      } else {
+        syncBadge = '<span class="stamp-sync-pill warn">재전송 대기 (기기 보관)</span>';
+      }
+    }
+    box.innerHTML =
+      '<div class="stamp-check-row"><span class="stamp-big-no">' + record.studentNo + '번</span>' +
+      '<span class="stamp-phase-pill">' + phTxt + ' 제출 완료 ✓</span></div>' +
+      '<div class="stamp-meta-row">' + vMeta.shortName + ' ' + record.cohortNo + '기 · ' + nowTime + ' · ' + syncBadge + '</div>';
+  }
+
   function updateSyncBanner(res) {
-    var isPreHidden = state.lastSavedRecord && state.lastSavedRecord.phase === 'pre' && !state.lastSavedRecord.isTestMode && !state.settings.showFeedbackOnPre;
+    var isPreHidden = state.lastSavedRecord && state.lastSavedRecord.phase === 'pre' && !state.lastSavedRecord.isTestMode;
+    renderCompletionStamp('preCompletionStamp', state.lastSavedRecord, res);
+    renderCompletionStamp('postCompletionStamp', state.lastSavedRecord, res);
     var syncBanner = $(isPreHidden ? 'preSyncStatusBanner' : 'syncStatusBanner');
     var retryBtn = $(isPreHidden ? 'preRetryUploadBtn' : 'retryUploadBtn');
-    var codeTxt = escHtml(Sync.formatStudentCode(state.lastSavedRecord.year, state.lastSavedRecord.cohortNo, state.lastSavedRecord.studentNo));
+    var codeTxt = Sync.formatStudentCode(state.lastSavedRecord.year, state.lastSavedRecord.cohortNo, state.lastSavedRecord.studentNo);
     if (res && res.ok) {
       retryBtn.style.display = 'none';
       syncBanner.className = 'banner ok';

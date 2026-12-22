@@ -9,6 +9,9 @@
   var LS_CUSTOM_BANK = 'hwaseong_hpt_custom_bank_v2';
   var LS_CUSTOM_SETTINGS = 'hwaseong_hpt_custom_settings_v2';
   var LS_ADMIN_URL_OVERRIDE = 'hwaseong_hpt_api_url_v2';
+  var LS_TRAINEE_PROFILE = 'hwaseong_hpt_trainee_profile_v1';
+  var LS_DEVICE_ID = 'hwaseong_hpt_device_id_v1';
+  var LS_QUIZ_DRAFT = 'hwaseong_hpt_quiz_draft_v1';
 
   function getConfig() {
     return window.HAZARD_CONFIG || {};
@@ -239,6 +242,178 @@
     return Promise.resolve({ ok: true, localOnly: true });
   }
 
+  function computeAgeGroupLocal(ageVal) {
+    var n = parseInt(String(ageVal || '').replace(/[^0-9]/g, ''), 10);
+    if (!isFinite(n) || n <= 0) return '';
+    if (n < 40) return '20·30대';
+    if (n < 50) return '40대';
+    if (n < 60) return '50대';
+    if (n < 70) return '60대';
+    return '70대 이상';
+  }
+
+  function updateRecordMeta(submissionId, patch) {
+    var p = patch || {};
+    var list = getLocalRecords();
+    var updatedRec = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].submissionId === submissionId) {
+        var r = Object.assign({}, list[i]);
+        if (p.studentNo != null && String(p.studentNo).trim() !== '') {
+          var normNo = normalizeNumberInput(p.studentNo);
+          if (normNo) r.studentNo = normNo;
+        }
+        if (p.age != null && String(p.age).trim() !== '') {
+          var ageN = parseInt(String(p.age).replace(/[^0-9]/g, ''), 10);
+          if (isFinite(ageN) && ageN >= 15 && ageN <= 99) {
+            r.age = String(ageN);
+            r.ageGroup = computeAgeGroupLocal(ageN);
+          }
+        } else if (p.ageGroup) {
+          r.ageGroup = String(p.ageGroup);
+        }
+        if (p.phase === 'pre' || p.phase === 'post') {
+          r.phase = p.phase;
+        }
+        r.updatedAt = new Date().toISOString();
+        list[i] = r;
+        updatedRec = r;
+        break;
+      }
+    }
+    if (updatedRec) {
+      saveLocalRecords(list);
+    }
+
+    if (isCloudConfigured() && (!updatedRec || (!updatedRec.isDemoData && !updatedRec.isTestMode))) {
+      return fetch(getApiUrl(), {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateRecord',
+          adminPassword: getSessionAdminPassword(),
+          submissionId: submissionId,
+          patch: p
+        })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.ok && data.record) {
+            upsertLocalRecord(data.record);
+            return data;
+          }
+          return data || { ok: false };
+        })
+        .catch(function (err) {
+          return { ok: false, localUpdated: !!updatedRec, error: err && err.message };
+        });
+    }
+    return Promise.resolve({ ok: !!updatedRec, localOnly: true, record: updatedRec });
+  }
+
+  function getOrCreateDeviceId() {
+    try {
+      var id = localStorage.getItem(LS_DEVICE_ID);
+      if (id) return id;
+      id = 'DEV-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(LS_DEVICE_ID, id);
+      return id;
+    } catch (e) {
+      return 'DEV-LOCAL';
+    }
+  }
+
+  function saveTraineeProfile(profile) {
+    try {
+      if (!profile) return;
+      var payload = Object.assign({}, profile, {
+        deviceId: profile.deviceId || getOrCreateDeviceId(),
+        savedAt: Date.now()
+      });
+      localStorage.setItem(LS_TRAINEE_PROFILE, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function getTraineeProfile() {
+    try {
+      var p = JSON.parse(localStorage.getItem(LS_TRAINEE_PROFILE) || 'null');
+      if (!p || typeof p !== 'object') return null;
+      return p;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveQuizDraft(draft) {
+    try {
+      if (!draft) return;
+      var payload = Object.assign({}, draft, { savedAt: draft.savedAt || Date.now() });
+      localStorage.setItem(LS_QUIZ_DRAFT, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function getQuizDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(LS_QUIZ_DRAFT) || 'null');
+      if (!d || typeof d !== 'object') return null;
+      // 8시간 지난 임시저장은 자동 만료 처리
+      if (d.savedAt && (Date.now() - Number(d.savedAt)) > 8 * 60 * 60 * 1000) {
+        localStorage.removeItem(LS_QUIZ_DRAFT);
+        return null;
+      }
+      return d;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearQuizDraft() {
+    try { localStorage.removeItem(LS_QUIZ_DRAFT); } catch (e) {}
+  }
+
+  function fetchCohortSeatStatus(cohortKey) {
+    var seats = {};
+    var ck = String(cohortKey || '').trim();
+    if (!ck) return Promise.resolve({ ok: true, seats: seats, source: 'empty' });
+    getLocalRecords().forEach(function (r) {
+      if (!r || r.cohortKey !== ck || r.isDemoData || r.isTestMode || String(r.cohortNo) === '0') return;
+      var sNo = normalizeNumberInput(r.studentNo);
+      if (!sNo) return;
+      if (!seats[sNo]) seats[sNo] = { pre: false, post: false, preCount: 0, postCount: 0 };
+      if (r.phase === 'post') {
+        seats[sNo].post = true;
+        seats[sNo].postCount++;
+      } else {
+        seats[sNo].pre = true;
+        seats[sNo].preCount++;
+      }
+    });
+    if (!isCloudConfigured()) {
+      return Promise.resolve({ ok: true, seats: seats, source: 'local' });
+    }
+    var url = getApiUrl() + '?action=cohortSeatStatus&cohortKey=' + encodeURIComponent(ck) + '&t=' + Date.now();
+    return fetch(url, { method: 'GET', redirect: 'follow' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.ok && data.seats && typeof data.seats === 'object') {
+          Object.keys(data.seats).forEach(function (k) {
+            var s = data.seats[k] || {};
+            if (!seats[k]) seats[k] = { pre: false, post: false, preCount: 0, postCount: 0 };
+            seats[k].pre = seats[k].pre || !!s.pre;
+            seats[k].post = seats[k].post || !!s.post;
+            seats[k].preCount = Math.max(seats[k].preCount, Number(s.preCount || 0));
+            seats[k].postCount = Math.max(seats[k].postCount, Number(s.postCount || 0));
+          });
+          return { ok: true, seats: seats, source: 'cloud' };
+        }
+        return { ok: true, seats: seats, source: 'local_fallback' };
+      })
+      .catch(function () {
+        return { ok: true, seats: seats, source: 'local_fallback' };
+      });
+  }
+
   function addPendingQueue(record) {
     try {
       var q = JSON.parse(localStorage.getItem(LS_PENDING) || '[]');
@@ -328,26 +503,21 @@
    */
   function fetchAllRecordsForAdmin(options) {
     var opts = options || {};
-    var rawCohort = opts.cohortKey != null ? String(opts.cohortKey).trim() : '';
-    var cohortKey = (rawCohort && rawCohort.toUpperCase() !== 'ALL') ? rawCohort : '';
+    var cohortKey = opts.cohortKey && opts.cohortKey !== 'ALL' ? String(opts.cohortKey).trim() : '';
     var limit = opts.limit ? Math.max(1, Math.min(2000, parseInt(opts.limit, 10) || 500)) : 500;
     var local = getLocalRecords();
     if (!isCloudConfigured()) {
       return Promise.resolve({ ok: true, source: 'local', records: local });
     }
 
-    var reqPayload = {
-      action: 'listResults',
-      limit: limit,
-      adminPassword: getSessionAdminPassword()
-    };
-    if (cohortKey) reqPayload.cohortKey = cohortKey;
+    var reqUrl = getApiUrl() + '?action=listResults&limit=' + limit + '&t=' + Date.now();
+    if (cohortKey) reqUrl += '&cohortKey=' + encodeURIComponent(cohortKey);
+    var adminPw = getSessionAdminPassword();
+    if (adminPw) reqUrl += '&adminPassword=' + encodeURIComponent(adminPw);
 
-    return fetch(getApiUrl(), {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(reqPayload)
+    return fetch(reqUrl, {
+      method: 'GET',
+      redirect: 'follow'
     })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -419,16 +589,16 @@
   }
 
   /* ------------------------------------------------------------------
-   * 시연·검증용 현실적 샘플 데이터 생성기 (버스 48기 전/후 + 화물 12기 + 택시 31기 + 일반 7기)
+   * 시연·검증용 현실적 샘플 데이터 생성기 (버스 48기 전/후 + 화물 12기 + 택시 31기)
    * ------------------------------------------------------------------ */
   function loadDemoDataset() {
     var year = new Date().getFullYear();
     var bank = getEffectiveQuestionBank();
+    var ages = ['30대', '40대', '50대', '60대', '70대 이상'];
     var demoList = [];
 
     function makeRecord(vehicleId, cohortNo, studentNo, phase, skillBias, speedBias, seed) {
-      var rawQs = (bank.vehicles && bank.vehicles[vehicleId]) || [];
-      var qs = rawQs.map(function (q) { return resolveQuestionForPhase(q, phase); });
+      var qs = (bank.vehicles && bank.vehicles[vehicleId]) || [];
       var isPost = phase === 'post';
       var boost = isPost ? 0.24 : 0;
       var qDetails = [];
@@ -438,14 +608,11 @@
       var hsHits = 0;
       var hsTotal = 0;
       var falseClicks = 0;
-      var scoringPts = 0;
-      var anticipationCount = 0;
-      var reflexCount = 0;
       var zoneStats = {
-        front: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
-        right_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
-        left_blind: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 },
-        mirror: { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 }
+        front: { total: 0, hits: 0, sumMs: 0 },
+        right_blind: { total: 0, hits: 0, sumMs: 0 },
+        left_blind: { total: 0, hits: 0, sumMs: 0 },
+        mirror: { total: 0, hits: 0, sumMs: 0 }
       };
       var riskStats = {
         visible: { total: 0, hits: 0, sumMs: 0 },
@@ -456,35 +623,20 @@
         var pseudo = ((seed * 31 + qi * 17) % 100) / 100;
         if (q.type === 'reaction') {
           var zone = q.hazardZone || 'front';
-          var rk = q.riskType || 'latent';
           var mirrorPenalty = (zone === 'mirror' && !isPost) ? 0.25 : 0;
           var hitProb = Math.min(0.96, Math.max(0.25, skillBias + boost - mirrorPenalty));
           var isHit = pseudo < hitProb;
           var early = (!isHit && pseudo > 0.86) ? 2 : (pseudo > 0.78 && !isPost ? 1 : 0);
           earlyTotal += early;
           var rtMs = isHit ? Math.round(680 + (1 - speedBias) * 680 + (isPost ? -190 : 80) + (zone === 'mirror' ? 240 : 0) + (qi * 43)) : null;
-          var qPts = 0;
           if (isHit && rtMs) {
-            var sSec = rtMs / 1000;
-            qPts = sSec <= 0.65 ? 5 : sSec <= 1.25 ? 4 : sSec <= 1.85 ? 3 : sSec <= 2.4 ? 2 : 1;
-            scoringPts += qPts;
-            if (qPts >= 4) anticipationCount++;
-            else reflexCount++;
             rHits++;
             rTimes.push(rtMs);
           }
-          if (!zoneStats[zone]) zoneStats[zone] = { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 };
           zoneStats[zone].total++;
-          zoneStats[zone].reactionTotal++;
-          if (!riskStats[rk]) riskStats[rk] = { total: 0, hits: 0, sumMs: 0 };
-          riskStats[rk].total++;
-          if (isHit && rtMs) {
+          if (isHit) {
             zoneStats[zone].hits++;
             zoneStats[zone].sumMs += rtMs;
-            zoneStats[zone].reactionHits++;
-            zoneStats[zone].reactionSumMs += rtMs;
-            riskStats[rk].hits++;
-            riskStats[rk].sumMs += rtMs;
           }
           qDetails.push({
             qNo: q.no,
@@ -492,9 +644,7 @@
             title: q.title,
             hit: isHit,
             reactionMs: rtMs,
-            scoringPoints: qPts,
             earlyClicks: early,
-            antiCheatFlag: false,
             hazardZone: zone
           });
         } else {
@@ -504,10 +654,7 @@
             hsTotal++;
             var z = hz.zone || 'front';
             var rt = hz.riskType || 'visible';
-            if (!zoneStats[z]) zoneStats[z] = { total: 0, hits: 0, sumMs: 0, reactionTotal: 0, reactionHits: 0, reactionSumMs: 0, scanTotal: 0, scanHits: 0, scanSumMs: 0 };
             zoneStats[z].total++;
-            zoneStats[z].scanTotal++;
-            if (!riskStats[rt]) riskStats[rt] = { total: 0, hits: 0, sumMs: 0 };
             riskStats[rt].total++;
 
             var zDifficulty = z === 'mirror' ? 0.28 : (z === 'right_blind' ? 0.14 : 0.03);
@@ -524,8 +671,7 @@
               );
               hsHits++;
               zoneStats[z].hits++;
-              zoneStats[z].scanHits++;
-              zoneStats[z].scanSumMs += detectMs;
+              zoneStats[z].sumMs += detectMs;
               riskStats[rt].hits++;
               riskStats[rt].sumMs += detectMs;
               found.push({ id: hz.id, zone: z, riskType: rt, detectedMs: detectMs, order: found.length + 1 });
@@ -549,9 +695,13 @@
         ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
         : null;
 
+      var scoringPts = qDetails.filter(function (d) { return d.type === 'reaction' && d.hit; })
+        .reduce(function (acc, d) {
+          var s = (d.reactionMs || 1500) / 1000;
+          return acc + (s <= 0.65 ? 5 : s <= 1.25 ? 4 : s <= 2.0 ? 3 : 2);
+        }, 0);
       var reactionScore = (scoringPts / 25) * 50;
-      var rawHotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseClicks * 2.5) : 0;
-      var hotspotScore = Math.max(0, rawHotspotScore);
+      var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseClicks * 2.5) : 0;
       var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
       var ageNum = 34 + ((seed * 7) % 39);
@@ -559,15 +709,10 @@
 
       var summary = {
         totalScore: totalScore,
-        part1Score: Math.round(reactionScore),
-        part2Score: Math.round(hotspotScore),
         reactionHitCount: rHits,
         avgReactionMs: avgRt,
         scoringPointsTotal: scoringPts,
         scoringPointsMax: 25,
-        anticipationCount: anticipationCount,
-        reflexCount: reflexCount,
-        antiCheatCount: 0,
         totalEarlyClicks: earlyTotal,
         totalPreAlerts: earlyTotal,
         hotspotHitCount: hsHits,
@@ -597,7 +742,7 @@
       };
     }
 
-    // 버스 48기: 1~18번 교육생 (7번·14번은 교육후 미제출로 미제출 감지 시연)
+    // 버스 48기: 1~18번 교육생 (일부 번호 결번 예: 7번은 교육후 미제출로 미제출 감지 시연!)
     for (var s = 1; s <= 18; s++) {
       var skill = 0.55 + ((s * 7) % 35) / 100;
       var spd = 0.40 + ((s * 11) % 50) / 100;
@@ -619,13 +764,6 @@
       var xSpd = 0.45 + ((x * 7) % 45) / 100;
       demoList.push(makeRecord('taxi', 31, x, 'pre', xSkill, xSpd, x + 40));
       demoList.push(makeRecord('taxi', 31, x, 'post', xSkill, xSpd, x + 44));
-    }
-    // 일반·승용 7기: 1~8번
-    for (var g = 1; g <= 8; g++) {
-      var gSkill = 0.54 + ((g * 13) % 34) / 100;
-      var gSpd = 0.42 + ((g * 9) % 46) / 100;
-      demoList.push(makeRecord('general', 7, g, 'pre', gSkill, gSpd, g + 60));
-      demoList.push(makeRecord('general', 7, g, 'post', gSkill, gSpd, g + 64));
     }
 
     var existing = getLocalRecords().filter(function (r) { return !r.isDemoData; });
@@ -707,6 +845,14 @@
     fetchStudentPreRecord: fetchStudentPreRecord,
     pushConfigToCloud: pushConfigToCloud,
     deleteRecordById: deleteRecordById,
+    updateRecordMeta: updateRecordMeta,
+    getOrCreateDeviceId: getOrCreateDeviceId,
+    saveTraineeProfile: saveTraineeProfile,
+    getTraineeProfile: getTraineeProfile,
+    saveQuizDraft: saveQuizDraft,
+    getQuizDraft: getQuizDraft,
+    clearQuizDraft: clearQuizDraft,
+    fetchCohortSeatStatus: fetchCohortSeatStatus,
     classifyDriverStyle: classifyDriverStyle,
     loadDemoDataset: loadDemoDataset,
     clearDemoDataset: clearDemoDataset

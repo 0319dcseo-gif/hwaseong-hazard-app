@@ -173,7 +173,7 @@
           '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:4px;color:#1e293b;">' +
             '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + ZONE_COLORS[zk] + ';margin-right:6px;"></span>' + ZONE_SHORT[zk] + '</span>' +
             '<span>' + timeTxt +
-              ' <span style="color:#64748b;font-weight:600;">(전체 인지 ' + st.hits + '/' + st.total + ' · ' + rate + '%)</span></span>' +
+              ' <span style="color:#64748b;font-weight:600;">(인지 ' + st.hits + '/' + st.total + ' · ' + rate + '%)</span></span>' +
           '</div>' +
           '<div style="height:11px;background:#f1f5f9;border-radius:999px;overflow:hidden;border:1px solid #e2e8f0;">' +
             '<div style="height:100%;width:' + widthPct.toFixed(1) + '%;background:' + barColor + ';border-radius:999px;"></div>' +
@@ -251,8 +251,8 @@
       return (
         '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;margin-bottom:8px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<strong style="font-size:13px;color:#0f172a;min-width:0;">' + d.qNo + '번 · ' + esc(cleanTitle(d.title)) + '</strong>' +
-            '<span class="badge ' + (ratioPct === 100 && !d.falseClicks ? 'ok' : ratioPct >= 65 ? 'warn' : 'danger') + '" style="white-space:nowrap;flex-shrink:0;">' +
+            '<strong style="font-size:13px;color:#0f172a;">' + d.qNo + '번 · ' + esc(cleanTitle(d.title)) + '</strong>' +
+            '<span class="badge ' + (ratioPct === 100 && !d.falseClicks ? 'ok' : ratioPct >= 65 ? 'warn' : 'danger') + '">' +
               d.hitCount + '/' + d.targetCount + ' (' + ratioPct + '%)' +
             '</span>' +
           '</div>' +
@@ -275,9 +275,7 @@
     var scoreDiff = s2.totalScore - s1.totalScore;
     var hasPreRt = (s1.reactionHitCount > 0 && s1.avgReactionMs != null);
     var hasPostRt = (s2.reactionHitCount > 0 && s2.avgReactionMs != null);
-    var rtDiffSec = (hasPreRt && hasPostRt)
-      ? (Number((s1.avgReactionMs / 1000).toFixed(2)) - Number((s2.avgReactionMs / 1000).toFixed(2)))
-      : null;
+    var rtDiffSec = (hasPreRt && hasPostRt) ? ((s1.avgReactionMs - s2.avgReactionMs) / 1000) : null;
     var preHsPct = s1.hotspotTotalCount ? Math.round((s1.hotspotHitCount / s1.hotspotTotalCount) * 100) : 0;
     var postHsPct = s2.hotspotTotalCount ? Math.round((s2.hotspotHitCount / s2.hotspotTotalCount) * 100) : 0;
     var hsDiff = postHsPct - preHsPct;
@@ -287,20 +285,17 @@
       var w2 = clamp((vPost / maxV) * 100, 6, 100);
       var delta = vPost - vPre;
       var good = invertGood ? delta <= 0 : delta >= 0;
-      var deltaUnit = unit === '%' ? '%p' : unit;
-      var deltaStr = (delta > 0 ? '+' : '') + (unit === '초' ? delta.toFixed(2) : Math.round(delta)) + deltaUnit;
-      var preDisp = unit === '초' ? vPre.toFixed(2) : vPre;
-      var postDisp = unit === '초' ? vPost.toFixed(2) : vPost;
+      var deltaStr = (delta > 0 ? '+' : '') + (unit === '초' ? delta.toFixed(2) : Math.round(delta)) + unit;
 
       return (
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-            '<strong style="font-size:13px;color:#334155;">' + esc(label) + '</strong>' +
-            '<span class="badge ' + (good ? 'ok' : 'warn') + '" style="white-space:nowrap;flex-shrink:0;">' + esc(deltaStr) + '</span>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<strong style="font-size:13px;color:#334155;">' + label + '</strong>' +
+            '<span class="badge ' + (good ? 'ok' : 'warn') + '">' + deltaStr + '</span>' +
           '</div>' +
-          '<div style="font-size:11.5px;color:#64748b;margin-bottom:3px;">교육 전: <strong>' + esc(preDisp + unit) + '</strong></div>' +
+          '<div style="font-size:11.5px;color:#64748b;margin-bottom:3px;">교육 전: <strong>' + vPre + unit + '</strong></div>' +
           '<div style="height:8px;background:#e2e8f0;border-radius:99px;margin-bottom:7px;overflow:hidden;"><div style="height:100%;width:' + w1 + '%;background:#94a3b8;"></div></div>' +
-          '<div style="font-size:11.5px;color:#1e3a8a;margin-bottom:3px;">교육 후: <strong>' + esc(postDisp + unit) + '</strong></div>' +
+          '<div style="font-size:11.5px;color:#1e3a8a;margin-bottom:3px;">교육 후: <strong>' + vPost + unit + '</strong></div>' +
           '<div style="height:10px;background:#dbeafe;border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + w2 + '%;background:#2563eb;"></div></div>' +
         '</div>'
       );
@@ -353,6 +348,7 @@
     var hsPct = sum.hotspotTotalCount > 0 ? Math.round((sum.hotspotHitCount / sum.hotspotTotalCount) * 100) : 0;
     var hasRt = (sum.reactionHitCount > 0 && sum.avgReactionMs != null);
     var rtSec = hasRt ? (sum.avgReactionMs / 1000).toFixed(2) : '-';
+    var rtGaugeVal = hasRt ? Number(rtSec) : 0;
     var idCode = (mainRec.year || '') + ' - ' + (mainRec.cohortNo ?? '') + ' - ' + (mainRec.studentNo || '');
     var vMeta = window.HazardSync ? window.HazardSync.getVehicleMeta(mainRec.vehicleId) : { name: mainRec.vehicleId, icon: '🚗' };
 
@@ -458,7 +454,7 @@
 
     // 핵심 3대 지표 도넛 & 게이지 카드
     var kpiCardsHtml =
-      '<div class="report-kpi-grid">' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px;">' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">' +
           renderDonutSvg(sum.totalScore, 100, scoreColor, '종합점수',
             '<div style="font-size:13px;font-weight:800;color:#0f172a;">종합 위험예측 역량</div>' +
@@ -502,8 +498,8 @@
           '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">막대가 짧을수록 해당 방향의 위험을 빠르게 포착합니다.</div>' +
           renderZoneSpeedBars(sum.zoneStats) +
           '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#92400e;margin-top:10px;">' +
-            '<strong>핵심 코칭:</strong> 가장 취약한 영역은 <strong>' + esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</strong>, ' +
-            '가장 늦은 방향은 <strong>' + esc(slowZone) + (slowSec > 0 ? ' · 평균 ' + slowSec.toFixed(2) + '초' : '') + '</strong>입니다.' +
+            '<strong>핵심 코칭:</strong> 가장 취약한 영역은 <strong>' + weakZone + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ')</strong>, ' +
+            '가장 늦은 방향은 <strong>' + slowZone + (slowSec > 0 ? ' · 평균 ' + slowSec.toFixed(2) + '초' : '') + '</strong>입니다.' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -547,24 +543,7 @@
         '</details>';
     }
 
-    // 모바일에서도 스크롤 없이 3초 만에 확인하는 핵심 3줄 요약 카드
-    var scoreDeltaTxt = (preRec && preRec.summary)
-      ? (' (교육 전 대비 ' + ((sum.totalScore - preRec.summary.totalScore) >= 0 ? '+' : '') + (sum.totalScore - preRec.summary.totalScore) + '점)')
-      : '';
-    var weakLineTxt = weakRate >= 100
-      ? '전 시야 영역 100% 포착 — 우수한 방어운전 시선 습관 유지'
-      : (esc(weakZone) + ' (' + (weakRate <= 100 ? weakRate + '%' : '-') + ') 집중 확인 필요');
-    var quickSummaryHtml =
-      '<div class="quick-summary-card">' +
-        '<div class="qs-title">📌 한눈에 보는 나의 핵심 요약</div>' +
-        '<ul class="qs-list">' +
-          '<li><strong>종합 점수:</strong> <span style="color:' + scoreColor + ';font-weight:900;">' + sum.totalScore + '점</span>' + esc(scoreDeltaTxt) + ' · 평균 반응 <strong>' + (hasRt ? rtSec + '초' : '미인지') + '</strong></li>' +
-          '<li><strong>취약 시야:</strong> ' + weakLineTxt + '</li>' +
-          '<li><strong>인지 성향:</strong> <strong>' + esc(style.label) + '</strong> — ' + esc(style.desc || '') + '</li>' +
-        '</ul>' +
-      '</div>';
-
-    return headerHtml + quickSummaryHtml + prePostHtml + buildHwaseongPrescriptionCard() + kpiCardsHtml + zoneChartsHtml + qChartsHtml + tipsHtml;
+    return headerHtml + prePostHtml + buildHwaseongPrescriptionCard() + kpiCardsHtml + zoneChartsHtml + qChartsHtml + tipsHtml;
   }
 
   window.ReportCharts = {
