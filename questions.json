@@ -1,6 +1,6 @@
 {
-  "version": "15.2.0",
-  "updatedAt": "2026-12-16",
+  "version": "16.2.0",
+  "updatedAt": "2026-12-22",
   "vehicles": {
     "bus": [
       {
@@ -14,16 +14,16 @@
           "turnSignal": "right",
           "speedKmh": 35
         },
-        "durationSec": 7.4,
+        "durationSec": 4.21,
         "onsetSec": 1.7,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "ped_phone",
-          "preX": 0.82,
-          "preY": 0.56,
-          "postX": 0.82,
-          "postY": 0.56,
+          "preX": 0.71,
+          "preY": 0.55,
+          "postX": 0.71,
+          "postY": 0.55,
           "label": "스마트폰 보며 차도로 내려서는 승객",
           "burstSec": 0.48
         },
@@ -55,15 +55,15 @@
             "turnSignal": "right",
             "speedKmh": 35
           },
-          "onsetSec": 1.5,
+          "onsetSec": 1.4,
           "situation": "빗길 시속 35km/h · 우측 깜빡이 켜고 정류장 진입 중",
           "precursor": "빗길 정류장에서 우산을 깊게 숙여 쓴 승객이 버스를 보지 못한 채 연석 끝으로 걸어 내려옵니다.",
           "cueActor": {
             "kind": "ped_curb",
-            "preX": 0.8,
-            "preY": 0.56,
-            "postX": 0.8,
-            "postY": 0.56,
+            "preX": 0.63,
+            "preY": 0.58,
+            "postX": 0.63,
+            "postY": 0.58,
             "label": "빗길 우산 시야 가림 승객 차도 발디딤",
             "burstSec": 0.5
           },
@@ -75,14 +75,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q1_post.mp4",
-            "durationSec": 6
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/bus_q1.mp4",
-          "durationSec": 4.6
+          "durationSec": 4.21
         }
       },
       {
@@ -96,16 +96,16 @@
           "turnSignal": "right",
           "speedKmh": 25
         },
-        "durationSec": 7.4,
-        "onsetSec": 2,
+        "durationSec": 8,
+        "onsetSec": 1,
         "hazardZone": "mirror",
         "riskType": "latent",
         "cueActor": {
           "kind": "mirror_moto_right",
-          "preX": 0.93,
-          "preY": 0.48,
-          "postX": 0.93,
-          "postY": 0.48,
+          "preX": 0.87,
+          "preY": 0.47,
+          "postX": 0.87,
+          "postY": 0.47,
           "label": "우측 사이드미러로 급격히 파고드는 배달 오토바이",
           "burstSec": 0.48
         },
@@ -137,15 +137,15 @@
             "turnSignal": "right",
             "speedKmh": 25
           },
-          "onsetSec": 0.8,
+          "onsetSec": 1.9,
           "situation": "야간 시속 25km/h · 교차로 우회전 진입 중 (우측 깜빡이 ON)",
           "precursor": "교차로 우회전 진입 중 우측 횡단보도 방면에서 전동킥보드가 직진 접근하며 내륜차 진로와 겹치는 순간을 포착하세요.",
           "cueActor": {
             "kind": "mirror_kickboard_right",
-            "preX": 0.9,
-            "preY": 0.53,
-            "postX": 0.9,
-            "postY": 0.53,
+            "preX": 0.77,
+            "preY": 0.51,
+            "postX": 0.77,
+            "postY": 0.51,
             "label": "야간 우측 사이드미러 사각으로 진입하는 전동킥보드",
             "burstSec": 0.48
           },
@@ -157,14 +157,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q2_post.mp4",
-            "durationSec": 3.58
+            "durationSec": 5.83
           },
-          "durationSec": 3.58
+          "durationSec": 5.83
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/bus_q2.mp4",
-          "durationSec": 6.8
+          "durationSec": 8
         }
       },
       {
@@ -179,15 +179,15 @@
           "speedKmh": 15
         },
         "durationSec": 5,
-        "onsetSec": 2.8,
+        "onsetSec": 1.5,
         "hazardZone": "mirror",
         "riskType": "visible",
         "cueActor": {
           "kind": "mirror_bus_passenger",
           "preX": 0.53,
-          "preY": 0.2,
+          "preY": 0.13,
           "postX": 0.53,
-          "postY": 0.2,
+          "postY": 0.13,
           "label": "차내 룸미러에 포착된 중문(하차문) 부근 이동·끼임 위험 승객",
           "burstSec": 0.48
         },
@@ -219,15 +219,15 @@
             "turnSignal": "left",
             "speedKmh": 15
           },
-          "onsetSec": 2.2,
+          "onsetSec": 0.8,
           "situation": "빗길 시속 15km/h · 정류장 좌측 깜빡이 켜고 출발 직후",
           "precursor": "빗길에 바닥이 미끄러운 상태에서 차내 룸미러를 보면 중문(하차문) 쪽 승객이 손잡이를 놓친 채 움직이고 있습니다.",
           "cueActor": {
             "kind": "mirror_bus_passenger",
-            "preX": 0.59,
-            "preY": 0.25,
-            "postX": 0.59,
-            "postY": 0.25,
+            "preX": 0.62,
+            "preY": 0.12,
+            "postX": 0.62,
+            "postY": 0.12,
             "label": "빗길 차내 룸미러 중문 승객 미끄럼·끼임 위험",
             "burstSec": 0.48
           },
@@ -239,9 +239,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q3_post.mp4",
-            "durationSec": 5.5
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
@@ -260,16 +260,16 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 7.4,
-        "onsetSec": 1.8,
+        "durationSec": 8,
+        "onsetSec": 1,
         "hazardZone": "front",
         "riskType": "visible",
         "cueActor": {
           "kind": "taxi_brake_ahead",
-          "preX": 0.51,
-          "preY": 0.52,
-          "postX": 0.51,
-          "postY": 0.52,
+          "preX": 0.5,
+          "preY": 0.42,
+          "postX": 0.5,
+          "postY": 0.42,
           "label": "보도 손님을 보고 방향지시등 없이 급제동하는 앞 택시",
           "burstSec": 0.48
         },
@@ -301,15 +301,15 @@
             "turnSignal": "none",
             "speedKmh": 45
           },
-          "onsetSec": 1.8,
+          "onsetSec": 2,
           "situation": "야간 시속 45km/h · 시가지 교차로 모퉁이 접근 추종 중",
           "precursor": "교차로 모퉁이(5m 이내 주정차 금지구역)에서 보행자가 손을 흔들자 앞서가던 차량이 비상등 없이 급제동합니다.",
           "cueActor": {
             "kind": "stopped_brake_car",
-            "preX": 0.5,
-            "preY": 0.51,
-            "postX": 0.5,
-            "postY": 0.51,
+            "preX": 0.52,
+            "preY": 0.5,
+            "postX": 0.52,
+            "postY": 0.5,
             "label": "교차로 모퉁이 승객 탑승을 위해 급정지하는 선행차",
             "burstSec": 0.48
           },
@@ -321,14 +321,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q4_post.mp4",
-            "durationSec": 5.2
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/bus_q4.mp4",
-          "durationSec": 4.9
+          "durationSec": 8
         }
       },
       {
@@ -342,16 +342,16 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 5.5,
-        "onsetSec": 2,
+        "durationSec": 8,
+        "onsetSec": 3,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "child_from_van",
-          "preX": 0.58,
-          "preY": 0.58,
-          "postX": 0.58,
-          "postY": 0.58,
+          "preX": 0.57,
+          "preY": 0.57,
+          "postX": 0.57,
+          "postY": 0.57,
           "label": "정차 학원 승합차 앞에서 갑자기 뛰어나오는 어린이",
           "burstSec": 0.48
         },
@@ -376,22 +376,22 @@
           "도로교통법 제51조 일시정지·앞지르기 금지"
         ],
         "postVariant": {
-          "title": "스쿨존 지그재그 무신호 횡단보도 강아지·어린이 동반 돌출",
+          "title": "스쿨존 무신호 횡단보도 강아지·어린이 동반 돌출",
           "env": {
             "weather": "dusk",
             "road": "school",
             "turnSignal": "none",
             "speedKmh": 30
           },
-          "onsetSec": 1.3,
+          "onsetSec": 1.8,
           "situation": "황혼 시속 30km/h · 어린이보호구역 지그재그 노면 무신호 횡단보도 접근",
           "precursor": "적색 포장·황색 지그재그 노면표시 끝 우측 보도에서 강아지가 먼저 뛰어나오며 뒤이어 어린이가 차도로 따라 뛰어듭니다.",
           "cueActor": {
             "kind": "dog_child_dash",
-            "preX": 0.79,
-            "preY": 0.67,
-            "postX": 0.79,
-            "postY": 0.67,
+            "preX": 0.88,
+            "preY": 0.66,
+            "postX": 0.88,
+            "postY": 0.66,
             "label": "강아지를 쫓아 무신호 횡단보도로 뛰어드는 어린이",
             "burstSec": 0.48
           },
@@ -415,14 +415,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/bus_q5_post.mp4",
-            "durationSec": 5.8
+            "durationSec": 4.8
           },
-          "durationSec": 7.4
+          "durationSec": 4.8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/bus_q5.mp4",
-          "durationSec": 5.5
+          "durationSec": 8
         }
       },
       {
@@ -440,9 +440,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.725,
-            "y": 0.575,
-            "r": 0.11,
+            "x": 0.78,
+            "y": 0.5,
+            "r": 0.09,
             "zone": "right_blind",
             "riskType": "latent",
             "actor": "ped_curb",
@@ -450,9 +450,9 @@
           },
           {
             "id": "h2",
-            "x": 0.81,
-            "y": 0.395,
-            "r": 0.105,
+            "x": 0.9,
+            "y": 0.37,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_kickboard_right",
@@ -481,9 +481,9 @@
             {
               "id": "h1",
               "label": "우측 횡단보도 진입 대기 보행자 (제27조 일시정지)",
-              "x": 0.69,
+              "x": 0.71,
               "y": 0.56,
-              "r": 0.105,
+              "r": 0.11,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "ped_phone"
@@ -491,9 +491,9 @@
             {
               "id": "h2",
               "label": "우측 사이드미러 사각 파고드는 배달 오토바이",
-              "x": 0.88,
-              "y": 0.56,
-              "r": 0.11,
+              "x": 0.9,
+              "y": 0.36,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "mirror_moto_right"
@@ -508,7 +508,7 @@
             "imageUrl": "./images/bus_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "빗길 교차로 우회전 시에는 우산과 빗방울로 시야가 좁아지고 제동거리가 길어집니다. 횡단보도 진입 대기 보행자 앞 완전 일시정지(도로교통법 제27조)와 함께 우측 사이드미러 사각으로 파고드는 배달 오토바이를 반드시 먼저 확인해야 합니다."
+          "explanation": "대형버스 우회전 시에는 ①전방 횡단보도뿐 아니라 ②우측 연석 내륜차 궤적, ③우측 미러 이륜차/PM, ④좌측 후미 리어스윙(최대 60cm 바깥 돌출) 4대 사각을 동시에 점검해야 합니다."
         },
         "media": {
           "type": "image",
@@ -571,9 +571,9 @@
             {
               "id": "h1",
               "label": "정차 버스 앞 사각지대 무단횡단 환승 보행자",
-              "x": 0.64,
-              "y": 0.59,
-              "r": 0.105,
+              "x": 0.51,
+              "y": 0.49,
+              "r": 0.09,
               "zone": "front",
               "riskType": "latent",
               "actor": "bus_front_ped"
@@ -581,9 +581,9 @@
             {
               "id": "h2",
               "label": "좌측 사이드미러로 빠르게 추월 진입하는 차량",
-              "x": 0.14,
-              "y": 0.48,
-              "r": 0.11,
+              "x": 0.1,
+              "y": 0.39,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "mirror_car_left_close"
@@ -598,7 +598,7 @@
             "imageUrl": "./images/bus_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "황혼 시간대 정류장 정차 버스 앞쪽은 시인성이 떨어져 환승·무단횡단 보행자가 갑자기 나타날 수 있습니다. 동시에 좌측 사이드미러로 빠르게 추월 진입하는 차량을 확인한 뒤 서행 통과해야 합니다."
+          "explanation": "버스정류소 10m 이내는 6대 절대 주정차 금지구역(황색복선·실선 구간)입니다. 불법주정차 차량 앞 보행자와 좌측으로 바퀴가 꺾인 출발 버스를 함께 예측해야 합니다."
         },
         "media": {
           "type": "image",
@@ -620,9 +620,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.43,
-            "y": 0.58,
-            "r": 0.105,
+            "x": 0.14,
+            "y": 0.5,
+            "r": 0.09,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "truck_hidden_ped",
@@ -630,8 +630,8 @@
           },
           {
             "id": "h2",
-            "x": 0.68,
-            "y": 0.61,
+            "x": 0.72,
+            "y": 0.58,
             "r": 0.11,
             "zone": "front",
             "riskType": "visible",
@@ -640,9 +640,9 @@
           },
           {
             "id": "h3",
-            "x": 0.885,
-            "y": 0.435,
-            "r": 0.105,
+            "x": 0.9,
+            "y": 0.37,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -658,7 +658,7 @@
           "야간 무등화 전동킥보드"
         ],
         "postVariant": {
-          "title": "좌측 무단횡단 · 우측 차량 문열림 · 룸미러 승객 탐색",
+          "title": "좌측 횡단보도 진입 · 우측 차량 문열림 · 룸미러 승객 탐색",
           "env": {
             "weather": "night",
             "road": "alley",
@@ -666,7 +666,7 @@
             "speedKmh": 22
           },
           "situation": "야간 시속 22km/h · 아파트 출입구 인접 편도 1차로 서행 중",
-          "precursor": "좌측 보도 무단횡단 보행자, 우측 정차 승용차 문열림, 상단 룸미러 중문 승객 3곳을 차례로 찾으세요.",
+          "precursor": "좌측 횡단보도 진입 보행자, 우측 정차 승용차 문열림, 상단 룸미러 중문 승객 3곳을 차례로 찾으세요.",
           "hazards": [
             {
               "id": "h1",
@@ -676,7 +676,7 @@
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "jaywalker_left",
-              "label": "좌측 보도 무단횡단 보행자"
+              "label": "좌측 횡단보도 진입 보행자"
             },
             {
               "id": "h2",
@@ -719,7 +719,7 @@
         "id": "bus_q9",
         "no": 9,
         "type": "hotspot",
-        "title": "스쿨존 축구공 · 추적 어린이 · 언더미러 사각 어린이 탐색",
+        "title": "스쿨존 축구공 · 추적 어린이 · 중앙선 침범 대향차 탐색",
         "env": {
           "weather": "day",
           "road": "school",
@@ -730,9 +730,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.63,
-            "y": 0.71,
-            "r": 0.105,
+            "x": 0.69,
+            "y": 0.69,
+            "r": 0.08,
             "zone": "front",
             "riskType": "visible",
             "actor": "rolling_ball",
@@ -740,9 +740,9 @@
           },
           {
             "id": "h2",
-            "x": 0.76,
-            "y": 0.58,
-            "r": 0.105,
+            "x": 0.77,
+            "y": 0.62,
+            "r": 0.1,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "child_chasing",
@@ -750,25 +750,25 @@
           },
           {
             "id": "h3",
-            "x": 0.78,
-            "y": 0.24,
-            "r": 0.105,
-            "zone": "mirror",
-            "riskType": "latent",
-            "actor": "under_mirror_child",
-            "label": "우상단 언더미러 앞 어린이"
+            "x": 0.36,
+            "y": 0.54,
+            "r": 0.1,
+            "zone": "left_blind",
+            "riskType": "visible",
+            "actor": "car_oncoming",
+            "label": "중앙선 침범 마주 오는 흰색 SUV"
           }
         ],
-        "explanation": "스쿨존 정차 전후에는 전방 노면, 보도, 전면 범퍼 아래 언더미러 사각을 함께 확인해야 합니다.",
+        "explanation": "스쿨존 서행 중에는 전방 노면 공과 보도 어린이뿐 아니라 반대 차로 중앙선 침범 차량까지 동시에 확인해야 합니다.",
         "situation": "시속 25km/h · 하교 시간 스쿨존 서행 주행 중",
-        "precursor": "전방 도로 축구공, 우측 보도에서 뛰어오는 어린이, 우상단 언더미러 앞 어린이 3곳을 차례로 찾으세요.",
+        "precursor": "전방 도로 축구공, 우측 보도에서 뛰어오는 어린이, 중앙선 침범 마주 오는 SUV 3곳을 차례로 찾으세요.",
         "pptRef": "화성센터 시가지 상황(5)·(7)·(9) · 스쿨존 지그재그 · 축구공 · 언더미러",
         "factorTags": [
           "스쿨존 굴러오는 축구공(어린이 전조)",
           "대형차 전방 언더미러 사각 어린이"
         ],
         "postVariant": {
-          "title": "정차 통학버스 · 어린이와 반려견 · 언더미러 사각 어린이 탐색",
+          "title": "정차 통학버스 · 어린이와 반려견 · 우측 미러 이륜차 탐색",
           "env": {
             "weather": "day",
             "road": "school",
@@ -776,12 +776,12 @@
             "speedKmh": 20
           },
           "situation": "시속 20km/h · 어린이보호구역 통학버스 정차 및 지그재그 구간",
-          "precursor": "전방 어린이 통학버스, 우측 보도 어린이와 반려견, 우상단 언더미러 앞 어린이 3곳을 차례로 찾으세요.",
+          "precursor": "전방 정차 어린이 통학버스, 우측 보도 어린이와 반려견, 우측 사이드미러 배달 스쿠터 3곳을 차례로 찾으세요.",
           "hazards": [
             {
               "id": "h1",
-              "x": 0.265,
-              "y": 0.405,
+              "x": 0.67,
+              "y": 0.47,
               "r": 0.115,
               "zone": "front",
               "riskType": "visible",
@@ -790,9 +790,9 @@
             },
             {
               "id": "h2",
-              "x": 0.71,
-              "y": 0.61,
-              "r": 0.115,
+              "x": 0.79,
+              "y": 0.59,
+              "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "dog_child_dash",
@@ -800,13 +800,13 @@
             },
             {
               "id": "h3",
-              "x": 0.81,
-              "y": 0.215,
-              "r": 0.105,
+              "x": 0.9,
+              "y": 0.38,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
-              "actor": "under_mirror_child",
-              "label": "우상단 언더미러 앞 어린이"
+              "actor": "mirror_moto_right",
+              "label": "우측 사이드미러 접근 배달 스쿠터"
             }
           ],
           "factorTags": [
@@ -817,7 +817,7 @@
             "type": "image",
             "imageUrl": "./images/bus_q9_post.jpg"
           },
-          "explanation": "스쿨존 통학버스 부근에서는 전방 정차차량, 보도 돌발 이동, 전면 범퍼 아래 언더미러 사각을 동시에 확인해야 합니다.",
+          "explanation": "스쿨존 통학버스 부근에서는 전방 정차차량과 보도 어린이·반려견, 우측 사이드미러 사각 이륜차를 동시에 확인해야 합니다.",
           "timeLimitSec": 30
         },
         "media": {
@@ -936,7 +936,7 @@
               "zone": "front",
               "riskType": "visible",
               "actor": "kickboard_dark",
-              "label": "전방 우측 무등화 전동킥보드"
+              "label": "전방 우측 야간 어두운 복장 전동킥보드"
             }
           ],
           "factorTags": [
@@ -975,9 +975,9 @@
         "cueActor": {
           "kind": "falling_cargo",
           "preX": 0.58,
-          "preY": 0.48,
+          "preY": 0.52,
           "postX": 0.58,
-          "postY": 0.48,
+          "postY": 0.52,
           "label": "선행 화물차 적재함에서 도로로 떨어지는 대형 박스",
           "burstSec": 0.48
         },
@@ -1009,15 +1009,15 @@
             "turnSignal": "none",
             "speedKmh": 80
           },
-          "onsetSec": 3.2,
+          "onsetSec": 2.5,
           "situation": "빗길 시속 80km/h · 고속도로 선행 화물차 추종 주행 중",
           "precursor": "빗길 앞 화물차 적재함 덮개가 펄럭이며 철재 파이프와 박스가 차로 위로 떨어질 조짐이 보입니다.",
           "cueActor": {
             "kind": "falling_cargo",
-            "preX": 0.62,
-            "preY": 0.46,
-            "postX": 0.62,
-            "postY": 0.46,
+            "preX": 0.59,
+            "preY": 0.32,
+            "postX": 0.59,
+            "postY": 0.32,
             "label": "빗길 선행 화물차 낙하물·잔해물 돌발 출현",
             "burstSec": 0.5
           },
@@ -1029,9 +1029,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/truck_q1_post.mp4",
-            "durationSec": 6.7
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
@@ -1043,7 +1043,7 @@
         "id": "truck_q2",
         "no": 2,
         "type": "reaction",
-        "title": "고속도로 우측 합류구간 승용차 사각지대 무리한 진입",
+        "title": "고속도로 우측 합류구간 승용차 무리한 끼어들기",
         "env": {
           "weather": "day",
           "road": "highway",
@@ -1056,10 +1056,10 @@
         "riskType": "latent",
         "cueActor": {
           "kind": "merging_car_right",
-          "preX": 0.55,
-          "preY": 0.55,
-          "postX": 0.55,
-          "postY": 0.55,
+          "preX": 0.6,
+          "preY": 0.54,
+          "postX": 0.6,
+          "postY": 0.54,
           "label": "가속차로 끝단에서 화물차 우측 사각으로 급진입하는 승용차",
           "burstSec": 0.48
         },
@@ -1091,15 +1091,15 @@
             "turnSignal": "none",
             "speedKmh": 80
           },
-          "onsetSec": 2.8,
+          "onsetSec": 2,
           "situation": "황혼 시속 80km/h · 고속도로 본선 우측 합류구간 통과 중",
           "precursor": "황혼 시간대 우측 가속차로의 승용차가 속도를 줄이지 않고 화물차 우측 사각지대 앞으로 파고듭니다.",
           "cueActor": {
             "kind": "merging_car_right",
-            "preX": 0.66,
-            "preY": 0.54,
-            "postX": 0.66,
-            "postY": 0.54,
+            "preX": 0.64,
+            "preY": 0.51,
+            "postX": 0.64,
+            "postY": 0.51,
             "label": "황혼 합류구간 우측 사각 진입 승용차",
             "burstSec": 0.55
           },
@@ -1111,9 +1111,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/truck_q2_post.mp4",
-            "durationSec": 6.3
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
@@ -1132,16 +1132,16 @@
           "turnSignal": "none",
           "speedKmh": 80
         },
-        "durationSec": 7.4,
-        "onsetSec": 2,
+        "durationSec": 8,
+        "onsetSec": 1.5,
         "hazardZone": "front",
         "riskType": "latent",
         "cueActor": {
           "kind": "tunnel_stopped_car",
-          "preX": 0.52,
-          "preY": 0.54,
-          "postX": 0.52,
-          "postY": 0.54,
+          "preX": 0.56,
+          "preY": 0.46,
+          "postX": 0.56,
+          "postY": 0.46,
           "label": "어두운 터널 내부에 비상등 켜고 완전 정지한 정체 꼬리 차량",
           "burstSec": 0.48
         },
@@ -1161,7 +1161,7 @@
           "진입 전 선글라스 해제·비상등·감속"
         ],
         "postVariant": {
-          "title": "야간 고속도로 급정체 후미 비상등 차량 추돌 위험",
+          "title": "야간 고속도로 선행 차량 비상등 급감속 추돌 위험",
           "env": {
             "weather": "night",
             "road": "highway",
@@ -1173,10 +1173,10 @@
           "precursor": "어두운 고속도로 전방에서 비상등을 켠 채 완전히 멈춰 선 정체 후미 차량이 빠르게 가까워집니다.",
           "cueActor": {
             "kind": "tunnel_stopped_car",
-            "preX": 0.61,
-            "preY": 0.47,
-            "postX": 0.61,
-            "postY": 0.47,
+            "preX": 0.62,
+            "preY": 0.54,
+            "postX": 0.62,
+            "postY": 0.54,
             "label": "야간 고속도로 비상등 정체 후미 차량",
             "burstSec": 0.5
           },
@@ -1190,12 +1190,12 @@
             "videoUrl": "./videos/truck_q3_post.mp4",
             "durationSec": 6.8
           },
-          "durationSec": 7.4
+          "durationSec": 6.8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/truck_q3.mp4",
-          "durationSec": 6
+          "durationSec": 8
         }
       },
       {
@@ -1210,15 +1210,15 @@
           "speedKmh": 10
         },
         "durationSec": 8,
-        "onsetSec": 1,
+        "onsetSec": 2.5,
         "hazardZone": "mirror",
         "riskType": "latent",
         "cueActor": {
           "kind": "under_mirror_worker",
-          "preX": 0.65,
-          "preY": 0.42,
-          "postX": 0.65,
-          "postY": 0.42,
+          "preX": 0.75,
+          "preY": 0.55,
+          "postX": 0.75,
+          "postY": 0.55,
           "label": "전방 하단 사각거울(언더미러)에 나타난 범퍼 앞 보행 작업자",
           "burstSec": 0.48
         },
@@ -1245,15 +1245,15 @@
             "turnSignal": "none",
             "speedKmh": 10
           },
-          "onsetSec": 1,
+          "onsetSec": 2,
           "situation": "황혼 시속 10km/h · 상가 하역장 정차 후 출발 직전",
           "precursor": "전방 창문으로는 보이지 않지만 상단 전방 언더미러에 범퍼 바로 앞을 지나가는 보행자가 포착됩니다.",
           "cueActor": {
             "kind": "under_mirror_worker",
-            "preX": 0.76,
-            "preY": 0.41,
-            "postX": 0.76,
-            "postY": 0.41,
+            "preX": 0.75,
+            "preY": 0.57,
+            "postX": 0.75,
+            "postY": 0.57,
             "label": "전방 언더미러 사각지대로 진입하는 보행자",
             "burstSec": 0.48
           },
@@ -1265,9 +1265,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/truck_q4_post.mp4",
-            "durationSec": 5.5
+            "durationSec": 6
           },
-          "durationSec": 7.4
+          "durationSec": 6
         },
         "media": {
           "type": "video",
@@ -1286,16 +1286,16 @@
           "turnSignal": "none",
           "speedKmh": 85
         },
-        "durationSec": 7.4,
-        "onsetSec": 2,
+        "durationSec": 8,
+        "onsetSec": 1,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "shoulder_driver_step",
-          "preX": 0.67,
-          "preY": 0.54,
-          "postX": 0.67,
-          "postY": 0.54,
+          "preX": 0.7,
+          "preY": 0.53,
+          "postX": 0.7,
+          "postY": 0.53,
           "label": "완전 정차된 갓길 고장차 앞에서 차로 쪽으로 걸어 나오는 운전자",
           "burstSec": 0.48
         },
@@ -1327,15 +1327,15 @@
             "turnSignal": "none",
             "speedKmh": 75
           },
-          "onsetSec": 2.6,
+          "onsetSec": 2,
           "situation": "주간 시속 75km/h · 갓길 사고차량 및 안전삼각대 구간 통과 중",
           "precursor": "갓길에 비상등을 켜고 멈춘 사고 차량 뒤로 안전삼각대와 파편 잔해물이 보이고, 차체 앞에서 운전자가 차로 쪽으로 걸어 나옵니다.",
           "cueActor": {
             "kind": "shoulder_driver_step",
-            "preX": 0.6,
-            "preY": 0.53,
-            "postX": 0.6,
-            "postY": 0.53,
+            "preX": 0.8,
+            "preY": 0.59,
+            "postX": 0.8,
+            "postY": 0.59,
             "label": "갓길 사고차량 앞 사각에서 차로로 나오는 운전자",
             "burstSec": 0.52
           },
@@ -1359,14 +1359,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/truck_q5_post.mp4",
-            "durationSec": 4.8
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/truck_q5.mp4",
-          "durationSec": 5.5
+          "durationSec": 8
         }
       },
       {
@@ -1384,9 +1384,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.42,
-            "y": 0.54,
-            "r": 0.105,
+            "x": 0.38,
+            "y": 0.53,
+            "r": 0.11,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "cutin_sedan",
@@ -1394,9 +1394,9 @@
           },
           {
             "id": "h2",
-            "x": 0.11,
-            "y": 0.46,
-            "r": 0.105,
+            "x": 0.07,
+            "y": 0.4,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "visible",
             "actor": "mirror_truck_left",
@@ -1425,8 +1425,8 @@
             {
               "id": "h1",
               "label": "좌측 차로에서 급히 끼어드는 승용차",
-              "x": 0.37,
-              "y": 0.52,
+              "x": 0.33,
+              "y": 0.5,
               "r": 0.105,
               "zone": "left_blind",
               "riskType": "latent",
@@ -1435,8 +1435,8 @@
             {
               "id": "h2",
               "label": "우측 갓길 비상등 정차 고장차량 (비.트.밖.스.)",
-              "x": 0.68,
-              "y": 0.52,
+              "x": 0.65,
+              "y": 0.47,
               "r": 0.11,
               "zone": "right_blind",
               "riskType": "visible",
@@ -1452,7 +1452,7 @@
             "imageUrl": "./images/truck_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "빗길 고속도로 분기점에서는 제동거리가 1.5배 이상 길어지므로, 좌측 차로에서 분기점으로 급끼어드는 승용차와 우측 갓길 비상등 정차 고장차량(비·트·밖·스)을 멀리서 미리 포착해 선제 감속해야 합니다."
+          "explanation": "IC 분기점 앞 500m는 급끼어들기와 램프 정체가 동시에 발생합니다. 좌측 차로에 대형트럭이 나란히 있으면 급핸들 회피도 불가능하므로 사전 감속만이 유일한 해법입니다."
         },
         "media": {
           "type": "image",
@@ -1474,9 +1474,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.78,
-            "y": 0.31,
-            "r": 0.105,
+            "x": 0.73,
+            "y": 0.37,
+            "r": 0.1,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "under_mirror_child",
@@ -1484,9 +1484,9 @@
           },
           {
             "id": "h2",
-            "x": 0.705,
-            "y": 0.63,
-            "r": 0.105,
+            "x": 0.86,
+            "y": 0.58,
+            "r": 0.1,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "child_chasing",
@@ -1515,9 +1515,9 @@
             {
               "id": "h1",
               "label": "전방 언더미러 하단 사각지대 어린이",
-              "x": 0.73,
-              "y": 0.43,
-              "r": 0.11,
+              "x": 0.875,
+              "y": 0.315,
+              "r": 0.095,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "under_mirror_child"
@@ -1525,8 +1525,8 @@
             {
               "id": "h2",
               "label": "우측 보도에서 강아지 따라 나오는 어린이",
-              "x": 0.78,
-              "y": 0.65,
+              "x": 0.74,
+              "y": 0.41,
               "r": 0.105,
               "zone": "right_blind",
               "riskType": "latent",
@@ -1542,7 +1542,7 @@
             "imageUrl": "./images/truck_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "황혼 시간대 어린이보호구역 지그재그 횡단보도 우회전 시 체구가 작은 어린이는 대형화물차 전방 하단 사각지대에 완전히 가려집니다. 전방 언더미러 확인과 함께 우측 보도에서 강아지를 따라 뛰어나오는 어린이를 대비해 완전 일시정지해야 합니다."
+          "explanation": "어린이는 체구가 작아 대형화물차 운전석에서 전혀 보이지 않으며, 활동적이고 충동적으로 도로에 뛰어듭니다. 횡단보도 앞 완전 일시정지와 언더미러 확인이 필수입니다."
         },
         "media": {
           "type": "image",
@@ -1564,9 +1564,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.72,
-            "y": 0.49,
-            "r": 0.11,
+            "x": 0.75,
+            "y": 0.56,
+            "r": 0.115,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "road_cones",
@@ -1574,8 +1574,8 @@
           },
           {
             "id": "h2",
-            "x": 0.51,
-            "y": 0.465,
+            "x": 0.41,
+            "y": 0.49,
             "r": 0.095,
             "zone": "left_blind",
             "riskType": "visible",
@@ -1584,9 +1584,9 @@
           },
           {
             "id": "h3",
-            "x": 0.142,
-            "y": 0.422,
-            "r": 0.105,
+            "x": 0.085,
+            "y": 0.47,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_truck_left",
@@ -1674,9 +1674,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.8,
-            "y": 0.56,
-            "r": 0.105,
+            "x": 0.82,
+            "y": 0.54,
+            "r": 0.11,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "handcart_vendor",
@@ -1684,9 +1684,9 @@
           },
           {
             "id": "h2",
-            "x": 0.61,
-            "y": 0.44,
-            "r": 0.105,
+            "x": 0.65,
+            "y": 0.35,
+            "r": 0.095,
             "zone": "front",
             "riskType": "visible",
             "actor": "reversing_car",
@@ -1694,9 +1694,9 @@
           },
           {
             "id": "h3",
-            "x": 0.34,
-            "y": 0.52,
-            "r": 0.105,
+            "x": 0.37,
+            "y": 0.35,
+            "r": 0.1,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "door_opening_car",
@@ -1724,9 +1724,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.81,
-              "y": 0.72,
-              "r": 0.105,
+              "x": 0.78,
+              "y": 0.52,
+              "r": 0.1,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "handcart_vendor",
@@ -1734,8 +1734,8 @@
             },
             {
               "id": "h2",
-              "x": 0.42,
-              "y": 0.67,
+              "x": 0.35,
+              "y": 0.47,
               "r": 0.105,
               "zone": "left_blind",
               "riskType": "visible",
@@ -1744,9 +1744,9 @@
             },
             {
               "id": "h3",
-              "x": 0.85,
-              "y": 0.23,
-              "r": 0.11,
+              "x": 0.9,
+              "y": 0.19,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "under_mirror_worker",
@@ -1832,7 +1832,7 @@
           "후방 모니터·룸미러 고속 접근 차량"
         ],
         "postVariant": {
-          "title": "갓길 고장차 · 운전자 하차 · 좌측 미러 추월차 · 공사 라바콘 탐색",
+          "title": "갓길 고장차 · 운전자 하차 · 좌측 미러 추월차 · 갓길 사고 통제 라바콘 탐색",
           "env": {
             "weather": "night_rain",
             "road": "urban",
@@ -1840,13 +1840,13 @@
             "speedKmh": 55
           },
           "situation": "야간 빗길 시속 55km/h · 외곽 간선도로 주행 중",
-          "precursor": "우측 갓길 고장차, 차로 경계 고장차 운전자, 좌측 미러 고속 추월차, 전방 공사 라바콘 4곳을 모두 찾으세요.",
+          "precursor": "우측 갓길 고장차, 차로 경계 고장차 운전자, 좌측 미러 고속 추월차, 갓길 사고 현장 통제 라바콘 4곳을 모두 찾으세요.",
           "hazards": [
             {
               "id": "h1",
-              "x": 0.83,
-              "y": 0.57,
-              "r": 0.095,
+              "x": 0.79,
+              "y": 0.55,
+              "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "shoulder_car",
@@ -1854,9 +1854,9 @@
             },
             {
               "id": "h2",
-              "x": 0.71,
-              "y": 0.47,
-              "r": 0.082,
+              "x": 0.7,
+              "y": 0.48,
+              "r": 0.085,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "shoulder_driver_step",
@@ -1874,13 +1874,13 @@
             },
             {
               "id": "h4",
-              "x": 0.56,
-              "y": 0.49,
-              "r": 0.088,
+              "x": 0.62,
+              "y": 0.48,
+              "r": 0.09,
               "zone": "front",
               "riskType": "visible",
               "actor": "road_cones",
-              "label": "전방 차로 도로공사 라바콘"
+              "label": "갓길 사고 현장 통제 라바콘"
             }
           ],
           "factorTags": [
@@ -1891,7 +1891,7 @@
             "type": "image",
             "imageUrl": "./images/truck_q10_post.jpg"
           },
-          "explanation": "고속도로 갓길 사고·공사 동시 구간에서는 우측 고장차·운전자와 전방 공사물, 좌측 미러 추월차를 동시에 살펴야 합니다.",
+          "explanation": "고속도로 갓길 사고 구간에서는 우측 고장차·운전자와 사고 현장 통제 라바콘, 좌측 미러 추월차를 동시에 살펴야 합니다.",
           "timeLimitSec": 35
         },
         "media": {
@@ -1912,16 +1912,16 @@
           "turnSignal": "right",
           "speedKmh": 45
         },
-        "durationSec": 7.4,
-        "onsetSec": 3.5,
+        "durationSec": 8,
+        "onsetSec": 2.8,
         "hazardZone": "mirror",
         "riskType": "latent",
         "cueActor": {
           "kind": "mirror_moto_right",
-          "preX": 0.92,
-          "preY": 0.61,
-          "postX": 0.92,
-          "postY": 0.61,
+          "preX": 0.8,
+          "preY": 0.4,
+          "postX": 0.8,
+          "postY": 0.4,
           "label": "우측 사이드미러로 빠르게 진입하는 오토바이",
           "burstSec": 0.48
         },
@@ -1953,14 +1953,14 @@
             "turnSignal": "right",
             "speedKmh": 35
           },
-          "onsetSec": 1,
+          "onsetSec": 3,
           "situation": "야간 시속 35km/h · 승객 손짓 보고 우측 차로 변경 시도 중",
           "precursor": "야간 버스정류장 부근 승객에게 다가가려 우측 깜빡이를 켠 순간, 우측 사이드미러 사각에서 전동킥보드가 빠르게 올라옵니다.",
           "cueActor": {
             "kind": "mirror_kickboard_right",
-            "preX": 0.92,
+            "preX": 0.68,
             "preY": 0.44,
-            "postX": 0.92,
+            "postX": 0.68,
             "postY": 0.44,
             "label": "우측 사이드미러 사각으로 올라오는 전동킥보드",
             "burstSec": 0.48
@@ -1973,37 +1973,37 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/taxi_q1_post.mp4",
-            "durationSec": 5
+            "durationSec": 8
           },
-          "durationSec": 5
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/taxi_q1.mp4",
-          "durationSec": 6.3
+          "durationSec": 8
         }
       },
       {
         "id": "taxi_q2",
         "no": 2,
         "type": "reaction",
-        "title": "교차로 딜레마존 맞은편 중앙선 침범 돌발 좌회전",
+        "title": "교차로 맞은편 중앙선 침범 돌발 좌회전",
         "env": {
           "weather": "day",
           "road": "intersection",
           "turnSignal": "none",
           "speedKmh": 50
         },
-        "durationSec": 7.4,
-        "onsetSec": 0.5,
+        "durationSec": 4.042,
+        "onsetSec": 1.4,
         "hazardZone": "left_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "oncoming_left_turn",
-          "preX": 0.65,
-          "preY": 0.48,
-          "postX": 0.65,
-          "postY": 0.48,
+          "preX": 0.43,
+          "preY": 0.47,
+          "postX": 0.43,
+          "postY": 0.47,
           "label": "황색신호 변환 순간 맞은편에서 급좌회전하는 차량",
           "burstSec": 0.48
         },
@@ -2028,22 +2028,22 @@
           "황색신호 정지 준비 & 비보호 좌회전 원칙"
         ],
         "postVariant": {
-          "title": "회전교차로 진입 중 양보선 무시 급진입 차량 돌발 출현",
+          "title": "회전교차로 통과 중 양보선 무시 급진입 차량 돌발 출현",
           "env": {
             "weather": "day",
             "road": "intersection",
             "turnSignal": "left",
             "speedKmh": 25
           },
-          "onsetSec": 1.3,
+          "onsetSec": 1.55,
           "situation": "시속 25km/h · 회전교차로 회전 주행 중 (회전 차량 통행 우선)",
           "precursor": "우측 진입로 역삼각형 양보 표시 앞에 있던 차량이 회전 차량(내 차)에게 양보하지 않고 그대로 밀고 들어옵니다.",
           "cueActor": {
             "kind": "roundabout_cutin",
             "preX": 0.72,
-            "preY": 0.47,
+            "preY": 0.45,
             "postX": 0.72,
-            "postY": 0.47,
+            "postY": 0.45,
             "label": "회전교차로 양보 표시 무시하고 급진입하는 차량",
             "burstSec": 0.5
           },
@@ -2057,12 +2057,12 @@
             "videoUrl": "./videos/taxi_q2_post.mp4",
             "durationSec": 4.8
           },
-          "durationSec": 7.4
+          "durationSec": 4.8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/taxi_q2.mp4",
-          "durationSec": 4.5
+          "durationSec": 4.042
         }
       },
       {
@@ -2076,7 +2076,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 7.4,
+        "durationSec": 5.5,
         "onsetSec": 2.3,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -2117,15 +2117,15 @@
             "turnSignal": "none",
             "speedKmh": 25
           },
-          "onsetSec": 3.4,
+          "onsetSec": 1.9,
           "situation": "야간 빗길 시속 25km/h · 상가 이면도로 정차 차량 옆 통과 중",
           "precursor": "빗길 야간 우측 정차 택시의 비상등·실내등이 켜진 상태에서 운전석 뒷자리 승객이 우산을 들고 차로 쪽 뒷문을 엽니다.",
           "cueActor": {
             "kind": "door_opening_car",
-            "preX": 0.62,
-            "preY": 0.5,
-            "postX": 0.62,
-            "postY": 0.5,
+            "preX": 0.66,
+            "preY": 0.44,
+            "postX": 0.66,
+            "postY": 0.44,
             "label": "빗길 정차 차량 갑작스런 도어 개방",
             "burstSec": 0.45
           },
@@ -2137,9 +2137,9 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/taxi_q3_post.mp4",
-            "durationSec": 5.5
+            "durationSec": 5.85
           },
-          "durationSec": 7.4
+          "durationSec": 5.85
         },
         "media": {
           "type": "video",
@@ -2158,16 +2158,16 @@
           "turnSignal": "none",
           "speedKmh": 50
         },
-        "durationSec": 7.4,
-        "onsetSec": 2.7,
+        "durationSec": 6.5,
+        "onsetSec": 1.75,
         "hazardZone": "left_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "jaywalker_left",
-          "preX": 0.32,
-          "preY": 0.51,
-          "postX": 0.32,
-          "postY": 0.51,
+          "preX": 0.35,
+          "preY": 0.41,
+          "postX": 0.35,
+          "postY": 0.41,
           "label": "야간 빗길 대향 전조등 불빛 사이로 뛰어드는 검은 옷 보행자",
           "burstSec": 0.48
         },
@@ -2194,15 +2194,15 @@
             "turnSignal": "none",
             "speedKmh": 50
           },
-          "onsetSec": 1.2,
+          "onsetSec": 1.45,
           "situation": "황혼 시속 50km/h · 간선도로 1차로 직진 주행 중",
           "precursor": "해 질 녘 어두운 시야 속 전방 횡단보도 좌측 보도에서 보행자가 갑자기 횡단보도로 뛰어듭니다.",
           "cueActor": {
             "kind": "jaywalker_left",
             "preX": 0.31,
-            "preY": 0.52,
+            "preY": 0.43,
             "postX": 0.31,
-            "postY": 0.52,
+            "postY": 0.43,
             "label": "황혼 시간대 좌측 중앙선 무단횡단 보행자",
             "burstSec": 0.48
           },
@@ -2214,14 +2214,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/taxi_q4_post.mp4",
-            "durationSec": 4.6
+            "durationSec": 4
           },
-          "durationSec": 7.4
+          "durationSec": 4
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/taxi_q4.mp4",
-          "durationSec": 5.8
+          "durationSec": 6.5
         }
       },
       {
@@ -2235,16 +2235,16 @@
           "turnSignal": "right",
           "speedKmh": 15
         },
-        "durationSec": 7.4,
-        "onsetSec": 1.9,
+        "durationSec": 8,
+        "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "kickboard_right_cross",
-          "preX": 0.77,
-          "preY": 0.51,
-          "postX": 0.77,
-          "postY": 0.51,
+          "preX": 0.67,
+          "preY": 0.46,
+          "postX": 0.67,
+          "postY": 0.46,
           "label": "우측 A필러 사각에서 인도를 타고 빠르게 진입하는 전동킥보드",
           "burstSec": 0.48
         },
@@ -2276,15 +2276,15 @@
             "turnSignal": "right",
             "speedKmh": 20
           },
-          "onsetSec": 3.3,
+          "onsetSec": 2.5,
           "situation": "시속 20km/h · 아파트 단지 인접 스쿨존 지그재그 구간 우회전 중",
           "precursor": "우측 보도에서 대기하던 빨간 조끼 어린이가 횡단보도로 갑자기 뛰어듭니다.",
           "cueActor": {
             "kind": "dog_child_dash",
-            "preX": 0.64,
-            "preY": 0.51,
-            "postX": 0.64,
-            "postY": 0.51,
+            "preX": 0.89,
+            "preY": 0.45,
+            "postX": 0.89,
+            "postY": 0.45,
             "label": "아파트 출입구 A필러 사각에서 나오는 강아지와 어린이",
             "burstSec": 0.48
           },
@@ -2296,14 +2296,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/taxi_q5_post.mp4",
-            "durationSec": 6.2
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/taxi_q5.mp4",
-          "durationSec": 5.2
+          "durationSec": 8
         }
       },
       {
@@ -2321,9 +2321,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.44,
-            "y": 0.45,
-            "r": 0.105,
+            "x": 0.535,
+            "y": 0.4,
+            "r": 0.095,
             "zone": "front",
             "riskType": "latent",
             "actor": "bus_front_ped",
@@ -2331,9 +2331,9 @@
           },
           {
             "id": "h2",
-            "x": 0.91,
-            "y": 0.61,
-            "r": 0.11,
+            "x": 0.95,
+            "y": 0.57,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -2362,9 +2362,9 @@
             {
               "id": "h1",
               "label": "정차 버스 앞 사각지대 무단횡단 보행자",
-              "x": 0.61,
-              "y": 0.5,
-              "r": 0.105,
+              "x": 0.55,
+              "y": 0.48,
+              "r": 0.09,
               "zone": "front",
               "riskType": "latent",
               "actor": "bus_front_ped"
@@ -2372,9 +2372,9 @@
             {
               "id": "h2",
               "label": "룸미러에 바짝 붙어오는 후속 차량 (급제동 추돌 위험)",
-              "x": 0.75,
-              "y": 0.23,
-              "r": 0.11,
+              "x": 0.56,
+              "y": 0.25,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "mirror_car_rear"
@@ -2389,7 +2389,7 @@
             "imageUrl": "./images/taxi_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "빗길에 정차한 버스 옆을 지날 때는 버스 앞 사각지대에서 튀어나오는 무단횡단 보행자 때문에 급제동할 수 있습니다. 룸미러로 바짝 뒤따르는 후속 차량의 거리를 미리 확인해 연쇄 추돌을 예방해야 합니다."
+          "explanation": "정차 버스의 우측/비상등은 승하차 중, 좌측 깜빡이와 좌측으로 꺾인 바퀴는 진출 대기 신호입니다. 정류장 앞쪽 사각지대 무단횡단 보행자와 우측 이륜차를 동시에 경계하세요."
         },
         "media": {
           "type": "image",
@@ -2411,8 +2411,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.68,
-            "y": 0.56,
+            "x": 0.7,
+            "y": 0.43,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -2421,8 +2421,8 @@
           },
           {
             "id": "h2",
-            "x": 0.37,
-            "y": 0.55,
+            "x": 0.34,
+            "y": 0.45,
             "r": 0.105,
             "zone": "left_blind",
             "riskType": "latent",
@@ -2452,8 +2452,8 @@
             {
               "id": "h1",
               "label": "전방 좌측 후진등 켜고 나오는 출차 차량",
-              "x": 0.34,
-              "y": 0.54,
+              "x": 0.33,
+              "y": 0.44,
               "r": 0.105,
               "zone": "front",
               "riskType": "visible",
@@ -2462,9 +2462,9 @@
             {
               "id": "h2",
               "label": "우측 상가 앞 차도로 발 딛는 심야 보행자",
-              "x": 0.7,
-              "y": 0.51,
-              "r": 0.105,
+              "x": 0.72,
+              "y": 0.42,
+              "r": 0.1,
               "zone": "right_blind",
               "riskType": "latent",
               "actor": "drunk_ped"
@@ -2479,7 +2479,7 @@
             "imageUrl": "./images/taxi_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "심야 빗길 유흥가 골목에서는 노면 반사와 빗물 때문에 보행자와 차량 움직임 식별이 어렵습니다. 전방 좌측에서 후진등을 켜고 출차하는 차량과 우측 상가 앞에서 차도로 발을 딛는 심야 보행자를 동시에 경계하며 서행해야 합니다."
+          "explanation": "심야 유흥가에서는 뒤차의 재촉에 흔들리지 말고 노면 위 스텔스 취객(누워 있거나 쪼그려 앉은 보행자)과 정차 차량 문 열림을 최우선 경계해야 합니다."
         },
         "media": {
           "type": "image",
@@ -2551,9 +2551,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.28,
-              "y": 0.51,
-              "r": 0.12,
+              "x": 0.33,
+              "y": 0.48,
+              "r": 0.095,
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "mirror_truck_left",
@@ -2561,9 +2561,9 @@
             },
             {
               "id": "h2",
-              "x": 0.585,
+              "x": 0.53,
               "y": 0.47,
-              "r": 0.105,
+              "r": 0.09,
               "zone": "front",
               "riskType": "visible",
               "actor": "luggage_ped",
@@ -2572,8 +2572,8 @@
             {
               "id": "h3",
               "x": 0.74,
-              "y": 0.51,
-              "r": 0.11,
+              "y": 0.49,
+              "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "open_door_taxi",
@@ -2611,8 +2611,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.47,
-            "y": 0.41,
+            "x": 0.518,
+            "y": 0.49,
             "r": 0.105,
             "zone": "front",
             "riskType": "visible",
@@ -2621,8 +2621,8 @@
           },
           {
             "id": "h2",
-            "x": 0.87,
-            "y": 0.59,
+            "x": 0.875,
+            "y": 0.495,
             "r": 0.105,
             "zone": "mirror",
             "riskType": "latent",
@@ -2631,9 +2631,9 @@
           },
           {
             "id": "h3",
-            "x": 0.92,
-            "y": 0.41,
-            "r": 0.11,
+            "x": 0.735,
+            "y": 0.46,
+            "r": 0.095,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "ped_curb",
@@ -2649,7 +2649,7 @@
           "우측 미러 사각 통과 이륜차"
         ],
         "postVariant": {
-          "title": "비보호 좌회전 차 · 우측 횡단보도 보행자 · 룸미러 후방 접근차 탐색",
+          "title": "교차로 좌측 진입 차 · 우측 횡단보도 보행자 · 룸미러 후방 접근차 탐색",
           "env": {
             "weather": "night",
             "road": "intersection",
@@ -2657,7 +2657,7 @@
             "speedKmh": 38
           },
           "situation": "야간 시속 38km/h · 신호등 교차로(정지·비보호 표지) 접근 중",
-          "precursor": "좌측 비보호 좌회전 승용차, 우측 횡단보도 진입 보행자, 룸미러 후방 상향등 차량 3곳을 차례로 찾으세요.",
+          "precursor": "교차로 좌측 측면 진입 승용차, 우측 횡단보도 진입 보행자, 룸미러 후방 상향등 차량 3곳을 차례로 찾으세요.",
           "hazards": [
             {
               "id": "h1",
@@ -2667,7 +2667,7 @@
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "oncoming_left_turn",
-              "label": "좌측 비보호 좌회전 진입 승용차"
+              "label": "교차로 좌측 측면 진입 승용차"
             },
             {
               "id": "h2",
@@ -2721,9 +2721,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.46,
+            "x": 0.555,
             "y": 0.22,
-            "r": 0.105,
+            "r": 0.095,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "cutin_sedan",
@@ -2731,9 +2731,9 @@
           },
           {
             "id": "h2",
-            "x": 0.48,
-            "y": 0.52,
-            "r": 0.105,
+            "x": 0.525,
+            "y": 0.46,
+            "r": 0.095,
             "zone": "front",
             "riskType": "visible",
             "actor": "pothole_puddle",
@@ -2741,8 +2741,8 @@
           },
           {
             "id": "h3",
-            "x": 0.66,
-            "y": 0.43,
+            "x": 0.71,
+            "y": 0.39,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -2751,9 +2751,9 @@
           },
           {
             "id": "h4",
-            "x": 0.92,
-            "y": 0.48,
-            "r": 0.115,
+            "x": 0.96,
+            "y": 0.55,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -2781,8 +2781,8 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.28,
-              "y": 0.47,
+              "x": 0.355,
+              "y": 0.405,
               "r": 0.105,
               "zone": "left_blind",
               "riskType": "visible",
@@ -2791,9 +2791,9 @@
             },
             {
               "id": "h2",
-              "x": 0.47,
-              "y": 0.44,
-              "r": 0.095,
+              "x": 0.535,
+              "y": 0.435,
+              "r": 0.1,
               "zone": "front",
               "riskType": "visible",
               "actor": "road_cones",
@@ -2801,9 +2801,9 @@
             },
             {
               "id": "h3",
-              "x": 0.63,
-              "y": 0.47,
-              "r": 0.095,
+              "x": 0.68,
+              "y": 0.43,
+              "r": 0.105,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "open_door_taxi",
@@ -2811,9 +2811,9 @@
             },
             {
               "id": "h4",
-              "x": 0.79,
-              "y": 0.49,
-              "r": 0.095,
+              "x": 0.635,
+              "y": 0.4,
+              "r": 0.1,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "drunk_ped",
@@ -2849,16 +2849,16 @@
           "turnSignal": "right",
           "speedKmh": 20
         },
-        "durationSec": 7.4,
-        "onsetSec": 1.2,
+        "durationSec": 8,
+        "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "ped_phone",
-          "preX": 0.82,
-          "preY": 0.43,
-          "postX": 0.82,
-          "postY": 0.43,
+          "preX": 0.67,
+          "preY": 0.4,
+          "postX": 0.67,
+          "postY": 0.4,
           "label": "우회전 횡단보도 우측에서 뛰어 들어오는 보행자",
           "burstSec": 0.48
         },
@@ -2890,15 +2890,15 @@
             "turnSignal": "left",
             "speedKmh": 25
           },
-          "onsetSec": 0.8,
+          "onsetSec": 1.5,
           "situation": "시속 25km/h · 회전교차로 진입 후 회전 주행 중",
           "precursor": "우측 진입로 바닥의 역삼각형(▽ 양보) 표시에도 불구하고 진입 차량이 멈추지 않고 회전 차로로 끼어듭니다.",
           "cueActor": {
             "kind": "roundabout_cutin",
-            "preX": 0.62,
-            "preY": 0.4,
-            "postX": 0.62,
-            "postY": 0.4,
+            "preX": 0.67,
+            "preY": 0.48,
+            "postX": 0.67,
+            "postY": 0.48,
             "label": "회전교차로 양보(▽) 무시하고 급진입하는 차량",
             "burstSec": 0.5
           },
@@ -2910,14 +2910,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/gen_q1_post.mp4",
-            "durationSec": 4.3
+            "durationSec": 8
           },
-          "durationSec": 7.4
+          "durationSec": 8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q1.mp4",
-          "durationSec": 5
+          "durationSec": 8
         }
       },
       {
@@ -2931,17 +2931,17 @@
           "turnSignal": "none",
           "speedKmh": 25
         },
-        "durationSec": 7.4,
+        "durationSec": 4.83,
         "onsetSec": 1.5,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "child_from_van",
-          "preX": 0.55,
-          "preY": 0.5,
-          "postX": 0.55,
-          "postY": 0.5,
-          "label": "정차 어린이 통학버스 앞에서 차도로 뛰어나오는 어린이",
+          "preX": 0.81,
+          "preY": 0.36,
+          "postX": 0.81,
+          "postY": 0.36,
+          "label": "주차 승용차 사이 사각지대에서 차도로 뛰어나오는 어린이",
           "burstSec": 0.48
         },
         "ambient": [
@@ -2958,29 +2958,29 @@
         ],
         "explanation": "도로교통법 제51조: 적색 점멸등이 켜진 어린이통학버스 옆을 지날 때는 반드시 일시정지 후 안전을 확인하고 서행해야 합니다(앞지르기 금지). 어린이는 체구가 작고 충동적으로 뛰어듭니다.",
         "situation": "시속 25km/h · 주거지 양측 주차 이면도로 통과 중",
-        "precursor": "우측에 정차된 노란 승합차(비상등 점멸)로 인해 시야가 가려져 있으며, 차체 앞쪽 바닥 그림자와 함께 어린이가 상체를 숙여 뛰어나옵니다.",
+        "precursor": "우측에 주차된 승용차들로 시야가 가려진 상태에서 차량 사이 사각지대로부터 어린이가 갑자기 차도로 뛰어나옵니다.",
         "pptRef": "화성센터 시가지 상황(5)·(7) · 어린이통학버스 제51조 & 어린이 행동특성",
         "factorTags": [
           "어린이통학버스 적색점멸등 앞 어린이 돌출",
           "도로교통법 제51조 일시정지·앞지르기 금지"
         ],
         "postVariant": {
-          "title": "스쿨존 지그재그 무신호 횡단보도 강아지·어린이 동반 돌출",
+          "title": "스쿨존 무신호 횡단보도 강아지·어린이 동반 돌출",
           "env": {
             "weather": "dusk",
             "road": "school",
             "turnSignal": "none",
             "speedKmh": 25
           },
-          "onsetSec": 2.6,
+          "onsetSec": 1.5,
           "situation": "황혼 시속 25km/h · 어린이보호구역 지그재그 무신호 횡단보도 접근",
           "precursor": "적색 포장·황색 지그재그 노면 앞 우측 보도에서 강아지가 먼저 튀어나오고 뒤이어 어린이가 횡단보도로 뛰어듭니다.",
           "cueActor": {
             "kind": "dog_child_dash",
-            "preX": 0.72,
-            "preY": 0.55,
-            "postX": 0.72,
-            "postY": 0.55,
+            "preX": 0.85,
+            "preY": 0.63,
+            "postX": 0.85,
+            "postY": 0.63,
             "label": "강아지를 따라 무신호 횡단보도로 뛰어나오는 어린이",
             "burstSec": 0.48
           },
@@ -3004,14 +3004,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/gen_q2_post.mp4",
-            "durationSec": 6
+            "durationSec": 3.8
           },
-          "durationSec": 7.4
+          "durationSec": 3.8
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q2.mp4",
-          "durationSec": 5
+          "durationSec": 4.83
         }
       },
       {
@@ -3025,16 +3025,16 @@
           "turnSignal": "none",
           "speedKmh": 95
         },
-        "durationSec": 7.5,
-        "onsetSec": 2.5,
+        "durationSec": 8,
+        "onsetSec": 1.5,
         "hazardZone": "front",
         "riskType": "latent",
         "cueActor": {
           "kind": "tunnel_stopped_car",
-          "preX": 0.62,
-          "preY": 0.4,
-          "postX": 0.62,
-          "postY": 0.4,
+          "preX": 0.52,
+          "preY": 0.33,
+          "postX": 0.52,
+          "postY": 0.33,
           "label": "앞차가 빠진 직후 드러난 차로 통제 사인카·라바콘",
           "burstSec": 0.48
         },
@@ -3061,15 +3061,15 @@
             "turnSignal": "none",
             "speedKmh": 80
           },
-          "onsetSec": 2.4,
+          "onsetSec": 1.88,
           "situation": "주간 시속 80km/h · 갓길 사고차량 및 안전삼각대 구간 접근 중",
           "precursor": "선행 승용차가 급히 좌측으로 피하자 정면 차로에 비상등을 켠 채 멈춰 선 고장 사고차량과 경고 중인 운전자가 나타납니다.",
           "cueActor": {
             "kind": "shoulder_driver_step",
-            "preX": 0.6,
-            "preY": 0.54,
-            "postX": 0.6,
-            "postY": 0.54,
+            "preX": 0.54,
+            "preY": 0.43,
+            "postX": 0.54,
+            "postY": 0.43,
             "label": "갓길 사고차 주변에서 갑자기 나오는 사람",
             "burstSec": 0.52
           },
@@ -3100,7 +3100,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q3.mp4",
-          "durationSec": 6.5
+          "durationSec": 8
         }
       },
       {
@@ -3116,16 +3116,16 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 7.4,
-        "onsetSec": 2.3,
+        "durationSec": 8,
+        "onsetSec": 1,
         "hazardZone": "front",
         "riskType": "visible",
         "cueActor": {
           "kind": "taxi_brake_ahead",
-          "preX": 0.51,
-          "preY": 0.49,
-          "postX": 0.51,
-          "postY": 0.49,
+          "preX": 0.52,
+          "preY": 0.4,
+          "postX": 0.52,
+          "postY": 0.4,
           "label": "우측 보도 손님을 보고 차로 한가운데서 급제동하는 앞 택시",
           "burstSec": 0.46
         },
@@ -3148,7 +3148,7 @@
           "보행자 행동 먼저 읽고 예비 제동"
         ],
         "postVariant": {
-          "title": "빗길 시가지 교차로 모퉁이 선행 차량 급정거",
+          "title": "빗길 시가지 교차로 선행 차량 급정거",
           "env": {
             "weather": "rain",
             "road": "urban",
@@ -3177,12 +3177,12 @@
             "videoUrl": "./videos/gen_q4_post.mp4",
             "durationSec": 6
           },
-          "durationSec": 7.4
+          "durationSec": 6
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q4.mp4",
-          "durationSec": 5.5
+          "durationSec": 8
         }
       },
       {
@@ -3196,16 +3196,16 @@
           "turnSignal": "none",
           "speedKmh": 45
         },
-        "durationSec": 7.4,
+        "durationSec": 6.5,
         "onsetSec": 1,
         "hazardZone": "front",
         "riskType": "latent",
         "cueActor": {
           "kind": "jaywalker_left",
-          "preX": 0.58,
-          "preY": 0.45,
-          "postX": 0.58,
-          "postY": 0.45,
+          "preX": 0.85,
+          "preY": 0.44,
+          "postX": 0.85,
+          "postY": 0.44,
           "label": "신호 없는 야간 빗길 횡단보도에 진입한 보행자",
           "burstSec": 0.48
         },
@@ -3218,7 +3218,7 @@
         ],
         "explanation": "빗길에는 운전자의 전방 시야와 제동거리가 불리해지므로 횡단보도 부근 보행자 진입 시 즉시 감속해야 합니다.",
         "situation": "야간 빗길 시속 45km/h · 신호 없는 도심 횡단보도 접근 중",
-        "precursor": "빗길 교차로 전방 우측 인도에서 노란 우산을 쓴 보행자가 횡단보도로 뛰어드는 순간을 포착하세요.",
+        "precursor": "야간 빗길 교차로 전방 우측 인도에서 어두운 우산을 쓴 보행자가 횡단보도로 진입하는 순간을 포착하세요.",
         "pptRef": "화성센터 시가지 상황(8) · 야간 빗길 횡단보도 & 딜레마존",
         "factorTags": [
           "야간 빗길 횡단보도 어두운 보행자",
@@ -3232,15 +3232,15 @@
             "turnSignal": "none",
             "speedKmh": 45
           },
-          "onsetSec": 2.3,
+          "onsetSec": 1,
           "situation": "야간 시속 45km/h · 교차로 녹색신호 끝자락(딜레마존) 접근 중",
           "precursor": "신호가 황색으로 바뀌려는 딜레마존 순간, 맞은편에서 비보호 좌회전 차량이 급하게 차로로 꺾어 들어옵니다.",
           "cueActor": {
             "kind": "oncoming_left_turn",
-            "preX": 0.72,
-            "preY": 0.5,
-            "postX": 0.72,
-            "postY": 0.5,
+            "preX": 0.34,
+            "preY": 0.42,
+            "postX": 0.34,
+            "postY": 0.42,
             "label": "딜레마존 맞은편 급좌회전 차량",
             "burstSec": 0.5
           },
@@ -3252,14 +3252,14 @@
           "media": {
             "type": "video",
             "videoUrl": "./videos/gen_q5_post.mp4",
-            "durationSec": 4.7
+            "durationSec": 5.5
           },
-          "durationSec": 7.4
+          "durationSec": 5.5
         },
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_q5.mp4",
-          "durationSec": 5.5
+          "durationSec": 6.5
         }
       },
       {
@@ -3277,8 +3277,8 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.77,
-            "y": 0.41,
+            "x": 0.645,
+            "y": 0.36,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -3288,8 +3288,8 @@
           {
             "id": "h2",
             "x": 0.935,
-            "y": 0.59,
-            "r": 0.11,
+            "y": 0.665,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_kickboard_right",
@@ -3317,7 +3317,7 @@
           "hazards": [
             {
               "id": "h1",
-              "label": "우측 횡단보도 진입 대기 보행자 (제27조 일시정지)",
+              "label": "우측 횡단보도 횡단 중 보행자 (제27조 일시정지)",
               "x": 0.69,
               "y": 0.47,
               "r": 0.105,
@@ -3345,7 +3345,7 @@
             "imageUrl": "./images/gen_q6_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "빗길 교차로 우회전 시에는 빗방울과 와이퍼·A필러 사각 때문에 보행자와 이륜차를 놓치기 쉽습니다. 우측 횡단보도 진입 대기 보행자 앞 일시정지(제27조)와 우측 사이드미러 사각의 배달 오토바이를 반드시 함께 확인하세요."
+          "explanation": "우회전 시 전방 횡단보도 보행자 보호(일시정지)와 우측 사이드미러 사각 이륜차·킥보드 확인이 필수입니다."
         },
         "media": {
           "type": "image",
@@ -3367,9 +3367,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.56,
-            "y": 0.62,
-            "r": 0.105,
+            "x": 0.43,
+            "y": 0.502,
+            "r": 0.085,
             "zone": "front",
             "riskType": "visible",
             "actor": "rolling_ball",
@@ -3377,8 +3377,8 @@
           },
           {
             "id": "h2",
-            "x": 0.745,
-            "y": 0.6,
+            "x": 0.655,
+            "y": 0.44,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "latent",
@@ -3408,9 +3408,9 @@
             {
               "id": "h1",
               "label": "우측 정차 어린이통학버스 적색점멸등 (제51조 일시정지)",
-              "x": 0.69,
-              "y": 0.46,
-              "r": 0.11,
+              "x": 0.68,
+              "y": 0.345,
+              "r": 0.115,
               "zone": "front",
               "riskType": "visible",
               "actor": "yellow_van"
@@ -3418,8 +3418,8 @@
             {
               "id": "h2",
               "label": "강아지를 쫓아 차도로 나오는 어린이",
-              "x": 0.38,
-              "y": 0.55,
+              "x": 0.455,
+              "y": 0.425,
               "r": 0.105,
               "zone": "left_blind",
               "riskType": "latent",
@@ -3435,7 +3435,7 @@
             "imageUrl": "./images/gen_q7_post.jpg"
           },
           "timeLimitSec": 25,
-          "explanation": "어린이보호구역 횡단보도 접근 시 우측에 적색 점멸등을 켠 어린이통학버스가 정차해 있다면 반드시 일시정지(제51조)해야 하며, 보도에서 강아지를 쫓아 차도로 갑자기 뛰어드는 어린이까지 함께 살펴야 합니다."
+          "explanation": "굴러오는 축구공 등 평상시 없던 물체가 보이면 반드시 어린이가 튀어나옵니다. 적색 포장·지그재그 노면 스쿨존 무신호 횡단보도 앞에서는 무조건 일시정지하세요."
         },
         "media": {
           "type": "image",
@@ -3457,9 +3457,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.115,
-            "y": 0.61,
-            "r": 0.11,
+            "x": 0.125,
+            "y": 0.56,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_truck_left",
@@ -3467,9 +3467,9 @@
           },
           {
             "id": "h2",
-            "x": 0.535,
-            "y": 0.45,
-            "r": 0.11,
+            "x": 0.485,
+            "y": 0.33,
+            "r": 0.1,
             "zone": "front",
             "riskType": "visible",
             "actor": "stopped_brake_car",
@@ -3477,9 +3477,9 @@
           },
           {
             "id": "h3",
-            "x": 0.795,
-            "y": 0.47,
-            "r": 0.12,
+            "x": 0.735,
+            "y": 0.37,
+            "r": 0.115,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "merging_car_right",
@@ -3567,9 +3567,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.34,
-            "y": 0.49,
-            "r": 0.105,
+            "x": 0.42,
+            "y": 0.46,
+            "r": 0.1,
             "zone": "left_blind",
             "riskType": "visible",
             "actor": "jaywalker_left",
@@ -3577,9 +3577,9 @@
           },
           {
             "id": "h2",
-            "x": 0.64,
-            "y": 0.49,
-            "r": 0.105,
+            "x": 0.66,
+            "y": 0.485,
+            "r": 0.115,
             "zone": "front",
             "riskType": "visible",
             "actor": "reversing_car",
@@ -3588,8 +3588,8 @@
           {
             "id": "h3",
             "x": 0.94,
-            "y": 0.61,
-            "r": 0.115,
+            "y": 0.6,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -3617,9 +3617,9 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.26,
-              "y": 0.52,
-              "r": 0.105,
+              "x": 0.3,
+              "y": 0.5,
+              "r": 0.085,
               "zone": "left_blind",
               "riskType": "visible",
               "actor": "jaywalker_left",
@@ -3627,9 +3627,9 @@
             },
             {
               "id": "h2",
-              "x": 0.45,
+              "x": 0.42,
               "y": 0.48,
-              "r": 0.105,
+              "r": 0.085,
               "zone": "front",
               "riskType": "visible",
               "actor": "car_oncoming",
@@ -3637,9 +3637,9 @@
             },
             {
               "id": "h3",
-              "x": 0.72,
-              "y": 0.51,
-              "r": 0.105,
+              "x": 0.74,
+              "y": 0.49,
+              "r": 0.095,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "door_opening_car",
@@ -3677,9 +3677,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.165,
-            "y": 0.695,
-            "r": 0.105,
+            "x": 0.105,
+            "y": 0.585,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_truck_left",
@@ -3687,9 +3687,9 @@
           },
           {
             "id": "h2",
-            "x": 0.655,
-            "y": 0.455,
-            "r": 0.095,
+            "x": 0.415,
+            "y": 0.335,
+            "r": 0.1,
             "zone": "front",
             "riskType": "visible",
             "actor": "bus_front_ped",
@@ -3697,9 +3697,9 @@
           },
           {
             "id": "h3",
-            "x": 0.925,
-            "y": 0.625,
-            "r": 0.1,
+            "x": 0.68,
+            "y": 0.415,
+            "r": 0.115,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "road_cones",
@@ -3707,9 +3707,9 @@
           },
           {
             "id": "h4",
-            "x": 0.855,
-            "y": 0.165,
-            "r": 0.11,
+            "x": 0.79,
+            "y": 0.245,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "cutin_sedan",
@@ -3737,8 +3737,8 @@
           "hazards": [
             {
               "id": "h1",
-              "x": 0.29,
-              "y": 0.45,
+              "x": 0.38,
+              "y": 0.445,
               "r": 0.105,
               "zone": "left_blind",
               "riskType": "visible",
@@ -3747,9 +3747,9 @@
             },
             {
               "id": "h2",
-              "x": 0.68,
-              "y": 0.44,
-              "r": 0.11,
+              "x": 0.575,
+              "y": 0.405,
+              "r": 0.085,
               "zone": "front",
               "riskType": "visible",
               "actor": "bus_front_ped",
@@ -3757,9 +3757,9 @@
             },
             {
               "id": "h3",
-              "x": 0.71,
-              "y": 0.23,
-              "r": 0.11,
+              "x": 0.825,
+              "y": 0.265,
+              "r": 0.09,
               "zone": "mirror",
               "riskType": "latent",
               "actor": "cutin_sedan",
@@ -3767,9 +3767,9 @@
             },
             {
               "id": "h4",
-              "x": 0.91,
-              "y": 0.5,
-              "r": 0.115,
+              "x": 0.855,
+              "y": 0.435,
+              "r": 0.11,
               "zone": "right_blind",
               "riskType": "visible",
               "actor": "kickboard_right_cross",
@@ -3810,16 +3810,16 @@
           "turnSignal": "none",
           "speedKmh": 25
         },
-        "durationSec": 7.52,
-        "onsetSec": 3.2,
+        "durationSec": 7,
+        "onsetSec": 3.4,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
           "kind": "child_from_van",
-          "preX": 0.85,
-          "preY": 0.75,
-          "postX": 0.85,
-          "postY": 0.75,
+          "preX": 0.88,
+          "preY": 0.68,
+          "postX": 0.88,
+          "postY": 0.68,
           "label": "정차 학원차량 뒤에서 공을 쫓아 차도로 뛰어드는 어린이",
           "burstSec": 0.48
         },
@@ -3921,7 +3921,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 7.52,
+        "durationSec": 5,
         "onsetSec": 1.3,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -3976,9 +3976,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.72,
-            "y": 0.37,
-            "r": 0.11,
+            "x": 0.62,
+            "y": 0.23,
+            "r": 0.09,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "under_mirror_child",
@@ -3986,8 +3986,8 @@
           },
           {
             "id": "h2",
-            "x": 0.74,
-            "y": 0.62,
+            "x": 0.7,
+            "y": 0.37,
             "r": 0.105,
             "zone": "right_blind",
             "riskType": "visible",
@@ -4022,7 +4022,7 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 7.52,
+        "durationSec": 5.8,
         "onsetSec": 2.7,
         "hazardZone": "right_blind",
         "riskType": "latent",
@@ -4077,9 +4077,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.505,
-            "y": 0.52,
-            "r": 0.105,
+            "x": 0.52,
+            "y": 0.48,
+            "r": 0.1,
             "zone": "front",
             "riskType": "visible",
             "actor": "stopped_brake_car",
@@ -4087,9 +4087,9 @@
           },
           {
             "id": "h2",
-            "x": 0.955,
-            "y": 0.645,
-            "r": 0.11,
+            "x": 0.93,
+            "y": 0.6,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",
@@ -4114,7 +4114,7 @@
         "no": "예시 1",
         "isExample": true,
         "type": "reaction",
-        "title": "주거지 이면도로 정차 흰 SUV 뒤 어린이 돌발 출현",
+        "title": "주거지 이면도로 우측 사각지대 어린이 돌발 출현",
         "situation": "주거지 이면도로 시속 30km/h 주행 중 · 우측 흰 SUV 비상등 정차",
         "precursor": "우측에 정차된 흰 SUV 뒤 사각지대에서 파란 재킷을 입은 어린이가 갑자기 차로로 뛰어듭니다.",
         "env": {
@@ -4123,8 +4123,8 @@
           "turnSignal": "none",
           "speedKmh": 30
         },
-        "durationSec": 7.52,
-        "onsetSec": 2.2,
+        "durationSec": 4.1,
+        "onsetSec": 2,
         "hazardZone": "right_blind",
         "riskType": "latent",
         "cueActor": {
@@ -4133,7 +4133,7 @@
           "preY": 0.59,
           "postX": 0.7,
           "postY": 0.59,
-          "label": "정차 흰 SUV 뒤 사각지대에서 차도로 뛰어드는 어린이",
+          "label": "우측 사각지대에서 차도로 뛰어드는 어린이",
           "burstSec": 0.48
         },
         "ambient": [
@@ -4157,7 +4157,7 @@
         "media": {
           "type": "video",
           "videoUrl": "./videos/gen_ex1.mp4",
-          "durationSec": 5.2
+          "durationSec": 4.1
         }
       },
       {
@@ -4178,9 +4178,9 @@
         "hazards": [
           {
             "id": "h1",
-            "x": 0.62,
-            "y": 0.48,
-            "r": 0.105,
+            "x": 0.635,
+            "y": 0.45,
+            "r": 0.1,
             "zone": "right_blind",
             "riskType": "visible",
             "actor": "ped_phone",
@@ -4188,9 +4188,9 @@
           },
           {
             "id": "h2",
-            "x": 0.91,
-            "y": 0.66,
-            "r": 0.115,
+            "x": 0.935,
+            "y": 0.635,
+            "r": 0.085,
             "zone": "mirror",
             "riskType": "latent",
             "actor": "mirror_moto_right",

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>TS 화성교통안전체험교육센터 — 차종별 실전 위험예측훈련</title>
   <link rel="stylesheet" href="./assets/style.css" />
 </head>
@@ -20,10 +20,22 @@
   <main class="app-shell entry-shell">
     <!-- 1. 입실 화면 (스마트폰 전 기종 한눈에 들어오는 미니멀 모바일 UI) -->
     <section id="screenEntry" class="card entry-card">
-      <div id="draftResumeBanner" class="banner info" style="display:none; margin-bottom:12px;"></div>
+      <div id="resumeDraftBanner" class="banner info resume-draft-banner" style="display:none;">
+        <div id="resumeDraftText" style="margin-bottom:8px; line-height:1.45;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="resumeDraftBtn" class="btn-primary" style="flex:1; min-width:140px; padding:10px 14px; font-size:15px;">이어서 풀기 ▶</button>
+          <button type="button" id="discardDraftBtn" class="btn-secondary" style="padding:10px 14px; font-size:14px;">처음부터</button>
+        </div>
+      </div>
+      <div id="autoMatchPreBanner" class="banner ok automatch-banner" style="display:none;">
+        <div id="autoMatchPreText" style="margin-bottom:8px; line-height:1.45;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="autoMatchStartBtn" class="btn-primary" style="flex:1; min-width:165px; padding:10px 14px; font-size:15px; background:#059669;">이대로 교육 후 바로 시작 →</button>
+          <button type="button" id="autoMatchEditBtn" class="btn-secondary" style="padding:10px 12px; font-size:13.5px;">번호 직접 변경</button>
+        </div>
+      </div>
       <div id="presetBanner" class="banner ok" style="display:none;"></div>
       <div id="duplicateBanner" class="banner warn" style="display:none;"></div>
-      <div id="entryAdminToast" class="banner warn" style="display:none; margin-bottom:10px; font-size:13.5px;"></div>
 
       <h1 class="entry-title">위험예측훈련 입실</h1>
 
@@ -54,9 +66,17 @@
           <input type="tel" inputmode="numeric" pattern="[0-9]*" id="studentNoInput" class="compact-input" placeholder="예: 15" maxlength="4" />
         </div>
         <div class="field-box field-compact" id="ageFieldBox">
-          <label class="field-label" for="ageInput">나이 (또는 출생연도) <span id="autoAgeGroupBadge" class="age-auto-pill"></span></label>
-          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="ageInput" class="compact-input" placeholder="예: 54 또는 1972" maxlength="4" />
+          <label class="field-label" for="ageInput">나이/생년 <span id="autoAgeGroupBadge" class="age-auto-pill"></span></label>
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="ageInput" class="compact-input" placeholder="예: 54 / 1972" maxlength="4" />
         </div>
+      </div>
+
+      <div id="entrySeatPickerWrap" class="entry-seat-picker-wrap">
+        <div class="entry-seat-header">
+          <span class="field-label" style="margin:0;">출석번호 빠른 선택 (1~36번)</span>
+          <span id="entrySeatLegend" class="entry-seat-legend">숫자를 누르거나 위 칸에 직접 입력</span>
+        </div>
+        <div id="entrySeatGrid" class="entry-seat-grid"></div>
       </div>
 
       <div id="entryErrorBox" class="banner danger" style="display:none;"></div>
@@ -64,12 +84,6 @@
       <button type="button" id="startTrainingBtn" class="btn-primary entry-start-btn">
         훈련 시작하기 →
       </button>
-
-      <div id="lastResultRecallBox" style="display:none; margin-top:10px;">
-        <button type="button" id="openLastResultBtn" class="btn-secondary" style="width:100%; font-size:14.5px; padding:11px 14px; border-color:#2563eb; color:#1d4ed8; font-weight:800;">
-          📄 방금 완료한 내 결과지 다시 보기
-        </button>
-      </div>
     </section>
 
     <!-- 2. 파트 전환 안내 화면 -->
@@ -123,8 +137,7 @@
             <span id="quizTypeBadge" class="q-badge reaction">위험 인지 측정</span>
             <strong id="quizCounterText" style="font-size:15.5px; color:#ffffff;">문제 1 / 10</strong>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:nowrap;">
-            <span id="quizHudQuotaBadge" class="hud-quota-badge" style="display:none;"></span>
+          <div style="display:flex; align-items:center; gap:6px;">
             <button type="button" id="quizFlipRotateBtn" class="ghost-link" style="display:none; padding:5px 9px; font-size:12.5px;">방향 뒤집기</button>
             <button type="button" id="exitPracticeBtn" class="ghost-link" style="display:none; padding:5px 10px; font-size:13px;">나가기 ✕</button>
             <div id="quizTimerPill" class="timer-pill" style="font-size:15.5px;">05.6초</div>
@@ -143,14 +156,6 @@
         <div class="quiz-stage-area">
           <div class="viewport-wrap" id="viewportWrap">
             <canvas id="sceneCanvas" class="viewport-canvas" width="960" height="540"></canvas>
-            <div id="quizStageSitChip" class="stage-sit-chip" style="display:none;"></div>
-            <div id="quizPrepOverlay" class="quiz-prep-overlay" style="display:none;">
-              <div class="quiz-prep-card">
-                <div id="quizPrepBadge" class="quiz-prep-badge">문항 준비</div>
-                <div id="quizPrepTitle" class="quiz-prep-title">잠시 후 영상이 시작됩니다</div>
-                <div id="quizPrepDesc" class="quiz-prep-desc"></div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -180,11 +185,10 @@
           </button>
         </div>
 
-        <!-- 6~10번 전용 위치 클릭 컨트롤 (사진 하단 비가림·오터치 방지 컴팩트 바) -->
+        <!-- 6~10번 전용 위치 클릭 컨트롤 -->
         <div id="hotspotControls" class="hotspot-controls" style="display:none;">
-          <button type="button" id="hotspotZoomBtn" class="btn-secondary hs-tool-btn" title="화면 확대/축소">🔍 확대</button>
-          <button type="button" id="undoSpotBtn" class="btn-secondary hs-tool-btn">↩ 되돌리기</button>
-          <button type="button" id="submitSpotsBtn" class="btn-primary hs-submit-btn">
+          <button type="button" id="undoSpotBtn" class="btn-secondary" style="font-size:15px; padding:12px 10px;">← 취소</button>
+          <button type="button" id="submitSpotsBtn" class="btn-primary" style="padding:12px 14px; font-size:16.5px;">
             선택 완료 →
           </button>
         </div>
@@ -192,10 +196,10 @@
     </section>
 
     <!-- 4-A. [교육 전] 전용 무스포일러 제출 완료 화면 -->
-    <section id="screenPreComplete" class="card" style="display:none; text-align:center; padding:30px 18px;">
-      <div style="font-size:38px; font-weight:900; color:#15803d; margin-bottom:8px;">제출 완료</div>
-      <h2 class="card-title" style="font-size:21px; margin-bottom:8px;">교육 전 사전진단 제출 완료</h2>
-      <p id="preCompleteMeta" style="font-size:16px; font-weight:800; color:#1d4ed8; margin:0 0 14px;"></p>
+    <section id="screenPreComplete" class="card" style="display:none; text-align:center; padding:26px 16px;">
+      <div id="preCompletionStamp" class="completion-stamp-card"></div>
+      <h2 class="card-title" style="font-size:20px; margin:12px 0 6px;">교육 전 사전진단 제출 완료</h2>
+      <p id="preCompleteMeta" style="font-size:15.5px; font-weight:800; color:#1d4ed8; margin:0 0 14px;"></p>
 
       <div id="preSyncStatusBanner" class="banner ok" style="text-align:left; max-width:520px; margin:0 auto 14px;"></div>
 
@@ -218,18 +222,16 @@
     <!-- 4-B. [교육 후] 또는 테스트 완료 시 그래픽 정밀 분석 결과지 화면 -->
     <section id="screenResult" style="display:none;">
       <div class="card" style="background:#f8fafc;">
+        <div id="postCompletionStamp" class="completion-stamp-card" style="margin-bottom:12px;"></div>
         <div id="syncStatusBanner" class="banner ok"></div>
 
         <div id="visualReportContainer"></div>
 
-        <div class="no-print" style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
           <button type="button" id="retryUploadBtn" class="btn-secondary" style="display:none;">
             서버 재전송하기
           </button>
-          <button type="button" id="printMyResultBtn" class="btn-secondary" style="border-color:#2563eb; color:#1d4ed8; font-weight:800;">
-            🖨️ 결과 저장 / 인쇄
-          </button>
-          <button type="button" id="resetHomeBtn" class="btn-primary" style="flex:1; min-width:160px;">
+          <button type="button" id="resetHomeBtn" class="btn-primary" style="flex:1;">
             처음 화면으로 돌아가기
           </button>
         </div>
@@ -237,7 +239,21 @@
     </section>
   </main>
 
+  <!-- 입실 1탭 최종 확인 & 중복 번호 2단계 경고 모달 -->
+  <div class="modal-backdrop" id="entryConfirmModal">
+    <div class="modal-card entry-confirm-card">
+      <h3 class="card-title" id="entryConfirmTitle" style="font-size:20px; margin-bottom:10px; text-align:center;">입력 정보가 맞나요?</h3>
+      <div id="entryConfirmBody" class="entry-confirm-body"></div>
+      <div id="entryConfirmDupWarn" class="banner warn" style="display:none; margin:12px 0; font-size:14.5px; line-height:1.5;"></div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button type="button" id="entryConfirmCancelBtn" class="btn-secondary" style="flex:0 0 38%; padding:13px 10px; font-size:15.5px; font-weight:800;">수정하기</button>
+        <button type="button" id="entryConfirmOkBtn" class="btn-primary" style="flex:1; padding:13px 14px; font-size:16.5px;">네, 맞습니다 ▶</button>
+      </div>
+    </div>
+  </div>
+
   <script>window.HPT_SILENT_MODE = true;</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="./config.js"></script>
   <script src="./assets/default-questions.js"></script>
   <script src="./assets/sound-fx.js"></script>

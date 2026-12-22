@@ -9,7 +9,7 @@
 window.HAZARD_CONFIG = {
   CENTER_NAME: 'TS 화성교통안전체험교육센터',
   APP_TITLE: '차종별 실전 위험예측훈련 (HPT)',
-  VERSION: '15.2.0',
+  VERSION: '16.0.0',
 
   // 1단계 Apps Script 배포 후 발급받은 웹 앱 URL을 아래에 붙여넣으세요.
   API_URL: 'https://script.google.com/macros/s/YOUR_GOOGLE_APPS_SCRIPT_URL/exec',
@@ -17,7 +17,8 @@ window.HAZARD_CONFIG = {
   // 구글 스프레드시트 원본 주소 (관리자 페이지 [구글 시트 열기] 버튼용)
   SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit',
 
-  // 관리자 페이지 비밀번호 보안 설정 (평문 노출 방지: SHA-256 해시 사용)
+  // 관리자 페이지 비밀번호는 공개 저장소 보안 강화를 위해 평문을 제거하고 SHA-256 해시로 검증합니다.
+  // (Apps Script 확장 > 스크립트 속성 ADMIN_PASSWORD 에는 실제 비밀번호를 저장해 일치시키세요.)
   ADMIN_PASSWORD: '',
   ADMIN_PASSWORD_HASH: '78c0781a0697b8212d21711580c2c60616f80ab66ec717ecdbb8200be03407f8',
 
@@ -25,7 +26,7 @@ window.HAZARD_CONFIG = {
   DEFAULT_SETTINGS: {
     reactionDurationSec: 5.6,       // 1~5번 동적 인지반응 문항 재생 시간(초) — 전조 확인 및 반응 골든타임
     hotspotTimeLimitSec: 25,        // 6~10번 위험위치 클릭 문항 제한시간(초)
-    maxEarlyClicksAllowed: 2,       // 위험 발생 전 성급한 클릭 허용 횟수 (초과 시 해당 문항 무효)
+    maxEarlyClicksAllowed: 1,       // 위험 발생 전 성급한 클릭 허용 횟수 (초과 시 해당 문항 오답)
     extraHotspotClicksAllowed: 1,   // 정답 개수 외 추가 터치 허용 여유 횟수 (무작위 난사 방지)
     showFeedbackOnPre: false,       // 교육전(pre) 평가 시 문항별 정답·결과 완전 비공개 (교육후 스포일러 차단)
     showFeedbackOnPost: true,       // 교육후(post) 훈련 시 문항별 정답 및 종합 결과지 공개

@@ -51,6 +51,17 @@
       </div>
     </div>
 
+    <!-- 강의실 4단계 원클릭 진행 바 -->
+    <div id="classroomFlowBar" class="classroom-flow-bar">
+      <button type="button" id="flowStepBriefBtn" class="flow-step-btn"><span class="flow-num">1</span><span>예시 시연</span></button>
+      <span class="flow-arrow">→</span>
+      <button type="button" id="flowStepQrBtn" class="flow-step-btn"><span class="flow-num">2</span><span>초대형 QR 열기</span></button>
+      <span class="flow-arrow">→</span>
+      <button type="button" id="flowStepLiveBtn" class="flow-step-btn"><span class="flow-num">3</span><span>36명 실시간 제출판</span></button>
+      <span class="flow-arrow">→</span>
+      <button type="button" id="flowStepDebriefBtn" class="flow-step-btn"><span class="flow-num">4</span><span>취약 TOP3 · 성과 요약</span></button>
+    </div>
+
     <!-- 탭 네비게이션 -->
     <div class="admin-tabs">
       <button type="button" class="admin-tab active" data-tab="dashboard">1. 기수 평균 · 문제점 분석</button>
@@ -107,9 +118,27 @@
             <span class="badge pre">사전만 완료</span>
             <span class="badge warn">사후만 완료</span>
             <span class="badge" style="background:#f1f5f9; color:#64748b;">미제출</span>
+            <span class="badge danger">중복</span>
           </div>
         </div>
+        <div id="liveMissingBanner" class="live-missing-banner" style="display:none;"></div>
         <div id="liveSeatGrid" class="seat-grid"></div>
+        <div id="liveOverflowSeats" class="live-overflow-seats" style="display:none;"></div>
+        <div style="font-size:12px; color:#64748b; margin-top:8px;">번호 타일을 클릭하면 제출 기록 상세 확인, 중복 삭제, <strong>번호·나이·단계(전/후) 즉시 수정·재매칭</strong>을 할 수 있습니다.</div>
+      </div>
+
+      <!-- 사후 디브리핑: 우리 기수 취약 문항 TOP3 원클릭 해설 & 성과 요약 슬라이드 -->
+      <div class="card" id="cohortWeakTop3Card" style="margin-bottom:16px; padding:15px 18px; border-left:4px solid #dc2626;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h3 class="card-title" style="font-size:16.5px; margin-bottom:2px;">사후 디브리핑: 우리 기수 취약 문항 TOP 3</h3>
+            <div style="font-size:12.5px; color:#64748b;">카드를 클릭하면 해당 문항이 프로젝터 설명 화면으로 즉시 열립니다.</div>
+          </div>
+          <button type="button" id="openOutcomeSlideBtn" class="btn-primary" style="width:auto; padding:9px 15px; font-size:13.5px; background:#0f172a;">교육 전/후 성과 요약 슬라이드</button>
+        </div>
+        <div id="cohortWeakTop3List" class="weak-top3-grid">
+          <div style="color:#64748b; font-size:13px;">데이터를 불러오면 취약 문항 TOP 3가 자동 표시됩니다.</div>
+        </div>
       </div>
 
       <div class="admin-kpi-grid">
@@ -188,9 +217,6 @@
             <option value="risk">⚠️ 주의/집중코칭 대상만 보기</option>
           </select>
           <input type="text" id="stuSearchNo" placeholder="교육생 번호 검색 (예: 15)" style="width:180px;" />
-          <label style="display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700; color:#475569; cursor:pointer;">
-            <input type="checkbox" id="stuFltExcludeTest" checked /> 테스트 기수 제외
-          </label>
         </div>
         <button type="button" id="exportCsvBtn" class="btn-primary" style="width:auto; padding:10px 18px; font-size:14px;">
           📥 현재 목록 엑셀(CSV) 다운로드
@@ -272,6 +298,9 @@
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="openQrFullscreenBtn" class="btn-primary" style="width:auto; padding:11px 18px; font-size:15px; background:#0f172a;">
+              초대형 QR 전체화면
+            </button>
             <button type="button" id="copyQrUrlBtn" class="btn-secondary">📋 링크 복사</button>
             <button type="button" id="printPosterBtn" class="btn-primary" style="width:auto; padding:11px 20px; font-size:15px;">
               🖨️ 우측 QR 안내 포스터 인쇄 (A4)
@@ -295,7 +324,7 @@
             <strong>📲 참여 방법 (30초 완료)</strong><br>
             1. 스마트폰 기본 <strong>카메라</strong>를 켜고 위 QR코드를 비춥니다.<br>
             2. 화면 상단에 뜨는 노란색 주소 알림을 터치합니다.<br>
-            3. <span id="posterStep3Text">본인의 <strong>출석번호와 나이</strong>를 입력하고 10문항 훈련을 진행합니다.</span>
+            3. 본인의 <strong>기수와 출석번호</strong>를 입력하고 10문항 훈련을 진행합니다.
           </div>
         </div>
       </div>
@@ -374,7 +403,7 @@
          TAB 5: 문항 비주얼 편집기 · 시스템 설정 · 클라우드 서버 연동
          ================================================================ -->
     <section id="tabEditor" class="tab-panel" style="display:none;">
-      <!-- 5-A. 클라우드 서버 연동 설정 -->
+      <!-- 4-A. 클라우드 서버 연동 설정 -->
       <div class="card">
         <h3 class="card-title" style="font-size:18px;">☁️ 중앙 데이터 수집 서버 (Google Sheets) 연동 및 전역 설정</h3>
         <p class="card-desc">Apps Script 웹 앱 URL을 연결하면 모든 교육생 스마트폰 제출 데이터가 한곳으로 실시간 모이고, 문항·설정 변경 사항도 즉시 전파됩니다.</p>
@@ -389,7 +418,7 @@
           </div>
           <div class="form-group">
             <label>1~5번 동적 반응 문항 재생 시간(초)</label>
-            <input type="number" id="setReactionSec" min="3" max="20" step="0.1" />
+            <input type="number" id="setReactionSec" min="5" max="20" step="1" />
           </div>
           <div class="form-group">
             <label>6~10번 위험위치 클릭 제한시간(초)</label>
@@ -430,25 +459,19 @@
         </div>
       </div>
 
-      <!-- 5-B. 차종별 10문항 비주얼 편집기 -->
+      <!-- 4-B. 차종별 10문항 비주얼 편집기 -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
             <h3 class="card-title" style="font-size:18px;">🛠️ 차종별 10문항 & 위험 핫스팟 비주얼 편집기</h3>
             <p class="card-desc" style="margin-bottom:0;">우측 미리보기 화면을 마우스로 클릭하면 위험 위치 좌표가 즉시 이동합니다. 현장 블랙박스 사진도 업로드할 수 있습니다.</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="editorVehicleSelect" style="padding:10px 14px; font-size:15px; font-weight:800; border-radius:10px; border:2px solid #1d4ed8;">
-              <option value="bus">🚌 버스 과정 (10문항)</option>
-              <option value="truck">🚛 화물 과정 (10문항)</option>
-              <option value="taxi">🚕 택시 과정 (10문항)</option>
-              <option value="general">🚗 일반·승용 과정 (10문항)</option>
-            </select>
-            <select id="editorFormSelect" style="padding:10px 12px; font-size:14.5px; font-weight:800; border-radius:10px; border:2px solid #0f766e; color:#0f766e;">
-              <option value="pre">교육 전 (Form A)</option>
-              <option value="post">교육 후 (Form B)</option>
-            </select>
-          </div>
+          <select id="editorVehicleSelect" style="padding:10px 14px; font-size:15px; font-weight:800; border-radius:10px; border:2px solid #1d4ed8;">
+            <option value="bus">🚌 버스 과정 (10문항)</option>
+            <option value="truck">🚛 화물 과정 (10문항)</option>
+            <option value="taxi">🚕 택시 과정 (10문항)</option>
+            <option value="general">🚗 일반·승용 과정 (10문항)</option>
+          </select>
         </div>
 
         <div class="editor-layout">
@@ -506,8 +529,8 @@
             <!-- 1~5번 반응문항 전용 설정 -->
             <div id="edReactionFields" class="form-grid" style="display:none;">
               <div class="form-group">
-                <label>위험 발생 시점 (초, 예: 1.5초)</label>
-                <input type="number" id="edOnsetSec" min="0.3" max="6.5" step="0.1" />
+                <label>위험 발생 시점 (초, 예: 3.2초)</label>
+                <input type="number" id="edOnsetSec" min="1.2" max="6.5" step="0.1" />
               </div>
               <div class="form-group">
                 <label>위험 시야 영역 분류</label>
@@ -570,7 +593,7 @@
   <!-- 교육생 개인별 정밀 그래픽 분석 레포트 모달 -->
   <div class="modal-backdrop" id="studentDetailModal">
     <div class="modal-card" style="max-width:980px; background:#f8fafc;">
-      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
         <h3 class="card-title" id="modalStudentTitle" style="margin:0;">교육생 정밀 분석 레포트</h3>
         <div style="display:flex; gap:8px;">
           <button type="button" id="printStudentReportBtn" class="btn-secondary">🖨️ 레포트 인쇄</button>
@@ -581,8 +604,66 @@
     </div>
   </div>
 
-  <div id="adminToast" class="admin-toast no-print" role="status" aria-live="polite" style="display:none;"></div>
+  <!-- 좌석 클릭 상세 / 중복 정리 / 번호·나이·단계 즉시 수정(재매칭) 모달 -->
+  <div class="modal-backdrop" id="seatEditModal">
+    <div class="modal-card" style="max-width:740px; background:#ffffff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+        <h3 class="card-title" id="seatEditTitle" style="margin:0;">출석번호 기록 상세 · 수정</h3>
+        <button type="button" id="seatEditCloseBtn" class="btn-secondary">닫기 ✕</button>
+      </div>
+      <div id="seatEditRecordsList"></div>
+    </div>
+  </div>
 
+  <!-- 초대형 QR 전체화면 프로젝터 오버레이 (실시간 제출 카운트 동시 표시) -->
+  <div id="qrFullscreenOverlay" class="qr-fs-overlay" style="display:none;">
+    <div class="qr-fs-topbar">
+      <div>
+        <div style="font-size:14px; font-weight:800; color:#93c5fd;">TS 화성교통안전체험교육센터 · 강의실 프로젝터</div>
+        <h2 id="qrFsTitle" style="margin:2px 0 0; font-size:30px; font-weight:900; color:#ffffff;">차종별 실전 위험예측훈련</h2>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="button" id="qrFsAutoPollBtn" class="btn-secondary" style="background:#1e293b; color:#e2e8f0; border-color:#475569; font-weight:800;">자동갱신 OFF</button>
+        <button type="button" id="qrFsRefreshBtn" class="btn-secondary" style="background:#1e293b; color:#e2e8f0; border-color:#475569; font-weight:800;">새로고침</button>
+        <button type="button" id="qrFsCloseBtn" class="btn-primary" style="width:auto; padding:10px 18px; background:#dc2626;">닫기 (ESC)</button>
+      </div>
+    </div>
+    <div class="qr-fs-layout">
+      <div class="qr-fs-code-card">
+        <div id="qrFsSubBadge" class="q-badge reaction" style="font-size:18px; padding:8px 18px; margin-bottom:16px;">버스 48기 · 교육 전</div>
+        <div id="qrFsCanvasBox" class="qr-fs-canvas-box"></div>
+        <div style="font-size:18px; font-weight:800; color:#0f172a; margin-top:14px;">스마트폰 카메라로 위 QR코드를 스캔하세요</div>
+      </div>
+      <div class="qr-fs-status-panel">
+        <div style="font-size:16px; font-weight:800; color:#93c5fd; margin-bottom:6px;">실시간 제출 현황</div>
+        <div id="qrFsLiveCount" class="qr-fs-live-count">0 / 36명</div>
+        <div id="qrFsLiveMeta" class="qr-fs-live-meta">제출 대기 중</div>
+        <div style="margin-top:22px; background:rgba(30,41,59,0.85); border:1px solid #334155; border-radius:14px; padding:16px; font-size:16px; line-height:1.65; color:#e2e8f0;">
+          <strong>교육생 안내 순서</strong><br>
+          1. 기본 카메라로 QR 스캔 → 노란 주소 터치<br>
+          2. 본인 <strong>출석번호</strong>·<strong>나이(또는 생년)</strong> 입력<br>
+          3. 확인창에서 <strong>[네, 맞습니다]</strong> 누르고 시작<br>
+          4. 완료 시 <strong>"제출 완료 ✓"</strong> 화면을 유지해 주세요
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 프로젝터용 교육 전/후 성과 요약 슬라이드 모달 -->
+  <div class="modal-backdrop" id="outcomeSlideModal">
+    <div class="modal-card outcome-slide-card">
+      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <h3 class="card-title" style="margin:0; color:#f8fafc;">교육 전/후 성과 요약 슬라이드</h3>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="outcomeSlideFullscreenBtn" class="btn-secondary" style="background:#1e293b; color:#f8fafc; border-color:#475569;">전체화면</button>
+          <button type="button" id="outcomeSlideCloseBtn" class="btn-secondary" style="background:#dc2626; color:#fff; border-color:#dc2626;">닫기 ✕</button>
+        </div>
+      </div>
+      <div id="outcomeSlideBody" class="outcome-slide-stage"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="./config.js"></script>
   <script src="./assets/default-questions.js"></script>
   <script src="./assets/sound-fx.js"></script>
