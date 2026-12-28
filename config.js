@@ -9,7 +9,7 @@
 window.HAZARD_CONFIG = {
   CENTER_NAME: 'TS 화성교통안전체험교육센터',
   APP_TITLE: '차종별 실전 위험예측훈련 (HPT)',
-  VERSION: '16.0.0',
+  VERSION: '17.0.0',
 
   // 1단계 Apps Script 배포 후 발급받은 웹 앱 URL을 아래에 붙여넣으세요.
   API_URL: 'https://script.google.com/macros/s/YOUR_GOOGLE_APPS_SCRIPT_URL/exec',

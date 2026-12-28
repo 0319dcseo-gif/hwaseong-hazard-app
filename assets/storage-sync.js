@@ -576,16 +576,19 @@
     var rt = hasRt ? Number(summary.avgReactionMs) : 2500;
     var falseAlarms = Number(summary.totalFalseClicks || 0);
 
-    if (acc >= 78 && rt <= 1150 && falseAlarms <= 2) {
-      return { code: 'fast_accurate', label: '신속·정확형 (우수)', cls: 'ok', desc: '위험 징후 포착이 빠르고 사각지대 확인 정확도도 뛰어납니다.' };
+    if (acc >= 75 && rt <= 1400 && falseAlarms <= 3) {
+      return { code: 'fast_accurate', label: '선제·안정 대응형', cls: 'ok', desc: '위험 징후를 빠르게 포착하고 사각지대 확인도 안정적입니다.' };
     }
-    if (acc >= 75 && rt > 1150) {
-      return { code: 'careful_accurate', label: '신중·정확형', cls: 'pre', desc: '위험 탐색은 꼼꼼하나 돌발 상황 초기 위험 인지 반응이 다소 늦습니다.' };
+    if (acc >= 75 && rt <= 1400) {
+      return { code: 'fast_overtap', label: '신속·오선택 주의형', cls: 'warn', desc: '인지 속도는 빠르지만 오선택이 잦아 차분한 확인이 필요합니다.' };
     }
-    if (acc < 75 && (rt <= 1050 || falseAlarms >= 3)) {
-      return { code: 'hasty_error', label: '성급·오판형 (주의)', cls: 'warn', desc: '전방 일부만 보고 성급히 판단하거나 사각·미러 확인 누락이 많습니다.' };
+    if (acc >= 75) {
+      return { code: 'careful_accurate', label: '신중·정확형', cls: 'pre', desc: '위험 위치 확인은 정확하나 돌발 상황 초기 반응이 다소 늦습니다.' };
     }
-    return { code: 'delayed_miss', label: '인지지연·누락형 (집중코칭)', cls: 'danger', desc: '잠재 위험 예측과 미러 사각지대 탐색이 모두 늦어 방어감속 코칭이 필요합니다.' };
+    if (rt <= 1200 || falseAlarms >= 4) {
+      return { code: 'hasty_error', label: '성급·탐색부족형', cls: 'warn', desc: '일부 구간만 보고 서둘러 판단하거나 사각지대 누락이 있습니다.' };
+    }
+    return { code: 'delayed_miss', label: '인지지연·보완필요형', cls: 'danger', desc: '잠재 위험 예측과 미러 사각지대 확인을 집중적으로 보완해 보세요.' };
   }
 
   /* ------------------------------------------------------------------

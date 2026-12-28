@@ -40,19 +40,20 @@
   };
 
   /**
-   * [v13.3 실제 위험 행동 시작 시점(onsetSec) 기준 + 비종료 다중 클릭 측정]
-   * - 위험 시작 전(t < onsetSec) 클릭 시: 실격이나 5점 종료 없이 '예비 주의(pre_alert)'만 기록하고 영상 계속 재생!
-   * - 실제 위험 행동 시작 이후(t >= onsetSec) 첫 클릭 시: 순수 반응시간(delta = t - onsetSec)으로 5->1점 정밀 채점!
-   * - Anti-Cheat: 0.50초 내 4회 이상 연타 또는 한 문항 내 6회 이상 무작위 난사 시에만 무효 처리
+   * [v17.0.0 문헌 근거 PRT 5단계 채점 + 전조 인지 존중]
+   * - Green(2000) Expected/Unexpected PRT & AASHTO(2018) 2.5초 기준 + 모바일 터치 보정 반영:
+   *   <=0.85s: 5점(선제) / <=1.40s: 4점(안정) / <=2.10s: 3점(다소 지연) / <=2.85s: 2점(지연) / >2.85s: 1점(후행)
+   * - 위험 시작 전(t < onsetSec) 신중한 클릭: 감점·상한·실격 없이 '예비 주의(pre_alert)' 긍정 기록 & 영상 계속 재생
+   * - Anti-Cheat: 0.50초 내 3회 이상 기계적 연타 또는 한 문항 내 6회 이상 난사 시에만 무효 처리
    */
-  function evaluateReactionScoringWindow(nowElapsed, onsetSec, speedKmh, clickTimes, earlyCount, maxEarly) {
+  function evaluateReactionScoringWindow(nowElapsed, onsetSec, speedKmh, clickTimes, earlyCount) {
     var allClicks = clickTimes || [];
     var recentBurst = allClicks.filter(function (t) { return nowElapsed - t <= 0.50; }).length;
-    if (recentBurst >= 4 || allClicks.length >= 5) {
+    if (recentBurst >= 3 || allClicks.length >= 6) {
       return {
         status: 'anticheat',
         points: 0,
-        grade: '연속 광클·난사 감지 (무효)',
+        grade: '연속 연타 감지 (무효)',
         anticipationType: 'anticheat',
         reactionMs: null,
         elapsedAtClickSec: Number(nowElapsed.toFixed(2)),
@@ -70,21 +71,6 @@
     var onsetRounded = Number((onsetSec || 0).toFixed(2));
     var curEarly = earlyCount || 0;
     if (nowElapsed < onsetSec) {
-      var nextEarly = curEarly + 1;
-      if (nextEarly >= 3) {
-        return {
-          status: 'anticheat',
-          points: 0,
-          grade: '반복 사전 클릭 감지 (무효)',
-          anticipationType: 'anticheat',
-          reactionMs: null,
-          elapsedAtClickSec: elapsedRounded,
-          onsetSec: onsetRounded,
-          stoppingDistM: null,
-          precursorAnticipated: false,
-          nextEarly: nextEarly
-        };
-      }
       var leadSec = Number((onsetSec - nowElapsed).toFixed(2));
       return {
         status: 'pre_alert',
@@ -92,21 +78,7 @@
         elapsedAtClickSec: elapsedRounded,
         onsetSec: onsetRounded,
         leadSec: leadSec,
-        nextEarly: nextEarly
-      };
-    }
-
-    if (curEarly >= 3) {
-      return {
-        status: 'anticheat',
-        points: 0,
-        grade: '반복 사전 클릭 감지 (무효)',
-        anticipationType: 'anticheat',
-        reactionMs: null,
-        elapsedAtClickSec: elapsedRounded,
-        onsetSec: onsetRounded,
-        stoppingDistM: null,
-        precursorAnticipated: false
+        nextEarly: curEarly + 1
       };
     }
 
@@ -119,25 +91,14 @@
     var rawGrade = '후행 인지 · 주의 (1점)';
     var rawAntType = 'late';
     var rawPrecursor = false;
-    if (deltaSec <= 0.65) {
-      rawPts = 5; rawGrade = '즉각 위험 인지 (5점)'; rawAntType = 'anticipated'; rawPrecursor = true;
-    } else if (deltaSec <= 1.25) {
+    if (deltaSec <= 0.85) {
+      rawPts = 5; rawGrade = '선제 위험 인지 (5점)'; rawAntType = 'anticipated'; rawPrecursor = true;
+    } else if (deltaSec <= 1.40) {
       rawPts = 4; rawGrade = '안정 위험 인지 (4점)'; rawAntType = 'fast_reaction';
-    } else if (deltaSec <= 2.00) {
+    } else if (deltaSec <= 2.10) {
       rawPts = 3; rawGrade = '인지 다소 지연 (3점)'; rawAntType = 'reflex';
-    } else if (deltaSec <= 2.80) {
+    } else if (deltaSec <= 2.85) {
       rawPts = 2; rawGrade = '인지 지연 · 주의 (2점)'; rawAntType = 'delayed';
-    }
-
-    var cappedByPreAlerts = false;
-    if (curEarly === 2) {
-      var cappedPts = Math.min(rawPts, 3);
-      if (cappedPts < rawPts) {
-        rawPts = cappedPts;
-        rawGrade = '인지 기록 (사전 2회 · ' + cappedPts + '점 제한)';
-        rawPrecursor = false;
-        cappedByPreAlerts = true;
-      }
     }
 
     return {
@@ -151,8 +112,46 @@
       elapsedAtClickSec: elapsedRounded,
       stoppingDistM: distM,
       precursorAnticipated: rawPrecursor,
-      cappedByPreAlerts: cappedByPreAlerts
+      cappedByPreAlerts: false
     };
+  }
+
+  /**
+   * 차종별 핵심 위험 요소 가중치 (버스: 승객·미러 / 화물: 언더미러·적재·갓길 / 택시: 개문·우측이륜·취객 / 일반: 잠재위험·미러)
+   */
+  function getHazardWeight(vehicleId, hz) {
+    if (!hz) return 1.0;
+    var z = hz.zone || 'front';
+    var actor = hz.actor || '';
+    var rk = hz.riskType || 'visible';
+    if (vehicleId === 'bus') {
+      if (z === 'mirror' || ['mirror_bus_passenger', 'mirror_moto_right', 'under_mirror_child'].indexOf(actor) >= 0) return 1.5;
+      if (rk === 'latent' || z === 'right_blind') return 1.2;
+      return 1.0;
+    }
+    if (vehicleId === 'truck') {
+      if (z === 'mirror' || ['under_mirror_worker', 'under_mirror_child', 'mirror_truck_left', 'shoulder_car', 'shoulder_driver_step'].indexOf(actor) >= 0) return 1.5;
+      if (rk === 'latent' || z === 'right_blind') return 1.2;
+      return 1.0;
+    }
+    if (vehicleId === 'taxi') {
+      if (z === 'mirror' || ['open_door_taxi', 'door_opening_car', 'mirror_moto_right', 'drunk_ped', 'ped_phone'].indexOf(actor) >= 0) return 1.5;
+      if (rk === 'latent' || z === 'right_blind') return 1.2;
+      return 1.0;
+    }
+    if (z === 'mirror' || rk === 'latent' || ['child_chasing', 'dog_child_dash', 'rolling_ball', 'bus_front_ped', 'kickboard_right_cross'].indexOf(actor) >= 0) return 1.5;
+    if (z === 'right_blind') return 1.2;
+    return 1.0;
+  }
+
+  function getVehicleLineSvg(vehicleId) {
+    var icons = {
+      bus: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 18v2"/><path d="M16 18v2"/><circle cx="8" cy="14.5" r="0.8" fill="currentColor"/><circle cx="16" cy="14.5" r="0.8" fill="currentColor"/></svg>',
+      truck: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="10" rx="1.5"/><path d="M15 9h4l3 3.5V16h-7V9z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/></svg>',
+      taxi: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4h5v2.5h-5z"/><path d="M4.5 11l2-4.5h11l2 4.5"/><rect x="3" y="11" width="18" height="6" rx="2"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+      general: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l2.2-5h10.6l2.2 5"/><rect x="3" y="11.5" width="18" height="5.5" rx="2"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>'
+    };
+    return icons[vehicleId] || icons.general;
   }
 
   function normalizeAgeOrBirthYear(raw, refYear) {
@@ -182,6 +181,7 @@
     normalizeAgeOrBirthYear: normalizeAgeOrBirthYear,
     computeAgeGroupFromAge: computeAgeGroupFromAge,
     evaluateReactionScoringWindow: evaluateReactionScoringWindow,
+    getHazardWeight: getHazardWeight,
     mapCanvasTouchCoords: function (clientX, clientY, rect, isForcedCssLandscape, isCcw) {
       var rawX, rawY;
       if (isForcedCssLandscape) {
@@ -425,7 +425,7 @@
       btn.className = 'vehicle-btn vehicle-icon-btn' + (v.id === state.vehicleId ? ' active' : '');
       btn.setAttribute('data-vehicle', v.id);
       btn.innerHTML =
-        '<span class="v-icon">' + v.icon + '</span>' +
+        '<span class="v-icon">' + getVehicleLineSvg(v.id) + '</span>' +
         '<span class="v-label">' + (v.shortName || v.name) + '</span>';
       btn.addEventListener('click', function () {
         state.vehicleId = v.id;
@@ -716,14 +716,12 @@
 
     $('submitSpotsBtn').addEventListener('click', function () {
       if (state.qFinished) return;
-      var q = state.questions[state.qIndex];
-      var targetCnt = (q && q.hazards && q.hazards.length) || 2;
-      if (state.hotspotClicks.length < targetCnt && !state._hotspotConfirmWarned) {
+      if (state.hotspotClicks.length === 0 && !state._hotspotConfirmWarned) {
         state._hotspotConfirmWarned = true;
         var toast = $('quizLiveToast');
         if (toast) {
           toast.className = 'banner warn';
-          toast.textContent = '⚠️ 핵심 위험 ' + targetCnt + '곳 중 ' + state.hotspotClicks.length + '곳만 선택했습니다. 더 찾거나 그대로 넘어가려면 [선택 완료]를 한 번 더 누르세요.';
+          toast.textContent = '위험 위치를 1곳 이상 터치한 뒤 선택 완료를 누르세요. (그대로 넘어가려면 한 번 더 누르세요)';
           toast.style.display = 'block';
         }
         return;
@@ -742,7 +740,7 @@
       btn.textContent = '전송 중...';
       Sync.submitTrainingRecord(state.lastSavedRecord).then(function (res) {
         btn.disabled = false;
-        btn.textContent = '🔄 서버 재전송하기';
+        btn.textContent = '서버 재전송하기';
         updateSyncBanner(res);
       });
     });
@@ -767,7 +765,7 @@
       btn.textContent = '전송 중...';
       Sync.submitTrainingRecord(state.lastSavedRecord).then(function (res) {
         btn.disabled = false;
-        btn.textContent = '🔄 서버 재전송하기';
+        btn.textContent = '서버 재전송하기';
         updateSyncBanner(res);
       });
     });
@@ -1158,7 +1156,7 @@
   }
 
   function showEntryError(msg) {
-    els.entryErrorBox.textContent = '❌ ' + msg;
+    els.entryErrorBox.textContent = msg;
     els.entryErrorBox.style.display = 'block';
   }
 
@@ -1223,28 +1221,29 @@
     }
     if (partNo === 1) {
       $('guideBadge').className = 'q-badge reaction';
-      $('guideBadge').textContent = vMeta.name + ' · PART 1 (1~5번)';
+      $('guideBadge').textContent = (vMeta.shortName || vMeta.name) + ' · 1단계 (1~5번)';
       $('guideTitle').textContent = '실제 위험 인지 시점 측정';
       $('guideDesc').innerHTML =
         '사람·차량이 <strong>단순히 보일 때가 아니라</strong>,<br>' +
-        '실제로 차도로 움직이거나·화물이 낙하하거나·위험하게 접근하는 순간 <strong>[위험 인지]</strong> 버튼을 누르세요.';
+        '실제로 차도로 움직이거나 위험하게 접근하는 순간 <strong>[위험 인지]</strong> 버튼을 누르세요.';
       $('guideTipBox').innerHTML =
-        '<div><strong>확인 사항</strong><br>' +
-        '• <strong>조금 일찍 눌러도 실격되지 않고 영상이 계속 재생</strong>되니, 실제 위험 움직임이 시작될 때 한 번 더 눌러주세요.<br>' +
-        '• 늦게 눌러도 빨간 실패 화면 대신 <strong>어느 구역에서 인지가 늦었는지</strong>를 알려드립니다.<br>' +
-        '• <strong>전방 도로</strong>뿐 아니라 <strong>좌·우 사이드미러·룸미러·언더미러</strong>에서도 위험이 시작됩니다.' +
+        '<div><strong>진행 안내</strong><br>' +
+        '• <strong>조금 일찍 눌러도 감점이나 실격이 없습니다.</strong> 실제 움직임이 시작될 때 한 번 더 눌러주세요.<br>' +
+        '• 늦게 눌러도 실패 처리 대신 <strong>어느 구역에서 인지가 늦었는지</strong> 알려드립니다.<br>' +
+        '• <strong>전방 도로</strong>와 <strong>좌·우 사이드미러·룸미러·언더미러</strong>를 함께 확인하세요.' +
         '</div>';
     } else {
       $('guideBadge').className = 'q-badge hotspot';
-      $('guideBadge').textContent = vMeta.name + ' · PART 2 (6~10번)';
-      $('guideTitle').textContent = '핵심 위험 위치 직접 터치하기';
+      $('guideBadge').textContent = (vMeta.shortName || vMeta.name) + ' · 2단계 (6~10번)';
+      $('guideTitle').textContent = '화면 속 위험 위치 직접 찾기';
       $('guideDesc').innerHTML =
-        '문항마다 <strong>2곳(6~7번) · 3곳(8~9번) · 4곳(10번)</strong>의 위험을 손가락으로 직접 터치하세요.<br>' +
-        '전방 도로, 사각지대, 사이드·룸미러를 함께 살펴보세요.';
+        '정답 개수는 미리 알려드리지 않습니다.<br>' +
+        '운전석 화면에서 <strong>위험하다고 판단되는 곳을 모두 터치</strong>한 뒤 선택 완료를 누르세요.';
       $('guideTipBox').innerHTML =
-        '<div><strong>조작 방법</strong><br>' +
-        '• 잘못 찍었으면 <strong>[취소]</strong>를 누르거나 찍은 번호를 다시 누르면 지워집니다.<br>' +
-        '• 핵심 위험을 모두 찾은 뒤 <strong>[선택 완료]</strong>를 누르세요.</div>';
+        '<div><strong>진행 안내</strong><br>' +
+        '• 전방 도로뿐 아니라 <strong>사이드미러·룸미러·언더미러</strong>까지 함께 확인하세요.<br>' +
+        '• 잘못 누른 위치는 다시 누르거나 <strong>[취소]</strong>로 지울 수 있습니다.<br>' +
+        '• 모두 찾았다고 생각되면 <strong>[선택 완료]</strong>를 눌러 다음으로 넘어갑니다.</div>';
     }
     showScreen('guide');
     if (window.SoundFX) {
@@ -1348,13 +1347,12 @@
     } else {
       $('quizTypeBadge').className = 'q-badge hotspot';
       $('quizTypeBadge').textContent = '위험위치 탐색';
-      var targetCnt = (q.hazards || []).length;
-      $('quizInstructionText').textContent = '화면 속 핵심 위험 ' + targetCnt + '곳을 찾아 직접 터치하세요. (미러 포함)';
+      $('quizInstructionText').textContent = '화면에서 위험하다고 판단되는 곳을 모두 터치하세요. (미러 포함)';
       $('reactionControls').style.display = 'none';
       $('hotspotControls').style.display = 'flex';
       updateHotspotQuotaUI();
       if (window.SoundFX && !state.isPracticeMode) {
-        window.SoundFX.speak((state.qIndex + 1) + '번 문제, 핵심 위험 ' + targetCnt + '곳을 터치하세요.');
+        window.SoundFX.speak((state.qIndex + 1) + '번 문제, 위험하다고 판단되는 곳을 모두 터치한 뒤 선택 완료를 누르세요.');
       }
     }
 
@@ -1620,10 +1618,8 @@
       state.preAlertTimes.push(evRes.elapsedAtClickSec);
       var toast = $('quizLiveToast');
       if (toast) {
-        toast.className = evRes.nextEarly >= 2 ? 'banner warn' : 'banner info';
-        toast.textContent = evRes.nextEarly >= 2
-          ? '사전 클릭 2회 — 한 번 더 미리 누르면 무효 처리됩니다. 실제 위험 시작 시 1번만 누르세요'
-          : '예비 주의 확인 — 실제 위험 움직임이 시작되면 한 번 더 눌러주세요';
+        toast.className = 'banner info';
+        toast.textContent = '전조를 먼저 확인했습니다 — 실제 위험 움직임이 시작될 때 한 번 더 눌러주세요';
         toast.style.display = 'block';
         clearTimeout(state._preAlertToastTimer);
         state._preAlertToastTimer = setTimeout(function () {
@@ -1740,15 +1736,11 @@
    * Part 2: 위험 위치 직접 터치(Hotspot) 처리
    * ------------------------------------------------------------------ */
   function updateHotspotQuotaUI() {
-    var q = state.questions[state.qIndex];
-    var targetCnt = (q.hazards || []).length;
-    var maxClicks = targetCnt + Number(state.settings.extraHotspotClicksAllowed ?? 1);
-    $('quizClickQuotaText').textContent = '선택: ' + state.hotspotClicks.length + ' / 최대 ' + maxClicks + '회';
+    var cnt = state.hotspotClicks.length;
+    $('quizClickQuotaText').textContent = cnt + '곳 선택';
     var submitBtn = $('submitSpotsBtn');
     if (submitBtn) {
-      submitBtn.textContent = state.hotspotClicks.length < targetCnt
-        ? ('선택 완료 (' + state.hotspotClicks.length + '/' + targetCnt + ')')
-        : (targetCnt + '곳 선택 완료 · 다음으로 →');
+      submitBtn.textContent = cnt ? (cnt + '곳 선택 완료') : '선택 완료';
     }
   }
 
@@ -1770,12 +1762,12 @@
       }
     }
 
-    var targetCnt = (q.hazards || []).length;
-    var maxClicks = targetCnt + Number(state.settings.extraHotspotClicksAllowed ?? 1);
+    var maxClicks = 6;
     if (state.hotspotClicks.length >= maxClicks) {
       var toast = $('quizLiveToast');
+      toast.className = 'banner warn';
       toast.style.display = 'block';
-      toast.textContent = '⚠️ 최대 터치 횟수(' + maxClicks + '회)에 도달했습니다. 수정하려면 기존 번호를 다시 누르거나 [취소]를 누르세요.';
+      toast.textContent = '최대 6곳까지 선택할 수 있습니다. 수정하려면 번호를 다시 누르거나 [취소]를 누르세요.';
       return;
     }
 
@@ -1835,6 +1827,7 @@
           label: bestHz.label,
           zone: bestHz.zone || 'front',
           riskType: bestHz.riskType || 'visible',
+          weight: getHazardWeight(state.vehicleId, bestHz),
           detectedMs: click.timeMs,
           order: foundHazards.length + 1
         });
@@ -1843,9 +1836,18 @@
       }
     });
 
-    var missedLabels = hazards
+    var missedHazards = hazards
       .filter(function (hz) { return !hitMap[hz.id]; })
-      .map(function (hz) { return hz.label; });
+      .map(function (hz) {
+        return {
+          id: hz.id,
+          label: hz.label,
+          zone: hz.zone || 'front',
+          riskType: hz.riskType || 'visible',
+          weight: getHazardWeight(state.vehicleId, hz)
+        };
+      });
+    var missedLabels = missedHazards.map(function (hz) { return hz.label; });
 
     state.results.push({
       qNo: q.no,
@@ -1855,7 +1857,8 @@
       targetCount: hazards.length,
       falseClicks: falseClicks,
       foundHazards: foundHazards,
-      missedLabels: missedLabels
+      missedLabels: missedLabels,
+      missedHazards: missedHazards
     });
     persistActiveQuizDraft();
 
@@ -1942,12 +1945,17 @@
     var rTimes = [];
     var earlyTotal = 0;
     var preAlertTotal = 0;
+    var preAlertQuestionCount = 0;
     var scoringPointsTotal = 0;
     var anticipationCount = 0;
     var reflexCount = 0;
     var antiCheatCount = 0;
     var hsHits = 0;
     var hsTotal = 0;
+    var weightedHits = 0;
+    var weightedTotal = 0;
+    var speedBonusPts = 0;
+    var scanTimes = [];
     var falseTotal = 0;
 
     state.questions.forEach(function (q, idx) {
@@ -1960,6 +1968,7 @@
         if (riskStats[rk]) { riskStats[rk].total++; riskStats[rk].reactionTotal++; }
         earlyTotal += res.earlyClicks || 0;
         preAlertTotal += res.preAlertCount || 0;
+        if ((res.preAlertCount || 0) > 0) preAlertQuestionCount++;
         if (res.antiCheatFlag) antiCheatCount++;
         var pts = typeof res.scoringPoints === 'number' ? res.scoringPoints : (res.hit ? 4 : 0);
         scoringPointsTotal += pts;
@@ -1988,15 +1997,30 @@
         falseTotal += res.falseClicks || 0;
 
         var foundById = {};
-        (res.foundHazards || []).forEach(function (fh) { foundById[fh.id] = fh; });
+        var qScanSum = 0;
+        var qScanCnt = 0;
+        (res.foundHazards || []).forEach(function (fh) {
+          foundById[fh.id] = fh;
+          if (typeof fh.detectedMs === 'number' && fh.detectedMs > 0) {
+            scanTimes.push(fh.detectedMs);
+            qScanSum += fh.detectedMs;
+            qScanCnt++;
+          }
+        });
+        if (hzList.length > 0 && (res.hitCount || 0) === hzList.length && qScanCnt > 0 && (qScanSum / qScanCnt) <= 12000) {
+          speedBonusPts += 1;
+        }
 
         hzList.forEach(function (hz) {
+          var w = getHazardWeight(state.vehicleId, hz);
+          weightedTotal += w;
           var z2 = hz.zone || 'front';
           var rk2 = hz.riskType || 'visible';
           if (zoneStats[z2]) { zoneStats[z2].total++; zoneStats[z2].scanTotal++; }
           if (riskStats[rk2]) { riskStats[rk2].total++; riskStats[rk2].scanTotal++; }
           var matched = foundById[hz.id];
           if (matched) {
+            weightedHits += w;
             if (zoneStats[z2]) {
               zoneStats[z2].hits++;
               zoneStats[z2].scanHits++;
@@ -2015,28 +2039,41 @@
     var avgRt = rTimes.length
       ? Math.round(rTimes.reduce(function (a, b) { return a + b; }, 0) / rTimes.length)
       : null;
+    var avgScanMs = scanTimes.length
+      ? Math.round(scanTimes.reduce(function (a, b) { return a + b; }, 0) / scanTimes.length)
+      : null;
 
-    // 5점->1점 실제 위험 시작 기준 채점(25점 만점 -> 50점 환산) + 위치탐색(50점)
+    // Part 1: PRT 문헌 근거 5점 척도(25점 만점 -> 50점 환산)
+    // Part 2: 차종별 핵심 위험 가중치(50점) + 100% 정탐 속도 가산(+1점/문항, 최대 +5) - 초반 2회 면제 후 오터치 감점(-2점/회, 최대 -10)
     var reactionScore = (scoringPointsTotal / 25) * 50;
-    var hotspotScore = hsTotal > 0 ? (hsHits / hsTotal) * 50 - Math.min(12, falseTotal * 2.5) : 0;
+    var baseHotspotScore = weightedTotal > 0 ? (weightedHits / weightedTotal) * 50 : 0;
+    speedBonusPts = Math.min(5, speedBonusPts);
+    var excessFalse = Math.max(0, falseTotal - 2);
+    var falsePenalty = Math.min(10, excessFalse * 2);
+    var hotspotScore = Math.max(0, Math.min(50, baseHotspotScore + speedBonusPts - falsePenalty));
     var totalScore = Math.max(0, Math.min(100, Math.round(reactionScore + hotspotScore)));
 
     var summary = {
       totalScore: totalScore,
       part1Score: Math.round(reactionScore),
-      part2Score: Math.round(Math.max(0, hotspotScore)),
+      part2Score: Math.round(hotspotScore),
       formType: state.phase === 'post' ? 'FormB' : 'FormA',
       reactionHitCount: rHits,
       avgReactionMs: avgRt,
+      avgScanMs: avgScanMs,
       scoringPointsTotal: scoringPointsTotal,
       scoringPointsMax: 25,
       anticipationCount: anticipationCount,
+      preAlertQuestionCount: preAlertQuestionCount,
       reflexCount: reflexCount,
       antiCheatCount: antiCheatCount,
       totalEarlyClicks: earlyTotal,
       totalPreAlerts: preAlertTotal,
       hotspotHitCount: hsHits,
       hotspotTotalCount: hsTotal,
+      weightedHotspotPct: weightedTotal > 0 ? Math.round((weightedHits / weightedTotal) * 100) : 0,
+      speedBonusPts: speedBonusPts,
+      falsePenalty: falsePenalty,
       totalFalseClicks: falseTotal,
       zoneStats: zoneStats,
       riskStats: riskStats
@@ -2045,7 +2082,7 @@
 
     var cohortKey = Sync.buildCohortKey(state.year, state.vehicleId, state.cohortNo);
     var cohortLabel = Sync.formatCohortLabel(state.year, state.vehicleId, state.cohortNo);
-    var bankVer = (Sync.getEffectiveQuestionBank() && Sync.getEffectiveQuestionBank().version) || '13.4.0';
+    var bankVer = (Sync.getEffectiveQuestionBank() && Sync.getEffectiveQuestionBank().version) || '16.2.0';
 
     var record = {
       submissionId: 'HPT-' + cohortKey + '-S' + state.studentNo + '-' + state.phase + '-' + Date.now().toString(36),
@@ -2087,7 +2124,7 @@
       $('preCompleteMeta').textContent = Sync.formatStudentCode(record.year, record.cohortNo, record.studentNo) + ' (' + record.cohortLabel + ')';
       var pBanner = $('preSyncStatusBanner');
       pBanner.className = 'banner info';
-      pBanner.textContent = '⏳ 사전진단 데이터를 중앙 서버로 안전하게 저장 중입니다...';
+      pBanner.textContent = '사전진단 데이터를 저장 중입니다...';
       showScreen('pre_complete');
       Sync.submitTrainingRecord(record).then(function (res) {
         updateSyncBanner(res);
@@ -2099,7 +2136,7 @@
     showScreen('result');
     var syncBanner = $('syncStatusBanner');
     syncBanner.className = 'banner info';
-    syncBanner.textContent = '⏳ 훈련 결과를 분석하고 있습니다...';
+    syncBanner.textContent = '결과를 정리하고 있습니다...';
 
     if (record.phase === 'post') {
       Sync.fetchStudentPreRecord(record.cohortKey, record.studentNo).then(function (preRec) {

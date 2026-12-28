@@ -336,8 +336,8 @@
     if (!filtered.length) {
       $('cohortDiagnosisBox').className = 'banner info';
       $('cohortDiagnosisBox').innerHTML =
-        '<div>💡 <strong>아직 선택 조건에 해당하는 훈련 기록이 없습니다.</strong><br>' +
-        '교육생이 QR코드를 찍고 제출하면 별도 기수 등록 없이 자동으로 이 화면에 기수가 생성됩니다. 지금 바로 기능을 확인하려면 우측 상단 <strong>[🧪 시연용 샘플 데이터 불러오기]</strong> 버튼을 눌러보세요!</div>';
+        '<div><strong>아직 선택 조건에 해당하는 훈련 기록이 없습니다.</strong><br>' +
+        '교육생이 QR코드를 찍고 제출하면 자동으로 기수가 생성됩니다. 기능을 확인하려면 우측 상단 <strong>[시연용 샘플 불러오기]</strong>를 눌러보세요.</div>';
       $('admKpiCount').textContent = '0명';
       $('admKpiCountSub').textContent = '데이터 없음';
       $('admKpiScore').textContent = '-';
@@ -731,7 +731,7 @@
         '<td>' + diffHtml + '</td>' +
         '<td>' + row.weakZoneText + '</td>' +
         '<td><span class="badge ' + row.latestStyle.cls + '">' + row.latestStyle.label + '</span></td>' +
-        '<td><button type="button" class="btn-primary" style="width:auto;padding:6px 12px;font-size:12px;">📊 정밀 분석</button></td>';
+        '<td><button type="button" class="btn-primary" style="width:auto;padding:6px 12px;font-size:12px;">상세 보기</button></td>';
 
       tr.querySelector('button').addEventListener('click', function () {
         openStudentModal(row);
@@ -742,7 +742,7 @@
 
   function openStudentModal(pairRow) {
     var stuCode = Sync.formatStudentCode(pairRow.year, pairRow.cohortNo, pairRow.studentNo);
-    $('modalStudentTitle').textContent = '📊 교육생 정밀 분석 레포트 (' + stuCode + ')';
+    $('modalStudentTitle').textContent = '교육생 상세 분석 결과 (' + stuCode + ')';
     var body = $('modalStudentBody');
 
     var activePhase = pairRow.post ? 'post' : 'pre';
@@ -2070,10 +2070,10 @@
           '</div>' +
         '</div>' +
         '<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:13px 16px; margin-bottom:16px;">' +
-          '<div style="font-size:14px; font-weight:900; color:#991b1b; margin-bottom:6px;">⚠️ 기수 공통 취약 문항 TOP 3 (실차 시가지 주행 집중 피드백 대상)</div>' +
+          '<div style="font-size:14px; font-weight:900; color:#991b1b; margin-bottom:6px;">기수 공통 취약 문항 TOP 3 (위험예측교육 집중 해설 대상)</div>' +
           '<ul style="margin:0; padding-left:18px; font-size:13.5px; line-height:1.6;">' + weakHtml + '</ul>' +
         '</div>' +
-        '<h4 style="margin:0 0 8px; font-size:14.5px; font-weight:900;">📊 연령대별 교육 전·후 평균 점수 비교</h4>' +
+        '<h4 style="margin:0 0 8px; font-size:14.5px; font-weight:900;">연령대별 교육 전·후 평균 점수 비교</h4>' +
         '<table class="data-table" style="border:1px solid #cbd5e1; margin-bottom:14px;">' +
           '<thead><tr><th>연령대</th><th>교육 전 (Form A)</th><th>교육 후 (Form B)</th></tr></thead>' +
           '<tbody>' + (ageRowsHtml || '<tr><td colspan="3">집계된 데이터가 없습니다.</td></tr>') + '</tbody>' +
@@ -2101,7 +2101,7 @@
       btn.className = 'q-list-item' + (idx === state.edQIdx ? ' active' : '');
       btn.innerHTML =
         '<div style="font-size:12px;font-weight:800;color:' + (q.type === 'reaction' ? '#b45309' : '#6d28d9') + ';">' +
-          q.no + '번 · ' + (q.type === 'reaction' ? '⚡ 인지반응' : '🎯 위치탐색 (' + (q.hazards || []).length + '곳)') +
+          q.no + '번 · ' + (q.type === 'reaction' ? '인지반응' : '위치탐색 (' + (q.hazards || []).length + '곳)') +
         '</div>' +
         '<div style="font-size:13px;font-weight:700;margin-top:2px;">' + q.title + '</div>';
       btn.addEventListener('click', function () {
@@ -2132,11 +2132,11 @@
       $('edOnsetSec').value = q.onsetSec || 3.0;
       $('edReactionZone').value = q.hazardZone || 'front';
       $('edCueLabel').value = (q.cueActor && q.cueActor.label) || '';
-      $('editorCanvasHint').textContent = '💡 위 미리보기 화면을 클릭하면 돌발 위험이 출현하는 목표 지점이 즉시 변경됩니다.';
+      $('editorCanvasHint').textContent = '위 미리보기 화면을 클릭하면 돌발 위험이 출현하는 목표 지점이 변경됩니다.';
     } else {
       $('edReactionFields').style.display = 'none';
       $('edHotspotFields').style.display = 'block';
-      $('editorCanvasHint').textContent = '💡 아래 위험 목록에서 항목을 고른 뒤 위 미리보기 화면을 클릭하면 해당 위험 위치(x, y)가 이동합니다.';
+      $('editorCanvasHint').textContent = '아래 위험 목록에서 항목을 고른 뒤 위 미리보기 화면을 클릭하면 해당 위치(x, y)가 이동합니다.';
       renderHotspotRows(q);
     }
 
