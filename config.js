@@ -9,13 +9,13 @@
 window.HAZARD_CONFIG = {
   CENTER_NAME: 'TS 화성교통안전체험교육센터',
   APP_TITLE: '차종별 실전 위험예측훈련 (HPT)',
-  VERSION: '17.0.0',
+  VERSION: '17.0.1',
 
   // 1단계 Apps Script 배포 후 발급받은 웹 앱 URL을 아래에 붙여넣으세요.
-  API_URL: 'https://script.google.com/macros/s/YOUR_GOOGLE_APPS_SCRIPT_URL/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwAlS4jNRqKW6LZ5YK6JqmaGBSSE6YKR7oFb_ZIlAjz_qTjrkiAXSBNIJ9_dmTEA1yR/exec',
 
   // 구글 스프레드시트 원본 주소 (관리자 페이지 [구글 시트 열기] 버튼용)
-  SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit',
+  SPREADSHEET_URL: 'https://docs.google.com/spreadsheets/d/1i3wM4nyt0Yko0hMALjcTvq4GuNZKpwoo8LuU5vW6BlA/edit?gid=384343419#gid=384343419',
 
   // 관리자 페이지 비밀번호는 공개 저장소 보안 강화를 위해 평문을 제거하고 SHA-256 해시로 검증합니다.
   // (Apps Script 확장 > 스크립트 속성 ADMIN_PASSWORD 에는 실제 비밀번호를 저장해 일치시키세요.)
