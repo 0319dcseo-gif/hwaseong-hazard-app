@@ -111,7 +111,7 @@
         if (!saved.examples && def.examples) {
           saved.examples = JSON.parse(JSON.stringify(def.examples));
         }
-        // 기존 커스텀 저장본에도 신규 situation / precursor 해설 필드가 비어 있으면 자동 보완
+        // 기존 커스텀 저장본에도 신규 situation / precursor 해설 및 실사 media URL이 비어 있으면 자동 보완
         Object.keys(saved.vehicles).forEach(function (vid) {
           var defList = (def.vehicles && def.vehicles[vid]) || [];
           (saved.vehicles[vid] || []).forEach(function (q, idx) {
@@ -119,9 +119,33 @@
             if (dq) {
               if (!q.situation && dq.situation) q.situation = dq.situation;
               if (!q.precursor && dq.precursor) q.precursor = dq.precursor;
+              if ((!q.media || (!q.media.videoUrl && !q.media.imageUrl)) && dq.media) {
+                q.media = JSON.parse(JSON.stringify(dq.media));
+              }
+              if (dq.postVariant && dq.postVariant.media) {
+                if (!q.postVariant) q.postVariant = JSON.parse(JSON.stringify(dq.postVariant));
+                else if (!q.postVariant.media || (!q.postVariant.media.videoUrl && !q.postVariant.media.imageUrl)) {
+                  q.postVariant.media = JSON.parse(JSON.stringify(dq.postVariant.media));
+                }
+              }
             }
           });
         });
+        if (def.examples) {
+          Object.keys(def.examples).forEach(function (vid) {
+            var defExList = def.examples[vid] || [];
+            if (!saved.examples[vid]) {
+              saved.examples[vid] = JSON.parse(JSON.stringify(defExList));
+            } else {
+              saved.examples[vid].forEach(function (ex, idx) {
+                var dex = defExList[idx];
+                if (dex && (!ex.media || (!ex.media.videoUrl && !ex.media.imageUrl)) && dex.media) {
+                  ex.media = JSON.parse(JSON.stringify(dex.media));
+                }
+              });
+            }
+          });
+        }
         return saved;
       }
     } catch (e) {}
@@ -153,8 +177,14 @@
         fetch('./questions.json?v=' + Date.now())
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (qjson) {
-            if (qjson && qjson.vehicles && !localStorage.getItem(LS_CUSTOM_BANK)) {
+            if (qjson && qjson.vehicles) {
               window.DEFAULT_QUESTION_BANK = qjson;
+              try {
+                var savedBank = JSON.parse(localStorage.getItem(LS_CUSTOM_BANK) || 'null');
+                if (savedBank && qjson.version && savedBank.version !== qjson.version) {
+                  localStorage.removeItem(LS_CUSTOM_BANK);
+                }
+              } catch (ignore) {}
             }
           })
           .catch(function () {})

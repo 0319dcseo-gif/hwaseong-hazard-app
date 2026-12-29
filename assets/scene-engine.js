@@ -2268,7 +2268,20 @@
       }
 
       if (videoDrawn || photoDrawn || mediaPending) {
-        // 실사 영상/사진 렌더링 또는 로딩 중 (실패 시에만 3D 폴백)
+        // 실사 영상/사진 렌더링 또는 로딩 중
+      } else if (videoUrl || imageUrl) {
+        // 실사 미디어가 지정된 문항은 네트워크/캐시 오류 시에도 예전 3D 폴리곤으로 절대 폴백하지 않음!
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('실사 운전석 화면을 불러오지 못했습니다', W / 2, H / 2 - 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 15px sans-serif';
+        ctx.fillText('네트워크 연결을 확인한 뒤 잠시 후 다시 시도해 주세요', W / 2, H / 2 + 24);
+        ctx.restore();
       } else if (initThreeEngine()) {
         var THREE = window.THREE;
         setupScenarioObjects(question, vehicleId);
@@ -2873,15 +2886,34 @@
     if (!url || typeof Image === 'undefined') return null;
     if (customImgCache[url]) {
       var existing = customImgCache[url];
-      if (onLoadCb && !existing.complete && !existing._failed) {
-        existing.addEventListener('load', onLoadCb, { once: true });
+      if (existing._failed && onLoadCb && (Date.now() - (existing._failedAt || 0) > 2000)) {
+        delete customImgCache[url];
+      } else {
+        if (onLoadCb && !existing.complete && !existing._failed) {
+          existing.addEventListener('load', onLoadCb, { once: true });
+        }
+        return existing;
       }
-      return existing;
     }
     var im = new Image();
     im._failed = false;
+    im._retries = 0;
+    im._failedAt = 0;
     if (onLoadCb) im.addEventListener('load', onLoadCb, { once: true });
-    im.onerror = function () { im._failed = true; };
+    im.onerror = function () {
+      if (im._retries < 2) {
+        im._retries++;
+        var sep = url.indexOf('?') >= 0 ? '&' : '?';
+        setTimeout(function () {
+          if (!im.complete || !im.naturalWidth) {
+            im.src = url + sep + '_r=' + im._retries + '_' + Date.now();
+          }
+        }, 450 * im._retries);
+        return;
+      }
+      im._failed = true;
+      im._failedAt = Date.now();
+    };
     im.src = url;
     customImgCache[url] = im;
     return im;
@@ -2986,6 +3018,8 @@
     var rec = {
       el: v,
       failed: false,
+      failedAt: 0,
+      retries: 0,
       ready: false,
       hasFrame: false,
       lastFrame: null,
@@ -3011,7 +3045,19 @@
         try { v.load(); } catch (e) {}
         return;
       }
+      if (rec.retries < 2) {
+        rec.retries++;
+        var sep = url.indexOf('?') >= 0 ? '&' : '?';
+        setTimeout(function () {
+          if (!rec.ready) {
+            v.src = url + sep + '_r=' + rec.retries + '_' + Date.now();
+            try { v.load(); } catch (e) {}
+          }
+        }, 450 * rec.retries);
+        return;
+      }
       rec.failed = true;
+      rec.failedAt = Date.now();
     });
     videoMediaCache[url] = rec;
 
